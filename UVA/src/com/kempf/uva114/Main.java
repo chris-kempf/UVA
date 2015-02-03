@@ -50,7 +50,6 @@ class Main {
 	}
 
 	private static class Point {
-		public static final Point UNSET = new Point( -1, -1 );
 		private final int x;
 		private final int y;
 
@@ -163,14 +162,6 @@ class Main {
 			this.points += points;
 		}
 
-		public Point getLocation() {
-			return location;
-		}
-
-		public void setLocation( Point location ) {
-			this.location = location;
-		}
-
 		public Point getNextMoveWithCurrentOrientation() {
 			return Direction.nextPoint( location, orientation );
 		}
@@ -243,21 +234,14 @@ class Main {
 		}
 
 		public int playBall( Pinball ball ) {
-			Point previous = Point.UNSET;
-
 			while ( ball.isAlive() ) {
-				Point currentLocation = ball.getLocation();
 				Point nextLocation = ball.getNextMoveWithCurrentOrientation();
-				boolean bumped = false;
 
-				if ( willHitBumper( currentLocation ) ) {
-					Point bumperLocation = currentLocation;
+				if ( willHitBumper( nextLocation ) ) {
 					ball.setOrientation( Direction.turnRightFrom( ball.getOrientation() ) );
 					ball.move( true );
-					ball.setLocation( previous );
-					bumped = true;
 
-					Bumper bumper = locationToBumper.get( bumperLocation );
+					Bumper bumper = locationToBumper.get( nextLocation );
 					if ( ball.isAlive() ) {
 						ball.addPoints( bumper.getPoints() );
 					}
@@ -266,13 +250,9 @@ class Main {
 				} else if ( willHitWall( nextLocation ) ) {
 					ball.setOrientation( Direction.turnRightFrom( ball.getOrientation() ) );
 					ball.adjustLife( costForHittingWall );
-					ball.move( false );
+					ball.move( true );
 				} else {
 					ball.move( false );
-				}
-
-				if ( !bumped ) {
-					previous = currentLocation;
 				}
 			}
 
