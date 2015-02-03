@@ -248,12 +248,14 @@ class Main {
 			while ( ball.isAlive() ) {
 				Point currentLocation = ball.getLocation();
 				Point nextLocation = ball.getNextMoveWithCurrentOrientation();
+				boolean bumped = false;
 
 				if ( willHitBumper( currentLocation ) ) {
 					Point bumperLocation = currentLocation;
 					ball.setOrientation( Direction.turnRightFrom( ball.getOrientation() ) );
 					ball.move( true );
 					ball.setLocation( previous );
+					bumped = true;
 
 					Bumper bumper = locationToBumper.get( bumperLocation );
 					if ( ball.isAlive() ) {
@@ -269,7 +271,9 @@ class Main {
 					ball.move( false );
 				}
 
-				previous = currentLocation;
+				if ( !bumped ) {
+					previous = currentLocation;
+				}
 			}
 
 			totalScore += ball.getScore();
