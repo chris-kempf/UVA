@@ -142,7 +142,7 @@ class Main {
 		private Point location;
 		private Direction orientation;
 		private int life;
-		private int points;
+		private long score;
 
 		public Pinball( Point location, Direction orientation, int life ) {
 			this.location = location;
@@ -159,7 +159,7 @@ class Main {
 		}
 
 		public void addPoints( int points ) {
-			this.points += points;
+			this.score += points;
 		}
 
 		public Point getNextMoveWithCurrentOrientation() {
@@ -182,8 +182,8 @@ class Main {
 			this.orientation = orientation;
 		}
 
-		public int getScore() {
-			return points;
+		public long getScore() {
+			return score;
 		}
 
 	}
@@ -218,7 +218,7 @@ class Main {
 		private final int cols;
 		private int costForHittingWall;
 		private Map<Point, Bumper> locationToBumper = new HashMap<Point, Bumper>();
-		private int totalScore;
+		private long totalScore;
 
 		public PinballMachine( int rows, int cols ) {
 			this.rows = rows;
@@ -233,7 +233,7 @@ class Main {
 			locationToBumper.put( bumper.getLocation(), bumper );
 		}
 
-		public int playBall( Pinball ball ) {
+		public long playBall( Pinball ball ) {
 			while ( ball.isAlive() ) {
 				Point nextLocation = ball.getNextMoveWithCurrentOrientation();
 
@@ -268,7 +268,7 @@ class Main {
 			return location.getX() == 1 || location.getX() == cols || location.getY() == 1 || location.getY() == rows;
 		}
 
-		public int getTotalScore() {
+		public long getTotalScore() {
 			return totalScore;
 		}
 
