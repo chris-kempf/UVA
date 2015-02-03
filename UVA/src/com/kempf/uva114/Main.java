@@ -265,7 +265,7 @@ class Main {
 		}
 
 		private boolean willHitWall( Point location ) {
-			return location.getX() == 1 || location.getX() == cols || location.getY() == 1 || location.getY() == rows;
+			return location.getX() == 1 || location.getX() == rows || location.getY() == 1 || location.getY() == cols;
 		}
 
 		public long getTotalScore() {
