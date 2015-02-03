@@ -244,9 +244,8 @@ class Main {
 					Bumper bumper = locationToBumper.get( nextLocation );
 					if ( ball.isAlive() ) {
 						ball.addPoints( bumper.getPoints() );
-					}
-
-					ball.adjustLife( bumper.getCost() );
+						ball.adjustLife( bumper.getCost() );
+					}				
 				} else if ( willHitWall( nextLocation ) ) {
 					ball.setOrientation( Direction.turnRightFrom( ball.getOrientation() ) );
 					ball.adjustLife( costForHittingWall );
