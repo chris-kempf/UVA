@@ -24,26 +24,23 @@ class Main {
 
 	private void countOff( int n, int k, int m ) {
 		int[] dole = loadQueue( n );
-		long mIdx = m * n + ( n - 1 );
-		long kIdx = 0;
+		int mIdx = n - 1;
+		int kIdx = 0;
 		Set<Integer> processed = new HashSet<Integer>();
 
 		while ( processed.size() != n ) {
 			kIdx = count( dole, kIdx, COUNTER, k );
 			mIdx = count( dole, mIdx, CLOCK, m );
 
-			int adjK = getAdjustedIdx( kIdx, n );
-			int adjM = getAdjustedIdx( mIdx, n );
-
-			int kCasualty = dole[adjK];
-			int mCasualty = dole[adjM];
-			dole[adjK] = UNSET;
-			dole[adjM] = UNSET;
+			int kCasualty = dole[kIdx];
+			int mCasualty = dole[mIdx];
+			dole[kIdx] = UNSET;
+			dole[mIdx] = UNSET;
 
 			processed.add( kCasualty );
 			processed.add( mCasualty );
 
-			if ( adjK != adjM ) {
+			if ( kIdx != mIdx ) {
 				System.out.printf( "%3d %3d", kCasualty, mCasualty );
 			} else {
 				System.out.printf( "%3d", kCasualty );
@@ -54,26 +51,39 @@ class Main {
 			}
 		}
 
-		System.out.println( "" );
+		System.out.println();
 	}
 
-	private long count( int[] queue, long idx, int delta, int numToCount ) {
+	private int count( int[] queue, int idx, int delta, int numToCount ) {
 		int seen = 0;
 
 		while ( seen < numToCount ) {
-			if ( queue[getAdjustedIdx( idx, queue.length )] != UNSET ) {
+			if ( queue[idx] != UNSET ) {
 				++seen;
 			}
 
 			idx += delta;
+
+			if ( idx == -1 ) {
+				idx = queue.length - 1;
+			}
+
+			if ( idx == queue.length ) {
+				idx = 0;
+			}
 		}
 
 		idx -= delta;
-		return idx;
-	}
+		
+		if ( idx == -1 ) {
+			idx = queue.length - 1;
+		}
 
-	private int getAdjustedIdx( long raw, int n ) {
-		return (int) ( Math.abs( raw ) % n );
+		if ( idx == queue.length ) {
+			idx = 0;
+		}
+		
+		return idx;
 	}
 
 	private int[] loadQueue( int n ) {
@@ -86,24 +96,14 @@ class Main {
 		return dole;
 	}
 
-	private int[] loadQueue2( int n ) {
-		int[] dole = new int[ n ];
-
-		for ( int i = 0; i < n; ++i ) {
-			dole[i] = n - i;
-		}
-
-		return dole;
-	}
-
 	protected int[] readInts( int num ) {
 		int[] ints = new int[ num ];
 		String input = null;
-		
+
 		do {
-			input = Main.readln( 1024 );
+			input = Main.readln( 4096 );
 		} while ( input == null || input.trim().isEmpty() );
-		
+
 		StringTokenizer data = new StringTokenizer( input );
 		for ( int i = 0; i < ints.length; ++i ) {
 			ints[i] = Integer.parseInt( data.nextToken() );
