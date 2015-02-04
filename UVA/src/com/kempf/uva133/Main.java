@@ -7,8 +7,8 @@ import java.util.StringTokenizer;
 
 class Main {
 	private static final int UNSET = -1;
-	private static final int COUNTER = -1;
-	private static final int CLOCK = 1;
+	private static final int COUNTER = 1;
+	private static final int CLOCK = -1;
 
 	void solve() {
 		while ( true ) {
@@ -24,8 +24,8 @@ class Main {
 
 	private void countOff( int n, int k, int m ) {
 		int[] dole = loadQueue( n );
-		int kIdx = n - 1;
-		int mIdx = 0;
+		long mIdx = m * n + ( n - 1 );
+		long kIdx = 0;
 		Set<Integer> processed = new HashSet<Integer>();
 
 		while ( processed.size() != n ) {
@@ -36,8 +36,8 @@ class Main {
 			int adjM = getAdjustedIdx( mIdx, n );
 
 			int kCasualty = dole[adjK];
-			dole[adjK] = UNSET;
 			int mCasualty = dole[adjM];
+			dole[adjK] = UNSET;
 			dole[adjM] = UNSET;
 
 			processed.add( kCasualty );
@@ -57,7 +57,7 @@ class Main {
 		System.out.println( "" );
 	}
 
-	private int count( int[] queue, int idx, int delta, int numToCount ) {
+	private long count( int[] queue, long idx, int delta, int numToCount ) {
 		int seen = 0;
 
 		while ( seen < numToCount ) {
@@ -72,11 +72,21 @@ class Main {
 		return idx;
 	}
 
-	private int getAdjustedIdx( int raw, int n ) {
-		return Math.abs( raw ) % n;
+	private int getAdjustedIdx( long raw, int n ) {
+		return (int) ( Math.abs( raw ) % n );
 	}
 
 	private int[] loadQueue( int n ) {
+		int[] dole = new int[ n ];
+
+		for ( int i = 0; i < n; ++i ) {
+			dole[i] = i + 1;
+		}
+
+		return dole;
+	}
+
+	private int[] loadQueue2( int n ) {
 		int[] dole = new int[ n ];
 
 		for ( int i = 0; i < n; ++i ) {
@@ -88,8 +98,12 @@ class Main {
 
 	protected int[] readInts( int num ) {
 		int[] ints = new int[ num ];
-
-		String input = Main.readln( 1024 );
+		String input = null;
+		
+		do {
+			input = Main.readln( 1024 );
+		} while ( input == null || input.trim().isEmpty() );
+		
 		StringTokenizer data = new StringTokenizer( input );
 		for ( int i = 0; i < ints.length; ++i ) {
 			ints[i] = Integer.parseInt( data.nextToken() );
@@ -130,6 +144,3 @@ class Main {
 	}
 
 }
-
-
-
