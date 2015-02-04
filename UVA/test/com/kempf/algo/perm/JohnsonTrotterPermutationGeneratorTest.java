@@ -40,7 +40,15 @@ public class JohnsonTrotterPermutationGeneratorTest extends TestCase {
 		}
 	}
 
-	public void testABunchVisuallyToStandardOut() {
+	public void testNonStandardStart() {
+		PermutationGenerator generator = new JohnsonTrotterPermutationGenerator( new int[] { 2, 1, 0 } );
+		
+		while ( generator.hasNextPermutation() ) {
+			System.out.println( generator.nextPermutation() );
+		}
+	}
+
+	public void nonTestABunchVisuallyToStandardOut() {
 		PermutationGenerator generator = new JohnsonTrotterPermutationGenerator( new int[] { 0, 1, 2, 3, 4, 5 } );
 
 		while ( generator.hasNextPermutation() ) {
