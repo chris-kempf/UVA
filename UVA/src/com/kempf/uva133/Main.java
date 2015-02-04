@@ -27,6 +27,7 @@ class Main {
 		int mIdx = n - 1;
 		int kIdx = 0;
 		Set<Integer> processed = new HashSet<Integer>();
+		StringBuilder buffer = new StringBuilder( 256 );
 
 		while ( processed.size() != n ) {
 			kIdx = count( dole, kIdx, COUNTER, k );
@@ -41,17 +42,17 @@ class Main {
 			processed.add( mCasualty );
 
 			if ( kIdx != mIdx ) {
-				System.out.printf( "%3d %3d", kCasualty, mCasualty );
+				buffer.append( String.format( "%3d%3d", kCasualty, mCasualty ) );
 			} else {
-				System.out.printf( "%3d", kCasualty );
+				buffer.append( String.format( "%3d", kCasualty ) );
 			}
 
 			if ( processed.size() != n ) {
-				System.out.print( ',' );
+				buffer.append( ',' );
 			}
 		}
 
-		System.out.println();
+		System.out.println( buffer.toString() );
 	}
 
 	private int count( int[] queue, int idx, int delta, int numToCount ) {
@@ -74,7 +75,7 @@ class Main {
 		}
 
 		idx -= delta;
-		
+
 		if ( idx == -1 ) {
 			idx = queue.length - 1;
 		}
@@ -82,7 +83,7 @@ class Main {
 		if ( idx == queue.length ) {
 			idx = 0;
 		}
-		
+
 		return idx;
 	}
 
