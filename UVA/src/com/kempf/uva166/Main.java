@@ -5,27 +5,41 @@ import java.util.StringTokenizer;
 
 class Main {
 	private static int[] VALUES = new int[] { 5, 10, 20, 50, 100, 200 };
+	private static int[] SHOPKEEPER_CHANGE = new int[] { 10000, 10000, 10000, 10000, 10000, 10000, };
 
 	void solve() {
 		String input;
 		StringTokenizer data;
 
 		while ( ( input = Main.readln( 255 ) ) != null ) {
-			int[] ints = new int[ 6 ];
+			int[] myChange = new int[ 6 ];
 
 			data = new StringTokenizer( input );
-			for ( int i = 0; i < ints.length; ++i ) {
-				ints[i] = Integer.parseInt( data.nextToken() );
+			for ( int i = 0; i < myChange.length; ++i ) {
+				myChange[i] = Integer.parseInt( data.nextToken() );
 			}
 
-			if ( allZeros( ints ) ) {
+			if ( allZeros( myChange ) ) {
 				break;
 			}
 
-			makeChange( ints, (int) Math.round( Double.parseDouble( data.nextToken() ) * 100 ) );
+			int target = (int) Math.round( Double.parseDouble( data.nextToken() ) * 100 );
+			int minCoins = Integer.MAX_VALUE;
 
-			int coins = 0;
-			System.out.println( String.format( "%3d", coins ) );
+			for ( int payWith = target; payWith <= 500; payWith += 5 ) {
+				ChangeResult mine = makeChange( myChange, payWith );
+
+				if ( mine.madeChange ) {
+					ChangeResult shopKeeper = makeChange( SHOPKEEPER_CHANGE, payWith - target );
+					int transaction = mine.getCoins() + shopKeeper.getCoins();
+
+					if ( transaction < minCoins ) {
+						minCoins = transaction;
+					}
+				}
+			}
+
+			System.out.println( String.format( "%3d", minCoins ) );
 		}
 	}
 
@@ -39,7 +53,7 @@ class Main {
 		return true;
 	}
 
-	private int makeChange( int[] available, int target ) {
+	private ChangeResult makeChange( int[] available, int target ) {
 		int coins = 0;
 
 		for ( int cIdx = VALUES.length - 1; cIdx >= 0; --cIdx ) {
@@ -54,25 +68,26 @@ class Main {
 			}
 		}
 
-		return coins;
+		return new ChangeResult( coins, target == 0 );
 	}
 
-	protected int[] readInts( int num ) {
-		int[] ints = new int[ num ];
+	private static class ChangeResult {
+		private final int coins;
+		private final boolean madeChange;
 
-		String input = Main.readln( 1024 );
-		StringTokenizer data = new StringTokenizer( input );
-		for ( int i = 0; i < ints.length; ++i ) {
-			ints[i] = Integer.parseInt( data.nextToken() );
+		public ChangeResult( int coins, boolean madeChange ) {
+			this.coins = coins;
+			this.madeChange = madeChange;
 		}
 
-		return ints;
-	}
+		public int getCoins() {
+			return coins;
+		}
 
-	protected int readInt() {
-		String input = Main.readln( 32 );
-		StringTokenizer data = new StringTokenizer( input );
-		return Integer.parseInt( data.nextToken() );
+		public boolean madeChange() {
+			return madeChange;
+		}
+
 	}
 
 	static String readln( int maxLg ) {
