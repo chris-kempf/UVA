@@ -22,6 +22,10 @@ public class Permutation {
 		this.directed = directed;
 	}
 
+	public int[] getPermIndices() {
+		return permIndices;
+	}
+
 	@Override
 	public String toString() {
 		return "Permutation [permIndices=" + Arrays.toString( permIndices ) + ", directed=" + Arrays.toString( directed ) + "]";

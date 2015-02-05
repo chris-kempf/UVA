@@ -15,7 +15,14 @@ public class StringPermutationGenerator {
 
 	public List<String> getPermutations( String stringToPermute ) {
 		List<String> perms = new ArrayList<String>();
-		perms.add( getStartingString( stringToPermute ) );
+		String initialPermutation = getStartingString( stringToPermute );
+		perms.add( initialPermutation );
+
+		StringPermuationHelper permHelper = new StringPermuationHelper( initialPermutation );
+		JohnsonTrotterPermutationGenerator generator = new JohnsonTrotterPermutationGenerator( permHelper.getInitialPermIndexArray() );
+		while ( generator.hasNextPermutation() ) {
+			perms.add( permHelper.getPermutation( generator.nextPermutation() ) );
+		}
 
 		return perms;
 	}
@@ -26,15 +33,38 @@ public class StringPermutationGenerator {
 		return new String( cs );
 	}
 
-	private static class PositionAndCharMaps {
+	private static class StringPermuationHelper {
 		private Map<Integer, Character> idxToChar = new HashMap<Integer, Character>();
 		private Map<Character, Integer> charToIdx = new HashMap<Character, Integer>();
+		private String startString;
 
-		public PositionAndCharMaps( String startString ) {
-			init( startString );
+		public StringPermuationHelper( String startString ) {
+			this.startString = startString;
+
+			init();
 		}
 
-		private void init( String startString ) {
+		public int[] getInitialPermIndexArray() {
+			int[] idx = new int[ startString.length() ];
+
+			for ( int i = 0; i < idx.length; ++i ) {
+				idx[i] = charToIdx.get( startString.charAt( i ) );
+			}
+
+			return idx;
+		}
+
+		public String getPermutation( Permutation permutation ) {
+			StringBuilder buffer = new StringBuilder( 32 );
+
+			for ( int idx : permutation.getPermIndices() ) {
+				buffer.append( idxToChar.get( idx ) );
+			}
+
+			return buffer.toString();
+		}
+
+		private void init() {
 			int nextIdx = 0;
 
 			for ( char c : startString.toCharArray() ) {
