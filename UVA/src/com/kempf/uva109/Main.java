@@ -4,6 +4,9 @@ import java.io.IOException;
 import java.text.DecimalFormat;
 import java.text.Format;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.StringTokenizer;
 
@@ -63,7 +66,6 @@ class Main {
 		private List<Point> points = new ArrayList<Point>();
 		private double area;
 		private boolean power = true;
-		private List<Point> spanningTree = new ArrayList<Point>();
 
 		public double getArea() {
 			return area;
@@ -88,10 +90,9 @@ class Main {
 
 		public void calcArea() {
 			double[][] dists = new double[ points.size() ][ points.size() ];
-			
+
 		}
-		
-		
+
 		/**
 		 * To calc area
 		 * 1) calc mst
@@ -101,64 +102,90 @@ class Main {
 
 	}
 
-	private static class Point implements Comparable<Point> {
-		private static enum Quadrant {
-			I( 1 ), II( 2 ), III( 3 ), IV( 3 );
-
-			private int order;
-
-			private Quadrant( int order ) {
-				this.order = order;
-			}
-
-			public int getOrder() {
-				return order;
-			}
-
-			public static Quadrant fromPoint( Point point ) {
-				if ( point.x >= 0 && point.y >= 0 ) {
-					return Quadrant.I;
-				} else if ( point.x < 0 && point.y >= 0 ) {
-					return Quadrant.II;
-				} else if ( point.x < 0 && point.y < 0 ) {
-					return Quadrant.III;
-				} else {
-					return Quadrant.IV;
-				}
-			}
-		}
-
+	private static class Point {
 		private int x;
 		private int y;
+		private double r;
+		private double theta;
 
 		public Point( int x, int y ) {
 			this.x = x;
 			this.y = y;
+
+			this.r = Math.sqrt( x * x + y * y );
+			this.theta = Math.atan2( y, x );
+		}
+
+		public int getX() {
+			return x;
+		}
+
+		public int getY() {
+			return y;
+		}
+
+		public double getR() {
+			return r;
+		}
+
+		public double getTheta() {
+			return theta;
+		}
+
+	}
+
+	private static class GrahamScan {
+		private List<Point> points;
+
+		public GrahamScan( List<Point> points ) {
+			this.points = points;
+		}
+
+		public List<Point> getPoints() {
+			return points;
+		}
+
+		public void setPoints( List<Point> points ) {
+			this.points = points;
+		}
+
+		public List<Point> getConvexHull() {
+			Point pivot = getPivotPoint();
+			Collections.sort( points, new DeltaThetaWithPivotPointComparator( pivot ) );
+
+			LinkedList<Point> convexHull = new LinkedList<Point>();
+			//            convexHull.add(  )
+			return null;
+		}
+
+		private Point getPivotPoint() {
+			Point lowestY = points.get( 0 );
+
+			for ( int idx = 1, limit = points.size(); idx < limit; ++idx ) {
+				Point candidate = points.get( idx );
+
+				if ( candidate.getY() < lowestY.getY() || ( candidate.getY() == lowestY.getY() && candidate.getX() < lowestY.getX() ) ) {
+					lowestY = candidate;
+				}
+			}
+
+			return lowestY;
+		}
+	}
+
+	private static class DeltaThetaWithPivotPointComparator implements Comparator<Point> {
+		private Point pivot;
+
+		public DeltaThetaWithPivotPointComparator( Point pivot ) {
+			this.pivot = pivot;
 		}
 
 		@Override
-		public String toString() {
-			return "Point [x=" + x + ", y=" + y + "]";
-		}
+		public int compare( Point one, Point two ) {
+			double deltaOne = one.getTheta() - pivot.getTheta();
+			double deltaTwo = two.getTheta() - pivot.getTheta();
 
-		@Override
-		public int compareTo( Point other ) {
-			int quadDiff = Quadrant.fromPoint( this ).getOrder() - Quadrant.fromPoint( other ).getOrder();
-
-			if ( quadDiff != 0 ) {
-				return quadDiff;
-			}
-
-			switch ( Quadrant.fromPoint( this ) ) {
-				case I :
-					return other.x - this.x;
-				case II :
-					return this.x - other.x;
-				case III :
-					return other.x - this.x;
-				default:
-					return this.x - other.x;
-			}
+			return deltaOne < deltaTwo ? -1 : 1;
 		}
 
 	}
