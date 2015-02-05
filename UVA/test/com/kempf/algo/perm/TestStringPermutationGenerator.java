@@ -20,5 +20,10 @@ public class TestStringPermutationGenerator extends TestCase {
 		assertEquals( 24, generator.getPermutations( "abcd" ).size() );
 		assertEquals( 120, generator.getPermutations( "abcde" ).size() );
 	}
+	
+	public void testMoreComplicated() {
+		StringPermutationGenerator generator = new StringPermutationGenerator();
+		assertEquals( 6, generator.getPermutations( "AAbb" ).size() );
+	}
 
 }
