@@ -55,7 +55,7 @@ public class JohnsonTrotterPermutationGenerator implements PermutationGenerator 
 			permutation[i] = directedIndices[i].getIdx();
 		}
 
-		return new Permutation( permutation );
+		return new Permutation( permutation, directedIndices );
 	}
 
 	private int getIndexOfLargestMobile() {
@@ -93,7 +93,7 @@ public class JohnsonTrotterPermutationGenerator implements PermutationGenerator 
 		}
 	}
 
-	private static class DirectedInteger {
+	public static class DirectedInteger {
 		public static enum Direction {
 			Left, Right
 		}
@@ -120,6 +120,11 @@ public class JohnsonTrotterPermutationGenerator implements PermutationGenerator 
 			} else {
 				direction = Direction.Left;
 			}
+		}
+
+		@Override
+		public String toString() {
+			return "[" + ( direction == Direction.Left ? "<" : ">" ) + idx + "]";
 		}
 
 	}
