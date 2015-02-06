@@ -45,6 +45,7 @@ class Main {
 	private static class Trick {
 		private Player[] players;
 		private Suit trump;
+		private Suit leadSuit;
 		private int idxOfStart;
 		private boolean trumped = false;
 
@@ -64,6 +65,7 @@ class Main {
 			if ( lastCard.suit == trump ) {
 				trumped = true;
 			}
+			leadSuit = lastCard.suit;
 
 			for ( int i = 0; i < 4; ++i ) {
 				playerIdx++;
@@ -72,7 +74,7 @@ class Main {
 					playerIdx = 0;
 				}
 
-				lastCard = getPlayerCard( lastCard, players[playerIdx] );
+				lastCard = getPlayerCard( players[playerIdx] );
 				plays[playerIdx] = lastCard;
 				players[playerIdx].hand.discard( lastCard );
 
@@ -105,14 +107,14 @@ class Main {
 				return highestTrump( cards );
 			}
 
-			return getBestCard( cards );
+			return highestForSuit( cards, this.leadSuit );
 		}
 
-		private Card getPlayerCard( Card last, Player player ) {
-			Card highestMatchingLastSuit = highestForSuit( player.hand.cards, last.suit );
+		private Card getPlayerCard( Player player ) {
+			Card highestMatchingLeadSuit = highestForSuit( player.hand.cards, leadSuit );
 
-			if ( highestMatchingLastSuit != null ) {
-				return highestMatchingLastSuit;
+			if ( highestMatchingLeadSuit != null ) {
+				return highestMatchingLeadSuit;
 			}
 
 			Card highestTrump = highestTrump( player.hand.cards );
@@ -239,7 +241,7 @@ class Main {
 				players[playerIdx] = new Player( playerIdx );
 			}
 
-			for ( int cardIdx = 0; cardIdx < deck.numCards(); ++cardIdx ) {
+			for ( int cardIdx = 0; cardIdx < deck.numCards() - 2; ++cardIdx ) {
 				players[( cardIdx + 1 ) % 5].dealTo( deck.cards.get( cardIdx ) );
 			}
 
