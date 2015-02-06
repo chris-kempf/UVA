@@ -125,27 +125,27 @@ class Main {
 		}
 
 		private Card getBestCard( List<Card> cards ) {
-			List<Card> highestCard = new ArrayList<Card>();
-			highestCard.add( cards.get( 0 ) );
+			List<Card> highestCards = new ArrayList<Card>();
+			highestCards.add( cards.get( 0 ) );
 			Rank highest = cards.get( 0 ).rank;
 
 			for ( int i = 1; i < cards.size(); ++i ) {
 				Card cur = cards.get( i );
 
 				if ( cur.rank.ordinal() > highest.ordinal() ) {
-					highestCard.clear();
-					highestCard.add( cur );
+					highestCards.clear();
+					highestCards.add( cur );
 					highest = cur.rank;
 				} else if ( cur.rank.ordinal() == highest.ordinal() ) {
-					highestCard.add( cur );
+					highestCards.add( cur );
 				}
 			}
 
-			if ( highestCard.size() == 1 ) {
-				return highestCard.get( 0 );
+			if ( highestCards.size() == 1 ) {
+				return highestCards.get( 0 );
 			}
 
-			return breakLeaderCardTie( highestCard );
+			return breakLeaderCardTie( highestCards );
 		}
 
 		private Card highestOfAnySuit( Player player ) {
@@ -209,7 +209,7 @@ class Main {
 				Card card = trick[i];
 
 				if ( card.suit == Suit.Hearts ) {
-					score += card.rank.value;
+					score += card.rank.getValue();
 				}
 			}
 
