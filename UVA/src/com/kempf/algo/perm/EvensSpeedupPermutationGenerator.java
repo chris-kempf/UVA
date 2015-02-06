@@ -14,29 +14,79 @@ public class EvensSpeedupPermutationGenerator implements PermutationGenerator {
 
 	@Override
 	public boolean hasNextPermutation() {
-		// TODO Auto-generated method stub
-		return false;
+		return getIndexOfLargestKeyWithNonZeroDirection() != UNSET;
 	}
 
 	@Override
 	public Permutation nextPermutation() {
-		// TODO Auto-generated method stub
-		return null;
+		int idxOfElementToSwap = getIndexOfLargestKeyWithNonZeroDirection();
+		KeyWithDirection keyWithDirection = directedKeys[idxOfElementToSwap];
+
+		int indexDeltaOfSwapNeighbor = keyWithDirection.direction == Direction.Negative ? -1 : 1;
+		int idxToSwapWith = idxOfElementToSwap + indexDeltaOfSwapNeighbor;
+
+		directedKeys[idxOfElementToSwap] = directedKeys[idxToSwapWith];
+		directedKeys[idxToSwapWith] = keyWithDirection;
+
+		if ( idxToSwapWith == 0 || idxToSwapWith == directedKeys.length - 1 ) {
+			keyWithDirection.direction = Direction.Zero;
+		} else if ( directedKeys[idxToSwapWith + indexDeltaOfSwapNeighbor].idx > keyWithDirection.idx ) {
+			keyWithDirection.direction = Direction.Zero;
+		}
+
+		adjustDirections( keyWithDirection );
+		return createNextPermutation();
 	}
 
-	private int getLargestKeyWithNonZeroDirection() {
+	private void adjustDirections( KeyWithDirection swappedKey ) {
+		int idxOfSwapped = swappedKey.idx;
+		Direction directionToChangeTo = Direction.Positive;
 
-		return UNSET;
+		for ( int i = 0; i < directedKeys.length; ++i ) {
+			if ( directedKeys[i].idx > idxOfSwapped ) {
+				directedKeys[i].direction = directionToChangeTo;
+			}
+
+			if ( directedKeys[i].idx == idxOfSwapped ) {
+				directionToChangeTo = Direction.Negative;
+			}
+		}
+	}
+
+	private Permutation createNextPermutation() {
+		int[] permutation = new int[ directedKeys.length ];
+
+		for ( int i = 0; i < directedKeys.length; ++i ) {
+			permutation[i] = directedKeys[i].idx;
+		}
+
+		return new Permutation( permutation );
+	}
+
+	private int getIndexOfLargestKeyWithNonZeroDirection() {
+		int idxOfKeyWithLargestDirectedMagnitude = UNSET;
+		int largestMagnitude = UNSET;
+
+		for ( int idx = 0; idx < directedKeys.length; ++idx ) {
+			if ( directedKeys[idx].direction != Direction.Zero ) {
+				if ( directedKeys[idx].idx > largestMagnitude ) {
+					largestMagnitude = directedKeys[idx].idx;
+					idxOfKeyWithLargestDirectedMagnitude = idx;
+				}
+			}
+		}
+
+		return idxOfKeyWithLargestDirectedMagnitude;
 	}
 
 	private void init() {
 		directedKeys = new KeyWithDirection[ keys.length ];
 
 		for ( int i = 0; i < keys.length; ++i ) {
-			if ( i == 0 ) {
-				directedKeys[i] = new KeyWithDirection( i, Direction.Zero );
+			if ( i == 0 || keys[i] == 0 ) {
+				directedKeys[i] = new KeyWithDirection( keys[i], Direction.Zero );
 			} else {
-				directedKeys[i] = new KeyWithDirection( i, Direction.Negative );
+				directedKeys[i] = new KeyWithDirection( keys[i], Direction.Negative );
 			}
 		}
 	}

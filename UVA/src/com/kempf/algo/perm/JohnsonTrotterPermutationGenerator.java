@@ -55,7 +55,7 @@ public class JohnsonTrotterPermutationGenerator implements PermutationGenerator 
 			permutation[i] = directedIndices[i].getIdx();
 		}
 
-		return new Permutation( permutation, directedIndices );
+		return new Permutation( permutation );
 	}
 
 	private int getIndexOfLargestMobile() {

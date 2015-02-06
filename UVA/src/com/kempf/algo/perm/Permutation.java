@@ -2,8 +2,6 @@ package com.kempf.algo.perm;
 
 import java.util.Arrays;
 
-import com.kempf.algo.perm.JohnsonTrotterPermutationGenerator.DirectedInteger;
-
 /**
  * @author a140368 
  * born on - Feb 4, 2015
@@ -11,15 +9,9 @@ import com.kempf.algo.perm.JohnsonTrotterPermutationGenerator.DirectedInteger;
 
 public class Permutation {
 	private final int[] permIndices;
-	private DirectedInteger[] directed;
 
 	public Permutation( int[] permIndices ) {
-		this( permIndices, null );
-	}
-
-	public Permutation( int[] permIndices, DirectedInteger[] directed ) {
 		this.permIndices = permIndices;
-		this.directed = directed;
 	}
 
 	public int[] getPermIndices() {
@@ -28,7 +20,7 @@ public class Permutation {
 
 	@Override
 	public String toString() {
-		return "Permutation [permIndices=" + Arrays.toString( permIndices ) + ", directed=" + Arrays.toString( directed ) + "]";
+		return "Permutation [permIndices=" + Arrays.toString( permIndices ) + "]";
 	}
 
 	@Override
