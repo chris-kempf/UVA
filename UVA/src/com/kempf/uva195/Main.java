@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -36,56 +37,55 @@ class Main {
 	}
 
 	private void sortAndPrint( List<String> words ) {
-		Collections.sort( words );
+		Collections.sort( words, new CapsNextToUppersStringComparator() );
 
 		for ( String word : words ) {
 			System.out.println( word );
 		}
 	}
 
-	private static class Permutation {
-		private final int[] permIndices;
-		private DirectedInteger[] directed;
+	private static class CapsNextToUppersStringComparator implements Comparator<String> {
 
-		public Permutation( int[] permIndices, DirectedInteger[] directed ) {
-			this.permIndices = permIndices;
-			this.directed = directed;
-		}
+		private static int[] letterVals = new int[ 128 ];
 
-		public int[] getPermIndices() {
-			return permIndices;
-		}
+		static {
+			String alphabet = "abcdefghijklmnopqrstuvwxyz";
+			for ( int i = 0; i < alphabet.length(); ++i ) {
+				char lower = alphabet.charAt( i );
+				char upper = Character.toUpperCase( lower );
 
-		@Override
-		public String toString() {
-			return "Permutation [permIndices=" + Arrays.toString( permIndices ) + ", directed=" + Arrays.toString( directed ) + "]";
+				letterVals[upper] = 2 * i;
+				letterVals[lower] = 2 * i + 1;
+			}
 		}
 
 		@Override
-		public int hashCode() {
-			final int prime = 31;
-			int result = 1;
-			result = prime * result + Arrays.hashCode( permIndices );
-			return result;
-		}
+		public int compare( String one, String two ) {
+			char[] oneChar = one.toCharArray();
+			char[] twoChar = two.toCharArray();
 
-		@Override
-		public boolean equals( Object obj ) {
-			if ( this == obj )
-				return true;
-			if ( obj == null )
-				return false;
-			if ( getClass() != obj.getClass() )
-				return false;
-			Permutation other = (Permutation) obj;
-			if ( !Arrays.equals( permIndices, other.permIndices ) )
-				return false;
-			return true;
+			for ( int i = 0; i < oneChar.length; ++i ) {
+				int dif = letterVals[oneChar[i]] - letterVals[twoChar[i]];
+
+				if ( dif != 0 ) {
+					return dif;
+				}
+			}
+
+			return 0;
 		}
 
 	}
 
-	private class StringPermutationGenerator {
+	private static interface PermutationGenerator {
+
+		public boolean hasNextPermutation();
+
+		public Permutation nextPermutation();
+
+	}
+
+	private static class StringPermutationGenerator {
 
 		public List<String> getPermutations( String stringToPermute ) {
 			List<String> perms = new ArrayList<String>();
@@ -93,7 +93,7 @@ class Main {
 			perms.add( initialPermutation );
 
 			StringPermuationHelper permHelper = new StringPermuationHelper( initialPermutation );
-			JohnsonTrotterPermutationGenerator generator = new JohnsonTrotterPermutationGenerator( permHelper.getInitialPermIndexArray() );
+			PermutationGenerator generator = new DijkstrasPermutationGenerator( permHelper.getInitialPermIndexArray() );
 			while ( generator.hasNextPermutation() ) {
 				perms.add( permHelper.getPermutation( generator.nextPermutation() ) );
 			}
@@ -107,7 +107,7 @@ class Main {
 			return new String( cs );
 		}
 
-		private class StringPermuationHelper {
+		private static class StringPermuationHelper {
 			private Map<Integer, Character> idxToChar = new HashMap<Integer, Character>();
 			private Map<Character, Integer> charToIdx = new HashMap<Character, Integer>();
 			private String startString;
@@ -156,136 +156,91 @@ class Main {
 
 	}
 
-	private static interface PermutationGenerator {
+	private static class Permutation {
+		private final int[] permIndices;
 
-		public boolean hasNextPermutation();
-
-		public Permutation nextPermutation();
-
-	}
-
-	private static class JohnsonTrotterPermutationGenerator implements PermutationGenerator {
-		private static final int UNSET = -1;
-		private int[] startingIndices;
-		private DirectedInteger[] directedIndices;
-
-		public JohnsonTrotterPermutationGenerator( int[] startingIndices ) {
-			this.startingIndices = startingIndices;
+		public Permutation( int[] permIndices ) {
+			this.permIndices = permIndices;
 		}
 
-		@Override
-		public boolean hasNextPermutation() {
-			if ( directedIndices == null ) {
-				init();
-			}
-
-			int indexOfLargestMobile = getIndexOfLargestMobile();
-			if ( indexOfLargestMobile == UNSET ) {
-				return false;
-			}
-
-			return true;
-		}
-
-		@Override
-		public Permutation nextPermutation() {
-			int indexOfLargestMobile = getIndexOfLargestMobile();
-			int reverseIndexesLargerThan = directedIndices[indexOfLargestMobile].getIdx();
-			int idxToSwap = directedIndices[indexOfLargestMobile].getDirection() == DirectedInteger.Direction.Left ? indexOfLargestMobile - 1
-					: indexOfLargestMobile + 1;
-
-			DirectedInteger temp = directedIndices[indexOfLargestMobile];
-			directedIndices[indexOfLargestMobile] = directedIndices[idxToSwap];
-			directedIndices[idxToSwap] = temp;
-
-			for ( DirectedInteger integer : directedIndices ) {
-				if ( integer.getIdx() > reverseIndexesLargerThan ) {
-					integer.flipDirection();
-				}
-			}
-
-			return createNextPermutation();
-		}
-
-		private Permutation createNextPermutation() {
-			int[] permutation = new int[ directedIndices.length ];
-
-			for ( int i = 0; i < directedIndices.length; ++i ) {
-				permutation[i] = directedIndices[i].getIdx();
-			}
-
-			return new Permutation( permutation, directedIndices );
-		}
-
-		private int getIndexOfLargestMobile() {
-			DirectedInteger biggestDirected = null;
-			int idx = -1;
-
-			for ( int i = 0; i < directedIndices.length; ++i ) {
-				DirectedInteger currentDirected = directedIndices[i];
-
-				if ( currentDirected.getDirection() == DirectedInteger.Direction.Left && ( i - 1 ) >= 0 ) {
-					if ( currentDirected.getIdx() > directedIndices[i - 1].getIdx() ) {
-						if ( biggestDirected == null || currentDirected.getIdx() > biggestDirected.getIdx() ) {
-							biggestDirected = currentDirected;
-							idx = i;
-						}
-					}
-				} else if ( currentDirected.getDirection() == DirectedInteger.Direction.Right && i + 1 < directedIndices.length ) {
-					if ( currentDirected.getIdx() > directedIndices[i + 1].getIdx() ) {
-						if ( biggestDirected == null || currentDirected.getIdx() > biggestDirected.getIdx() ) {
-							biggestDirected = currentDirected;
-							idx = i;
-						}
-					}
-				}
-			}
-
-			return idx;
-		}
-
-		private void init() {
-			directedIndices = new DirectedInteger[ startingIndices.length ];
-
-			for ( int i = 0; i < directedIndices.length; ++i ) {
-				directedIndices[i] = new DirectedInteger( startingIndices[i], DirectedInteger.Direction.Left );
-			}
-		}
-
-	}
-
-	private static class DirectedInteger {
-		public static enum Direction {
-			Left, Right
-		}
-
-		private final int idx;
-		private Direction direction;
-
-		public DirectedInteger( int idx, Direction direction ) {
-			this.idx = idx;
-			this.direction = direction;
-		}
-
-		public int getIdx() {
-			return idx;
-		}
-
-		public Direction getDirection() {
-			return direction;
-		}
-
-		public void flipDirection() {
-			if ( direction == Direction.Left ) {
-				direction = Direction.Right;
-			} else {
-				direction = Direction.Left;
-			}
+		public int[] getPermIndices() {
+			return permIndices;
 		}
 
 		@Override
 		public String toString() {
-			return "[" + ( direction == Direction.Left ? "<" : ">" ) + idx + "]";
+			return "Permutation [permIndices=" + Arrays.toString( permIndices ) + "]";
+		}
+
+		@Override
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + Arrays.hashCode( permIndices );
+			return result;
+		}
+
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
+				return true;
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			Permutation other = (Permutation) obj;
+			if ( !Arrays.equals( permIndices, other.permIndices ) )
+				return false;
+			return true;
+		}
+
+	}
+
+	private static class DijkstrasPermutationGenerator implements PermutationGenerator {
+		private int[] indices;
+		private int i;
+		private int j;
+
+		public DijkstrasPermutationGenerator( int[] indices ) {
+			this.indices = indices;
+		}
+
+		@Override
+		public boolean hasNextPermutation() {
+			int N = indices.length;
+			i = N - 1;
+			while ( i > 0 && indices[i - 1] >= indices[i] ) {
+				--i;
+			}
+
+			j = N;
+
+			while ( i > 0 && j > 0 && indices[j - 1] <= indices[i - 1] ) {
+				--j;
+			}
+
+			return i > 0 && j > 0;
+		}
+
+		@Override
+		public Permutation nextPermutation() {
+			swap( i - 1, j - 1 );
+
+			i++;
+			j = indices.length;
+			while ( i < j ) {
+				swap( i - 1, j - 1 );
+				i++;
+				j--;
+			}
+
+			return new Permutation( indices );
+		}
+
+		private void swap( int i, int j ) {
+			int temp = indices[i];
+			indices[i] = indices[j];
+			indices[j] = temp;
 		}
 
 	}
