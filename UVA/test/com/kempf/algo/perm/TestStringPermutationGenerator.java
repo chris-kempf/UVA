@@ -23,14 +23,23 @@ public class TestStringPermutationGenerator extends TestCase {
 		assertEquals( 120, generator.getPermutations( "abcde" ).size() );
 	}
 
-	public void testMoreComplicated() {
+	public void testEasy() {
 		StringPermutationGenerator generator = new StringPermutationGenerator();
-		List<String> perms = generator.getPermutations( "AAbb" );
+		List<String> perms = generator.getPermutations( "abcd" );
 
 		for ( String perm : perms ) {
 			System.out.println( perm );
 		}
-		assertEquals( 6, generator.getPermutations( "AAbb" ).size() );
+		
+	}
+
+	public void testMoreComplicated() {
+		StringPermutationGenerator generator = new StringPermutationGenerator();
+		List<String> perms = generator.getPermutations( "AAc" );
+
+		for ( String perm : perms ) {
+			System.out.println( perm );
+		}
 	}
 
 }

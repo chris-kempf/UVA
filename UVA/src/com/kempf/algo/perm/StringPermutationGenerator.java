@@ -19,7 +19,7 @@ public class StringPermutationGenerator {
 		perms.add( initialPermutation );
 
 		StringPermuationHelper permHelper = new StringPermuationHelper( initialPermutation );
-		PermutationGenerator generator = new EvensSpeedupPermutationGenerator( permHelper.getInitialPermIndexArray() );
+		PermutationGenerator generator = new DijkstrasPermutationGenerator( permHelper.getInitialPermIndexArray() );
 		while ( generator.hasNextPermutation() ) {
 			perms.add( permHelper.getPermutation( generator.nextPermutation() ) );
 		}
