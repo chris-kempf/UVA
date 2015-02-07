@@ -14,71 +14,7 @@ class Main {
 		Deck deck = new Deck();
 
 		while ( ( input = Main.readln( 255 ) ) != null ) {
-			if ( input.startsWith( "#" ) ) {
-				break;
-			}
 
-			data = new StringTokenizer( input );
-			while ( data.hasMoreTokens() ) {
-				deck.addCard( new Card( data.nextToken() ) );
-			}
-
-			if ( deck.fullDeck() ) {
-				playBridge( deck );
-			}
-
-			deck = new Deck();
-		}
-	}
-
-	private void playBridge( Deck deck ) {
-
-	}
-
-	private static class BridgeGame {
-		private Suit trump;
-		private Player[] players = new Player[ 5 ];
-
-		public BridgeGame( Deck deck ) {
-			init( deck );
-		}
-
-		public void play() {
-			for ( int trick = 1; trick <= 10; ++trick ) {
-
-			}
-		}
-
-		private void init( Deck deck ) {
-			for ( int playerIdx = 0; playerIdx < players.length; ++playerIdx ) {
-				players[playerIdx] = new Player( playerIdx );
-			}
-
-			for ( int cardIdx = 0; cardIdx < deck.numCards(); ++cardIdx ) {
-				players[( cardIdx + 1 ) % 5].dealTo( deck.cards.get( cardIdx ) );
-			}
-
-			trump = getTrump( deck.cards.get( 50 ), deck.cards.get( 51 ) );
-		}
-
-		private Suit getTrump( Card one, Card two ) {
-			if ( one.rank == two.rank ) {
-				return higherSuit( one, two );
-			}
-
-			if ( one.rank.ordinal() > two.rank.ordinal() ) {
-				return one.suit;
-			}
-
-			return two.suit;
-		}
-
-		private Suit higherSuit( Card one, Card two ) {
-			if ( two.suit.ordinal() > one.suit.ordinal() ) {
-				return two.suit;
-			} else {
-				return one.suit;
-			}
 		}
 	}
 
