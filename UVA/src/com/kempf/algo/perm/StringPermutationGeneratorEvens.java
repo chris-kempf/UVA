@@ -6,12 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * @author a140368 
- * born on - Feb 5, 2015
- */
-
-public class StringPermutationGenerator {
+public class StringPermutationGeneratorEvens {
 
 	public List<String> getPermutations( String stringToPermute ) {
 		List<String> perms = new ArrayList<String>();
@@ -19,7 +14,7 @@ public class StringPermutationGenerator {
 		perms.add( initialPermutation );
 
 		StringPermuationHelper permHelper = new StringPermuationHelper( initialPermutation );
-		PermutationGenerator generator = new DijkstrasPermutationGenerator( permHelper.getInitialPermIndexArray() );
+		PermutationGenerator generator = new EvensSpeedupPermutationGenerator( permHelper.getInitialPermIndexArray() );
 		while ( generator.hasNextPermutation() ) {
 			perms.add( permHelper.getPermutation( generator.nextPermutation() ) );
 		}
@@ -79,5 +74,4 @@ public class StringPermutationGenerator {
 			}
 		}
 	}
-
 }

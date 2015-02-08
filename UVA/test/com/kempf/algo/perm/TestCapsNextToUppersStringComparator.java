@@ -8,7 +8,7 @@ import junit.framework.TestCase;
 public class TestCapsNextToUppersStringComparator extends TestCase {
 
 	public void test() {
-		StringPermutationGenerator generator = new StringPermutationGenerator();
+		StringPermutationGeneratorDijkstra generator = new StringPermutationGeneratorDijkstra();
 		List<String> perms = generator.getPermutations( "AaBb" );
 		Collections.sort( perms, new CapsNextToUppersStringComparator() );
 
