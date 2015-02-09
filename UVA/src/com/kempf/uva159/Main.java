@@ -37,9 +37,9 @@ class Main {
 
 		if ( one.equals( Cross.NO_CROSS ) || two.equals( Cross.NO_CROSS ) ) {
 			System.out.println( "Unable to make two crosses" );
+		} else {
+			printCross( one, two );
 		}
-
-		printCross( one, two );
 	}
 
 	private void printCross( Cross one, Cross two ) {
@@ -57,11 +57,26 @@ class Main {
 		print( cross, lowestRowUsed );
 	}
 
+	private int charsInRow( char[] row ) {
+		int chars = 0;
+
+		for ( int i = 0; i < row.length; ++i ) {
+			if ( Character.isAlphabetic( row[i] ) ) {
+				++chars;
+			}
+		}
+
+		return chars;
+	}
+
 	private void print( char[][] grid, int lowestRow ) {
 		for ( int row = 0; row <= lowestRow; ++row ) {
-			for ( int col = 0; col < grid[0].length; ++col ) {
+			int charsToPrint = charsInRow( grid[row] );
+			
+			for ( int col = 0; col < grid[0].length && charsToPrint > 0; ++col ) {
 				if ( Character.isAlphabetic( grid[row][col] ) ) {
 					System.out.print( grid[row][col] );
+					--charsToPrint;
 				} else {
 					System.out.print( " " );
 				}
