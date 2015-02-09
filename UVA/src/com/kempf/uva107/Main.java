@@ -18,121 +18,60 @@ class Main {
 				return;
 			}
 
-			solveHat3( heightFirst, workers );
-		}
-	}
-
-	private void solveHat3( int heightInitialCat, int workers ) {
-		if ( heightInitialCat - workers == 1 ) {
-			System.out.println( 1 + " " + heightInitialCat + workers );
-			return;
-		}
-
-		if ( workers == 1 ) {
-			calc( heightInitialCat - 1, 1, heightInitialCat, workers );
-			return;
-		}
-		
-		int testLimit = (int) Math.sqrt( Math.max( heightInitialCat, workers ) ) + 1;
-
-		for ( int n = 1; n <= testLimit; ++n ) {
-			long w = 1;
-			long h = 1;
-
-			for ( int k = 0; k < 31; ++k ) {
-				if ( k == 0 ) {
-					w = 1;
-					h = 1;
-				} else {
-					w *= n;
-					h *= ( n + 1 );
-				}
-
-				if ( h > heightInitialCat ) {
-					break;
-				}
-
-				if ( h == heightInitialCat && workers == w ) {
-					calc( n, k, heightInitialCat, workers );
-					return;
-				}
+			if ( heightFirst == 1 && workers == 1 ) {
+				System.out.println( "0 1 " );
+			} else {
+				solve( heightFirst, workers );
 			}
 		}
 	}
 
-	private void solveHat2( int heightInitialCat, int workers ) {
-		int testLimit = (int) Math.sqrt( Math.max( heightInitialCat, workers ) ) + 1;
-
-		for ( int n = 1; n <= testLimit; ++n ) {
-			for ( int k = 0; k < 31; ++k ) {
-				long works = (long) Math.pow( n, k );
-				long height = (long) Math.pow( n + 1, k );
-
-				if ( height > heightInitialCat ) {
-					break;
-				}
-
-				if ( height == heightInitialCat && workers == works ) {
-					calc( n, k, heightInitialCat, workers );
-					return;
-				}
+	private void solve( int heightFirst, int workers ) {
+		for ( int N = 1;; ++N ) {
+			if ( done( N, heightFirst, workers ) ) {
+				computeResults( N, heightFirst, workers );
+				return;
 			}
 		}
 	}
 
-	private void calc( int n, int k, int initialHeight, int workers ) {
-		int totalHeight = initialHeight;
-		int curHeight = initialHeight;
-		int nonWorker = initialHeight > 1 ? 1 : 0;
+	private void computeResults( int N, int heightFirst, int workers ) {
+		long totalHeight = heightFirst;
+		long currentHeight = heightFirst;
+		long totalCats = 1;
+		long catsForRound = 1;
 
-		int catsForRound = 1;
-		while ( curHeight > 1 ) {
-			int roundHeight = curHeight / ( n + 1 );
-			catsForRound *= n;
+		while ( catsForRound != workers ) {
+			catsForRound *= N;
 
-			totalHeight += roundHeight * catsForRound;
-
-			if ( roundHeight > 1 ) {
-				nonWorker += catsForRound;
+			if ( catsForRound != workers ) {
+				totalCats += catsForRound;
 			}
 
-			curHeight = roundHeight;
+			currentHeight /= ( N + 1 );
+			totalHeight += currentHeight * catsForRound;
 		}
 
-		System.out.println( nonWorker + " " + totalHeight );
+		System.out.println( totalCats + " " + totalHeight );
 	}
 
-	private void solveHat( int heightInitialCat, int workers ) {
-		int maxN = (int) Math.sqrt( workers );
+	private boolean done( int N, int height, int workers ) {
+		int nPlus1 = N + 1;
 
-		for ( int n = 0; n <= maxN; ++n ) {
-			for ( int x = 0; x < 32; ++x ) {
-				long height = (long) Math.pow( n + 1, x );
-				long cats = (long) Math.pow( n, x );
+		while ( height > 1 && workers > 1 ) {
+			if ( height % nPlus1 != 0 || workers % N != 0 ) {
+				return false;
+			}
 
-				if ( heightInitialCat == height && workers == cats ) {
-					computeAndPrint( n, x, workers, heightInitialCat );
-				}
+			height /= nPlus1;
+			workers /= N;
+
+			if ( height == 1 && workers == 1 ) {
+				return true;
 			}
 		}
-	}
 
-	private void computeAndPrint( int n, int x, int workers, int heightInitialCat ) {
-		int totalHeight = workers;
-		int totalCat = 1;
-		int rn = n;
-		int rn1 = ( n + 1 );
-
-		for ( int r = 1; r <= x; ++r ) {
-			totalCat += rn;
-			rn *= n;
-		}
-
-		for ( int r = 1; r <= x; ++r ) {
-
-		}
-
-		System.out.println( totalCat - workers + " " + totalHeight );
+		return false;
 	}
 
 	static String readln( int maxLg ) {
