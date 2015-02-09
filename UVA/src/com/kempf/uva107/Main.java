@@ -28,14 +28,49 @@ class Main {
 
 	private void solve( int heightFirst, int workers ) {
 		for ( int N = 1;; ++N ) {
-			if ( done( N, heightFirst, workers ) ) {
+			if ( workers == 1 ) {
 				computeResults( N, heightFirst, workers );
 				return;
+			} else {
+				if ( done( N, heightFirst, workers ) ) {
+					computeResultsMoreThan1Worker( N, heightFirst, workers );
+					return;
+				}
 			}
 		}
 	}
 
+	private int gcd( int a, int b ) {
+		while ( b != 0 ) {
+			int temp = b;
+			b = a % b;
+			a = temp;
+		}
+
+		return a;
+	}
+
 	private void computeResults( int N, int heightFirst, int workers ) {
+		long totalHeight = heightFirst;
+		long currentHeight = heightFirst;
+		long totalCats = 1;
+		long catsForRound = 1;
+
+		while ( currentHeight > 1 ) {
+			catsForRound *= N;
+
+			currentHeight /= ( N + 1 );
+			totalHeight += currentHeight * catsForRound;
+
+			if ( currentHeight != 1 ) {
+				totalCats += catsForRound;
+			}
+		}
+
+		System.out.println( totalCats + " " + totalHeight );
+	}
+
+	private void computeResultsMoreThan1Worker( int N, int heightFirst, int workers ) {
 		long totalHeight = heightFirst;
 		long currentHeight = heightFirst;
 		long totalCats = 1;
@@ -57,14 +92,14 @@ class Main {
 
 	private boolean done( int N, int height, int workers ) {
 		int nPlus1 = N + 1;
-		boolean originalWorkersIsOne = workers == 1;
 
 		while ( height > 1 && workers > 1 ) {
-			height /= nPlus1;
-
-			if ( !originalWorkersIsOne ) {
-				workers /= N;
+			if ( height % nPlus1 != 0 && workers % N != 0 ) {
+				return false;
 			}
+
+			height /= nPlus1;
+			workers /= N;
 
 			if ( height == 1 && workers == 1 ) {
 				return true;
