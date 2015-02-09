@@ -57,14 +57,14 @@ class Main {
 
 	private boolean done( int N, int height, int workers ) {
 		int nPlus1 = N + 1;
+		boolean originalWorkersIsOne = workers == 1;
 
 		while ( height > 1 && workers > 1 ) {
-			if ( height % nPlus1 != 0 || workers % N != 0 ) {
-				return false;
-			}
-
 			height /= nPlus1;
-			workers /= N;
+
+			if ( !originalWorkersIsOne ) {
+				workers /= N;
+			}
 
 			if ( height == 1 && workers == 1 ) {
 				return true;
