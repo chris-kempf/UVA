@@ -2,7 +2,9 @@ package com.kempf.uva185;
 
 import java.io.IOException;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
@@ -28,14 +30,50 @@ class Main {
 	}
 
 	private static class ArabicSum {
-		private static enum Result {
-			Impossible( "impossible" ), Ambiguous( "ambiguous" ), Valid( "valid" );
 
-			private String desc;
+		public Result getResult( String addendOne, String addendTwo, String sum ) {
 
-			private Result( String desc ) {
-				this.desc = desc;
+			return Result.Unset;
+		}
+
+		private Set<Character> getUsedNumerals( String addendOne, String addendTwo, String sum ) {
+			Set<Character> numerals = new HashSet<Character>();
+
+			addNumerals( addendOne, numerals );
+			addNumerals( addendTwo, numerals );
+			addNumerals( sum, numerals );
+
+			return numerals;
+		}
+
+		private void addNumerals( String num, Set<Character> numerals ) {
+			for ( char numeral : num.toCharArray() ) {
+				numerals.add( numeral );
 			}
+		}
+
+		private Set<Character> getLeadingNumerals( String addendOne, String addendTwo, String sum ) {
+			Set<Character> leadingNumerals = new HashSet<Character>();
+
+			leadingNumerals.add( addendOne.charAt( 0 ) );
+			leadingNumerals.add( addendTwo.charAt( 0 ) );
+			leadingNumerals.add( sum.charAt( 0 ) );
+
+			return leadingNumerals;
+		}
+	}
+
+	private static enum Result {
+		Impossible( "impossible" ), Ambiguous( "ambiguous" ), Valid( "valid" ), Unset( "unset" );
+
+		private String description;
+
+		public String getDescription() {
+			return description;
+		}
+
+		private Result( String desc ) {
+			this.description = desc;
 		}
 
 	}
@@ -64,10 +102,24 @@ class Main {
 			init();
 		}
 
+		public boolean isValid() {
+			return asNormalRoman != INVALID || asSubtractedRoman != INVALID;
+		}
+
+		public int getNumber() {
+			return asNormalRoman != INVALID ? asNormalRoman : asSubtractedRoman;
+		}
+
 		private void init() {
 			if ( isDecreasing() ) {
 				calcNormal();
+			} else {
+				calcWithSubtraction();
 			}
+		}
+
+		private void calcWithSubtraction() {
+
 		}
 
 		private void calcNormal() {
