@@ -54,6 +54,7 @@ class Main {
 			}
 		}
 
+		debug( dist, s, t );
 		print( getInstructions( s, t, dist ) );
 		return dist[m][n];
 	}
@@ -94,7 +95,7 @@ class Main {
 				--m;
 			} else if ( insertDist == nextMinDist ) {
 				if ( addOpCode ) {
-					codes.push( new Instruction( t[n - 1], EditAction.Insert, n) );
+					codes.push( new Instruction( t[n - 1], EditAction.Insert, n ) );
 				}
 				--n;
 			} else {
