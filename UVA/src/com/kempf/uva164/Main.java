@@ -1,6 +1,7 @@
 package com.kempf.uva164;
 
 import java.io.IOException;
+import java.util.Stack;
 import java.util.StringTokenizer;
 
 class Main {
@@ -9,10 +10,17 @@ class Main {
 		String input;
 		StringTokenizer data;
 
-		System.out.println( levenshteinDistance( "abcde".toCharArray(), "bcgfe".toCharArray() ) );
+		//		System.out.println( levenshteinDistance( "abcde".toCharArray(), "bcgfe".toCharArray() ) );
 		while ( ( input = Main.readln( 255 ) ) != null ) {
+			if ( input.trim().startsWith( "#" ) ) {
+				break;
+			}
+
 			data = new StringTokenizer( input );
 
+			char[] t = data.nextToken().toCharArray();
+			char[] s = data.nextToken().toCharArray() ;
+			levenshteinDistance( s, t );
 		}
 	}
 
@@ -46,14 +54,66 @@ class Main {
 			}
 		}
 
-		debug( dist, s, t );
+		print( getInstructions( s, t, dist ) );
 		return dist[m][n];
 	}
 
+	private void print( Stack<Instruction> ops ) {
+		StringBuffer buffer = new StringBuffer( 80 );
+
+		while ( !ops.isEmpty() ) {
+			buffer.append( ops.pop().getInstruction() );
+		}
+
+		System.out.println( buffer.toString() );
+	}
+
+	private Stack<Instruction> getInstructions( char[] s, char[] t, int[][] dist ) {
+		Stack<Instruction> codes = new Stack<Instruction>();
+		int m = s.length;
+		int n = t.length;
+
+		codes.push( new Instruction( '\0', EditAction.Terminate, 0 ) );
+		int currentDist = dist[m][n];
+
+		while ( currentDist > 0 ) {
+			int deleteDist = dist[m - 1][n];
+			int insertDist = dist[m][n - 1];
+			int subDist = dist[m - 1][n - 1];
+
+			int nextMinDist = Math.min( deleteDist, Math.min( insertDist, subDist ) );
+			boolean addOpCode = true;
+			if ( nextMinDist == currentDist ) {
+				addOpCode = false;
+			}
+
+			if ( deleteDist == nextMinDist ) {
+				if ( addOpCode ) {
+					codes.push( new Instruction( t[n - 1], EditAction.Delete, n ) );
+				}
+				--m;
+			} else if ( insertDist == nextMinDist ) {
+				if ( addOpCode ) {
+					codes.push( new Instruction( s[m - 1], EditAction.Insert, n ) );
+				}
+				--n;
+			} else {
+				if ( addOpCode ) {
+					codes.push( new Instruction( t[n - 1], EditAction.Change, n ) );
+				}
+				--m;
+				--n;
+			}
+
+			currentDist = nextMinDist;
+		}
+		return codes;
+	}
+
 	private void debug( int[][] dist, char[] s, char[] t ) {
-		System.out.print( "   " );
+		System.out.print( "    " );
 		for ( int i = 0; i < t.length; ++i ) {
-			System.out.print( t[i] + "  " );
+			System.out.print( t[i] + " " );
 		}
 		System.out.println();
 
@@ -61,14 +121,58 @@ class Main {
 			if ( i > 0 ) {
 				System.out.print( s[i - 1] + " " );
 			} else {
-				System.out.print( "   " );
+				System.out.print( "  " );
 			}
-			
+
 			for ( int j = 0; j < dist[0].length; ++j ) {
 				System.out.print( dist[i][j] + " " );
 			}
 
 			System.out.println();
+		}
+	}
+
+	private static class Instruction {
+		private char impactedChar;
+		private EditAction action;
+		private int index;
+
+		public Instruction( char impactedChar, EditAction action, int index ) {
+			this.impactedChar = impactedChar;
+			this.action = action;
+			this.index = index;
+		}
+
+		private String getInstruction() {
+			StringBuffer buffer = new StringBuffer( 4 );
+			buffer.append( action.getOpCode() );
+
+			if ( action == EditAction.Terminate ) {
+				return buffer.toString();
+			}
+
+			buffer.append( impactedChar );
+
+			if ( index < 10 ) {
+				buffer.append( '0' );
+			}
+
+			buffer.append( index );
+			return buffer.toString();
+		}
+	}
+
+	private static enum EditAction {
+		Delete( "D" ), Change( "C" ), Insert( "I" ), Terminate( "E" );
+
+		private String opCode;
+
+		public String getOpCode() {
+			return opCode;
+		}
+
+		private EditAction( String opCode ) {
+			this.opCode = opCode;
 		}
 	}
 
