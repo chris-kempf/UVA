@@ -1,8 +1,7 @@
 package com.kempf.uva128;
 
-import java.io.BufferedReader;
+import java.io.BufferedInputStream;
 import java.io.IOException;
-import java.io.InputStreamReader;
 
 class Main {
 	private static final int G = 34943;
@@ -38,8 +37,9 @@ class Main {
 		}
 	}
 
-	private BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
-	private char[] buffer = new char[ 65536 ];
+	//	private BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
+	private BufferedInputStream br = new BufferedInputStream( System.in, 65536 );
+	private byte[] buffer = new byte[ 65536 ];
 
 	private int readln() throws IOException {
 		return br.read( buffer );
