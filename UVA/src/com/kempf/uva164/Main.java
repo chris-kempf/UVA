@@ -90,7 +90,7 @@ class Main {
 
 			if ( deleteDist == nextMinDist ) {
 				if ( addOpCode ) {
-					codes.push( new Instruction( s[m - 1], EditAction.Delete, m ) );
+					codes.push( new Instruction( s[m - 1], EditAction.Delete, n + 1) );
 				}
 				--m;
 			} else if ( insertDist == nextMinDist ) {
