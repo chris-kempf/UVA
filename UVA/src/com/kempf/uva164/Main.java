@@ -18,8 +18,8 @@ class Main {
 
 			data = new StringTokenizer( input );
 
+			char[] s = data.nextToken().toCharArray();
 			char[] t = data.nextToken().toCharArray();
-			char[] s = data.nextToken().toCharArray() ;
 			levenshteinDistance( s, t );
 		}
 	}
@@ -89,12 +89,12 @@ class Main {
 
 			if ( deleteDist == nextMinDist ) {
 				if ( addOpCode ) {
-					codes.push( new Instruction( t[n - 1], EditAction.Delete, n ) );
+					codes.push( new Instruction( s[m - 1], EditAction.Delete, m ) );
 				}
 				--m;
 			} else if ( insertDist == nextMinDist ) {
 				if ( addOpCode ) {
-					codes.push( new Instruction( s[m - 1], EditAction.Insert, n ) );
+					codes.push( new Instruction( t[n - 1], EditAction.Insert, n) );
 				}
 				--n;
 			} else {
