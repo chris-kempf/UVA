@@ -3,6 +3,7 @@ package com.kempf.uva127;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 import java.util.ArrayList;
@@ -20,11 +21,13 @@ class Main {
 		StringTokenizer data;
 		Deck deck = new Deck();
 		Accordian accordian = new Accordian();
-		long start = System.currentTimeMillis();
-		while ( ( input = Main.readln( 255 ) ) != null ) {
+		ByteReader reader = new ByteReader();
+
+		while ( ( input = reader.readLine() ) != null ) {
 			if ( input.startsWith( "#" ) ) {
 				break;
 			}
+
 			data = new StringTokenizer( input );
 
 			while ( data.hasMoreTokens() ) {
@@ -37,8 +40,6 @@ class Main {
 				deck.reset();
 			}
 		}
-
-		System.out.println( System.currentTimeMillis() - start );
 	}
 
 	private void play( Accordian accordian, Deck deck ) {
@@ -135,6 +136,9 @@ class Main {
 
 		private boolean checkForPlay( int rightIdx, int placesLeft ) {
 			Card right = stacks.get( rightIdx ).peek();
+			if ( right == null ) {
+				System.out.print( "debug" );
+			}
 			Card left = getTopCardFromRight( placesLeft, rightIdx );
 
 			if ( left != null ) {
@@ -336,14 +340,8 @@ class Main {
 
 	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
 
-	//	static String readln( int max ) throws IOException {
-	//		return br.readLine();
-	//	}
-
-	private static ReadableByteChannel in = Channels.newChannel(System.in);
-	static String readln( int max ) {
-       
-		return null;
+	static String readln( int max ) throws IOException {
+		return br.readLine();
 	}
 
 	//	static String readln( int maxLg ) {
@@ -374,6 +372,67 @@ class Main {
 		} catch ( Throwable t ) {
 			t.printStackTrace();
 		}
+	}
+
+	private static class ByteReader {
+		private static final int DEFAULT_SIZE = 65536;
+
+		private ReadableByteChannel in;
+		private ByteBuffer buffer;
+		private byte[] bytes;
+
+		public ByteReader() {
+			this( DEFAULT_SIZE );
+		}
+
+		public ByteReader( int size ) {
+			in = Channels.newChannel( System.in );
+			buffer = ByteBuffer.allocateDirect( DEFAULT_SIZE );
+			buffer.flip();
+			bytes = new byte[ DEFAULT_SIZE ];
+		}
+
+		private int fillBuffer() throws IOException {
+			buffer.clear();
+			int bytesRead = in.read( buffer );
+			buffer.flip();
+			return bytesRead;
+		}
+
+		public String readLine() throws IOException {
+			int idx = 0;
+
+			if ( !buffer.hasRemaining() ) {
+				int read = fillBuffer();
+
+				if ( read == -1 ) {
+					return null;
+				}
+			}
+
+			while ( buffer.hasRemaining() ) {
+				byte next = buffer.get();
+
+				if ( next != 10 && next != 13 ) {
+					bytes[idx++] = next;
+				}
+
+				if ( next == 13 ) {
+					return new String( bytes, 0, idx );
+				}
+
+				if ( !buffer.hasRemaining() ) {
+					int read = fillBuffer();
+
+					if ( read == -1 ) {
+						return null;
+					}
+				}
+			}
+
+			return "";
+		}
+
 	}
 
 }
