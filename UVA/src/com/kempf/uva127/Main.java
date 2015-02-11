@@ -13,6 +13,7 @@ class Main {
 		String input;
 		StringTokenizer data;
 		Deck deck = new Deck();
+		Accordian accordian = new Accordian();
 
 		while ( ( input = Main.readln( 255 ) ) != null ) {
 			if ( input.startsWith( "#" ) ) {
@@ -25,15 +26,13 @@ class Main {
 			}
 
 			if ( deck.fullDeck() ) {
-				play( deck );
+				play( accordian, deck );
 				deck = new Deck();
 			}
 		}
 	}
 
-	private void play( Deck deck ) {
-		Accordian accordian = new Accordian();
-
+	private void play( Accordian accordian, Deck deck ) {
 		for ( int i = 0; i < deck.numCards(); ++i ) {
 			Card next = deck.cards.get( i );
 			accordian.play( next );
