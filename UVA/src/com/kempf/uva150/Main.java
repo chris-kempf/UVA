@@ -34,6 +34,8 @@ class Main {
 	private static class DateFixer {
 		private Map<String, String> oldStyleToNew = new HashMap<String, String>();
 		private Map<String, String> newStyleToOld = new HashMap<String, String>();
+		private Map<Date, Date> oldStyleToNewObj = new HashMap<Date, Date>();
+		private Map<Date, Date> newStyleToOldObj = new HashMap<Date, Date>();
 
 		public DateFixer() {
 			init();
@@ -54,11 +56,11 @@ class Main {
 			DateRoller newStyle = new DateRoller( DayOfWeek.Thursday, 1582, 9, 14, true );
 
 			while ( oldStyle.year < 2101 ) {
-				String oldDate = oldStyle.getDate();
-				String newDate = newStyle.getDate();
-				String oldAsterisked = oldStyle.getAsteriskedDate();
-				oldStyleToNew.put( oldDate, newDate );
-				newStyleToOld.put( newDate, oldAsterisked );
+				Date oldDate = oldStyle.getDateObj();
+				Date newDate = newStyle.getDateObj();
+
+				oldStyleToNewObj.put( oldDate, newDate );
+				newStyleToOldObj.put( newDate, oldDate );
 
 				oldStyle.roll();
 				newStyle.roll();
@@ -66,10 +68,34 @@ class Main {
 		}
 	}
 
-	private static class DateRoller {
-
+	private static class Date {
 		private static final String[] MONTH_NAMES = new String[] { "January", "February", "March", "April", "May", "June", "July", "August",
 				"September", "October", "November", "December" };
+
+		private DayOfWeek day;
+		private int year;
+		private int month;
+		private int date;
+
+		public Date( DayOfWeek day, int year, int month, int date ) {
+			this.day = day;
+			this.year = year;
+			this.month = month;
+			this.date = date;
+		}
+
+		public String getAsteriskedDate() {
+			return String.format( "%s %d* %s %d", day.toString(), date, MONTH_NAMES[month], year );
+		}
+
+		public String getDate() {
+			return String.format( "%s %d %s %d", day.toString(), date, MONTH_NAMES[month], year );
+		}
+
+	}
+
+	private static class DateRoller {
+
 		private static final int[] DAYS_IN_MONTH = new int[] { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
 
 		private DayOfWeek day;
@@ -124,12 +150,8 @@ class Main {
 			}
 		}
 
-		public String getAsteriskedDate() {
-			return String.format( "%s %d* %s %d", day.toString(), date, MONTH_NAMES[month], year );
-		}
-
-		public String getDate() {
-			return String.format( "%s %d %s %d", day.toString(), date, MONTH_NAMES[month], year );
+		public Date getDateObj() {
+			return new Date( day, year, month, date );
 		}
 
 	}
