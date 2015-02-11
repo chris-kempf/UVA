@@ -1,9 +1,6 @@
 package com.kempf.uva150;
 
 import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.channels.Channels;
-import java.nio.channels.ReadableByteChannel;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.StringTokenizer;
@@ -12,55 +9,52 @@ class Main {
 
 	void solve() {
 		String input;
-		long t = System.currentTimeMillis();
 		DateFixer fixer = new DateFixer();
 
-		System.out.println( System.currentTimeMillis() - t );
 		while ( ( input = Main.readln( 255 ) ) != null ) {
 			if ( input.trim().startsWith( "#" ) ) {
 				break;
 			}
 
-			String date = input.trim();
+			Date date = Date.fromString( input.trim() );
 
 			if ( fixer.isNewStyle( date ) ) {
-				System.out.println( fixer.newStyleToOld.get( date ) );
+				System.out.println( fixer.newStyleToOld.get( date ).getAsteriskedDate() );
+			} else if ( fixer.isOldStyle( date ) ) {
+				System.out.println( fixer.oldStyleToNew.get( date ).getDate() );
 			} else {
-				System.out.println( fixer.oldStyleToNew.get( date ) );
+				System.out.println( "outta luck" );
 			}
 		}
 	}
 
 	private static class DateFixer {
-		private Map<String, String> oldStyleToNew = new HashMap<String, String>();
-		private Map<String, String> newStyleToOld = new HashMap<String, String>();
-		private Map<Date, Date> oldStyleToNewObj = new HashMap<Date, Date>();
-		private Map<Date, Date> newStyleToOldObj = new HashMap<Date, Date>();
+		private Map<Date, Date> oldStyleToNew = new HashMap<Date, Date>();
+		private Map<Date, Date> newStyleToOld = new HashMap<Date, Date>();
 
 		public DateFixer() {
 			init();
 		}
 
-		public boolean isNewStyle( String date ) {
+		public boolean isNewStyle( Date date ) {
 			return newStyleToOld.containsKey( date );
 
 		}
 
-		public boolean isOldStyle( String date ) {
+		public boolean isOldStyle( Date date ) {
 			return oldStyleToNew.containsKey( date );
 		}
 
-		//	//Thursday 4 October 1582 was Friday 15 October 1582
 		private void init() {
-			DateRoller oldStyle = new DateRoller( DayOfWeek.Thursday, 1582, 9, 4, false );
-			DateRoller newStyle = new DateRoller( DayOfWeek.Thursday, 1582, 9, 14, true );
+			DateRoller oldStyle = new DateRoller( DayOfWeek.Friday, 1582, 9, 5, false );
+			DateRoller newStyle = new DateRoller( DayOfWeek.Friday, 1582, 9, 15, true );
 
 			while ( oldStyle.year < 2101 ) {
 				Date oldDate = oldStyle.getDateObj();
 				Date newDate = newStyle.getDateObj();
 
-				oldStyleToNewObj.put( oldDate, newDate );
-				newStyleToOldObj.put( newDate, oldDate );
+				oldStyleToNew.put( oldDate, newDate );
+				newStyleToOld.put( newDate, oldDate );
 
 				oldStyle.roll();
 				newStyle.roll();
@@ -77,6 +71,25 @@ class Main {
 		private int month;
 		private int date;
 
+		public static Date fromString( String dateString ) {
+			StringTokenizer data = new StringTokenizer( dateString );
+
+			DayOfWeek day = DayOfWeek.valueOf( data.nextToken() );
+			int date = Integer.parseInt( data.nextToken() );
+
+			String month = data.nextToken();
+			int monthNum = -1;
+
+			for ( int i = 0; i < MONTH_NAMES.length; ++i ) {
+				if ( month.equals( MONTH_NAMES[i] ) ) {
+					monthNum = i;
+					break;
+				}
+			}
+
+			return new Date( day, Integer.parseInt( data.nextToken() ), monthNum, date );
+		}
+
 		public Date( DayOfWeek day, int year, int month, int date ) {
 			this.day = day;
 			this.year = year;
@@ -90,6 +103,37 @@ class Main {
 
 		public String getDate() {
 			return String.format( "%s %d %s %d", day.toString(), date, MONTH_NAMES[month], year );
+		}
+
+		@Override
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + date;
+			result = prime * result + ( ( day == null ) ? 0 : day.hashCode() );
+			result = prime * result + month;
+			result = prime * result + year;
+			return result;
+		}
+
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
+				return true;
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			Date other = (Date) obj;
+			if ( date != other.date )
+				return false;
+			if ( day != other.day )
+				return false;
+			if ( month != other.month )
+				return false;
+			if ( year != other.year )
+				return false;
+			return true;
 		}
 
 	}
@@ -144,7 +188,11 @@ class Main {
 
 		private boolean isLeapYear() {
 			if ( leapsOnlyBy400 ) {
-				return year % 4 == 0 && year % 400 == 0;
+				if ( year % 100 == 0 ) {
+					return year % 400 == 0;
+				}
+
+				return year % 4 == 0;
 			} else {
 				return year % 4 == 0;
 			}
@@ -202,67 +250,6 @@ class Main {
 	public static void main( String args[] ) {
 		Main myWork = new Main();
 		myWork.solve();
-	}
-
-	private static class ByteReader {
-		private static final int DEFAULT_SIZE = 65536;
-
-		private ReadableByteChannel in;
-		private ByteBuffer buffer;
-		private byte[] bytes;
-
-		public ByteReader() {
-			this( DEFAULT_SIZE );
-		}
-
-		public ByteReader( int size ) {
-			in = Channels.newChannel( System.in );
-			buffer = ByteBuffer.allocateDirect( DEFAULT_SIZE );
-			buffer.flip();
-			bytes = new byte[ DEFAULT_SIZE ];
-		}
-
-		private int fillBuffer() throws IOException {
-			buffer.clear();
-			int bytesRead = in.read( buffer );
-			buffer.flip();
-			return bytesRead;
-		}
-
-		public String readLine() throws IOException {
-			int idx = 0;
-
-			if ( !buffer.hasRemaining() ) {
-				int read = fillBuffer();
-
-				if ( read == -1 ) {
-					return null;
-				}
-			}
-
-			while ( buffer.hasRemaining() ) {
-				byte next = buffer.get();
-
-				if ( next != 10 && next != 13 ) {
-					bytes[idx++] = next;
-				}
-
-				if ( next == 13 ) {
-					return new String( bytes, 0, idx );
-				}
-
-				if ( !buffer.hasRemaining() ) {
-					int read = fillBuffer();
-
-					if ( read == -1 ) {
-						return null;
-					}
-				}
-			}
-
-			return "";
-		}
-
 	}
 
 }
