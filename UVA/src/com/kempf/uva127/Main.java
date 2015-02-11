@@ -37,12 +37,20 @@ class Main {
 		for ( int i = 0; i < deck.numCards(); ++i ) {
 			Card next = deck.cards.get( i );
 			accordian.play( next );
-//			System.out.println( accordian );
 		}
 
-		System.out.println( "piles = " + accordian.stacks.size() );
-		for ( int i = 0; i < accordian.stacks.size(); ++i ) {
-			System.out.print( accordian.stacks.get( i ).size() + " " );
+		if ( accordian.stacks.size() == 1 ) {
+			System.out.print( "1 pile remaining: 52" );
+		} else {
+			System.out.print( accordian.stacks.size() + " piles remaining: " );
+
+			for ( int i = 0; i < accordian.stacks.size(); ++i ) {
+				System.out.print( accordian.stacks.get( i ).size() );
+
+				if ( i < accordian.stacks.size() - 1 ) {
+					System.out.print( " " );
+				}
+			}
 		}
 
 		System.out.println();
@@ -53,12 +61,10 @@ class Main {
 
 		public void play( Card card ) {
 			addStackForCard( card );
-//			System.out.println( "before play" );
-//			System.out.println( this );
 
 			boolean tryPlay = true;
 			while ( tryPlay ) {
-				tryPlay = attemptPlay();
+				tryPlay = attemptPlay( stacks.size() - 1 );
 			}
 		}
 
@@ -79,8 +85,8 @@ class Main {
 			return buffer.toString();
 		}
 
-		private boolean attemptPlay() {
-			for ( int rightIdx = stacks.size() - 1; rightIdx > 0; --rightIdx ) {
+		private boolean attemptPlay( int startIdx ) {
+			for ( int rightIdx = 1; rightIdx < stacks.size(); ++rightIdx ) {
 				if ( playFromIndex( rightIdx ) ) {
 					return true;
 				}
@@ -165,43 +171,6 @@ class Main {
 		public int numCards() {
 			return cards.size();
 		}
-	}
-
-	private static class Hand {
-		private List<Card> cards = new LinkedList<Card>();
-
-		public Hand() {
-
-		}
-
-		public Hand( Hand other ) {
-			for ( int i = 0; i < other.cards.size(); ++i ) {
-				cards.add( other.cards.get( i ) );
-			}
-		}
-
-		public List<Card> getCards() {
-			return cards;
-		}
-
-		public Card getCard( int idx ) {
-			return cards.get( idx );
-		}
-
-		public void addCard( Card card ) {
-			cards.add( card );
-		}
-
-		public String toString() {
-			StringBuilder buffer = new StringBuilder( 32 );
-
-			for ( int i = 0; i < cards.size(); ++i ) {
-				buffer.append( cards.get( i ).getCard() ).append( " " );
-			}
-
-			return buffer.toString();
-		}
-
 	}
 
 	private static class Card {
