@@ -23,7 +23,7 @@ class Main {
 		Accordian accordian = new Accordian();
 		ByteReader reader = new ByteReader();
 
-		while ( ( input = reader.readLine() ) != null ) {
+		while ( ( input = Main.readln( 512 ) ) != null ) {
 			if ( input.startsWith( "#" ) ) {
 				break;
 			}
@@ -35,7 +35,7 @@ class Main {
 			}
 
 			if ( deck.fullDeck() ) {
-				play( accordian, deck );
+//				play( accordian, deck );
 				accordian.reset();
 				deck.reset();
 			}
@@ -344,25 +344,25 @@ class Main {
 		return br.readLine();
 	}
 
-	//	static String readln( int maxLg ) {
-	//		byte lin[] = new byte[ maxLg ];
-	//		int lg = 0, car = -1;
-	//
-	//		try {
-	//			while ( lg < maxLg ) {
-	//				car = System.in.read();
-	//				if ( ( car < 0 ) || ( car == '\n' ) )
-	//					break;
-	//				lin[lg++] += car;
-	//			}
-	//		} catch ( IOException e ) {
-	//			return ( null );
-	//		}
-	//
-	//		if ( ( car < 0 ) && ( lg == 0 ) )
-	//			return ( null );
-	//		return ( new String( lin, 0, lg ) );
-	//	}
+//		static String readln( int maxLg ) {
+//			byte lin[] = new byte[ maxLg ];
+//			int lg = 0, car = -1;
+//	
+//			try {
+//				while ( lg < maxLg ) {
+//					car = System.in.read();
+//					if ( ( car < 0 ) || ( car == '\n' ) )
+//						break;
+//					lin[lg++] += car;
+//				}
+//			} catch ( IOException e ) {
+//				return ( null );
+//			}
+//	
+//			if ( ( car < 0 ) && ( lg == 0 ) )
+//				return ( null );
+//			return ( new String( lin, 0, lg ) );
+//		}
 
 	public static void main( String args[] ) {
 		Main myWork = new Main();
