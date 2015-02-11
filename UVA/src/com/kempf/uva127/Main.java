@@ -1,20 +1,26 @@
 package com.kempf.uva127;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.channels.Channels;
+import java.nio.channels.ReadableByteChannel;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.Map;
 import java.util.Stack;
 import java.util.StringTokenizer;
 
 class Main {
 
-	void solve() {
+	void solve() throws IOException {
 		String input;
 		StringTokenizer data;
 		Deck deck = new Deck();
 		Accordian accordian = new Accordian();
-
+		long start = System.currentTimeMillis();
 		while ( ( input = Main.readln( 255 ) ) != null ) {
 			if ( input.startsWith( "#" ) ) {
 				break;
@@ -22,14 +28,17 @@ class Main {
 			data = new StringTokenizer( input );
 
 			while ( data.hasMoreTokens() ) {
-				deck.addCard( new Card( data.nextToken() ) );
+				deck.addCard( CardFactory.getCard( data.nextToken() ) );
 			}
 
 			if ( deck.fullDeck() ) {
 				play( accordian, deck );
-				deck = new Deck();
+				accordian.reset();
+				deck.reset();
 			}
 		}
+
+		System.out.println( System.currentTimeMillis() - start );
 	}
 
 	private void play( Accordian accordian, Deck deck ) {
@@ -56,10 +65,32 @@ class Main {
 	}
 
 	private static class Accordian {
+		private Stack<Stack<Card>> stackPool = new Stack<Stack<Card>>();
 		private List<Stack<Card>> stacks = new LinkedList<Stack<Card>>();
 
+		public Accordian() {
+			for ( int i = 0; i < 52; ++i ) {
+				stackPool.push( new Stack<Card>() );
+			}
+		}
+
+		public void reset() {
+			for ( int i = 0; i < stacks.size(); ++i ) {
+				Stack<Card> current = stacks.get( i );
+
+				if ( !current.isEmpty() ) {
+					current.clear();
+				} else {
+					break;
+				}
+			}
+
+			stackPool.addAll( stacks );
+			stacks.clear();
+		}
+
 		public void play( Card card ) {
-			addStackForCard( card );
+			addCardToStack( card );
 
 			boolean tryPlay = true;
 			while ( tryPlay ) {
@@ -114,6 +145,7 @@ class Main {
 
 					if ( stack.isEmpty() ) {
 						stacks.remove( stack );
+						stackPool.push( stack );
 					}
 
 					stacks.get( leftIdx ).push( right );
@@ -128,8 +160,8 @@ class Main {
 			return one.rank == two.rank || one.suit == two.suit;
 		}
 
-		private void addStackForCard( Card card ) {
-			Stack<Card> stack = new Stack<Card>();
+		private void addCardToStack( Card card ) {
+			Stack<Card> stack = stackPool.pop();
 			stack.add( card );
 			stacks.add( stack );
 		}
@@ -155,6 +187,10 @@ class Main {
 			this( DEFAULT_DECK_SIZE );
 		}
 
+		public void reset() {
+			cards.clear();
+		}
+
 		public Deck( int deckSize ) {
 			this.deckSize = deckSize;
 		}
@@ -169,6 +205,25 @@ class Main {
 
 		public int numCards() {
 			return cards.size();
+		}
+	}
+
+	private static class CardFactory {
+		private static Map<String, Card> cardMap = new HashMap<String, Card>();
+
+		static {
+			String deckIds = "AC 2C 3C 4C 5C 6C 7C 8C 9C TC JC QC KC AD 2D 3D 4D 5D 6D 7D 8D TD 9D JD QD KD"
+					+ " AH 2H 3H 4H 5H 6H 7H 8H 9H KH 6S QH TH AS 2S 3S 4S 5S JH 7S 8S 9S TS JS QS KS";
+			StringTokenizer tokenizer = new StringTokenizer( deckIds );
+
+			while ( tokenizer.hasMoreTokens() ) {
+				String cardIdentifier = tokenizer.nextToken();
+				cardMap.put( cardIdentifier, new Card( cardIdentifier ) );
+			}
+		}
+
+		public static Card getCard( String cardIdentifier ) {
+			return cardMap.get( cardIdentifier );
 		}
 	}
 
@@ -279,29 +334,46 @@ class Main {
 
 	}
 
-	static String readln( int maxLg ) {
-		byte lin[] = new byte[ maxLg ];
-		int lg = 0, car = -1;
+	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
 
-		try {
-			while ( lg < maxLg ) {
-				car = System.in.read();
-				if ( ( car < 0 ) || ( car == '\n' ) )
-					break;
-				lin[lg++] += car;
-			}
-		} catch ( IOException e ) {
-			return ( null );
-		}
+	//	static String readln( int max ) throws IOException {
+	//		return br.readLine();
+	//	}
 
-		if ( ( car < 0 ) && ( lg == 0 ) )
-			return ( null );
-		return ( new String( lin, 0, lg ) );
+	private static ReadableByteChannel in = Channels.newChannel(System.in);
+	static String readln( int max ) {
+       
+		return null;
 	}
+
+	//	static String readln( int maxLg ) {
+	//		byte lin[] = new byte[ maxLg ];
+	//		int lg = 0, car = -1;
+	//
+	//		try {
+	//			while ( lg < maxLg ) {
+	//				car = System.in.read();
+	//				if ( ( car < 0 ) || ( car == '\n' ) )
+	//					break;
+	//				lin[lg++] += car;
+	//			}
+	//		} catch ( IOException e ) {
+	//			return ( null );
+	//		}
+	//
+	//		if ( ( car < 0 ) && ( lg == 0 ) )
+	//			return ( null );
+	//		return ( new String( lin, 0, lg ) );
+	//	}
 
 	public static void main( String args[] ) {
 		Main myWork = new Main();
-		myWork.solve();
+
+		try {
+			myWork.solve();
+		} catch ( Throwable t ) {
+			t.printStackTrace();
+		}
 	}
 
 }
