@@ -10,7 +10,6 @@ class Main {
 		String input;
 		StringTokenizer data;
 
-		//		System.out.println( levenshteinDistance( "abcde".toCharArray(), "bcgfe".toCharArray() ) );
 		while ( ( input = Main.readln( 255 ) ) != null ) {
 			if ( input.trim().startsWith( "#" ) ) {
 				break;
@@ -30,32 +29,50 @@ class Main {
 		// for all i and j, d[i,j] will hold the Levenshtein distance between
 		// the first i characters of s and the first j characters of t;
 		// note that d has (m+1)*(n+1) values
+
 		int[][] dist = new int[ m + 1 ][ n + 1 ];
+		Transition[][] allTransitions = new Transition[ m + 1 ][ n + 1 ];
+		allTransitions[0][0] = new Transition( EditAction.Start, -1, -1 );
 
 		// source prefixes can be transformed into empty string by
 		// dropping all characters
 		for ( int i = 1; i < dist.length; ++i ) {
 			dist[i][0] = i;
+			allTransitions[i][0] = new Transition( EditAction.Delete, i - 1, 0 );
 		}
 
 		// target prefixes can be reached from empty source prefix
 		// by inserting every character
 		for ( int j = 1; j < dist[0].length; ++j ) {
 			dist[0][j] = j;
+			allTransitions[0][j] = new Transition( EditAction.Insert, 0, j - 1 );
 		}
 
 		for ( int j = 1; j <= n; ++j ) {
 			for ( int i = 1; i <= m; ++i ) {
 				if ( s[i - 1] == t[j - 1] ) {
 					dist[i][j] = dist[i - 1][j - 1];
+					allTransitions[i][j] = new Transition( EditAction.NoOp, i - 1, j - 1 );
 				} else {
-					dist[i][j] = Math.min( dist[i - 1][j] + 1, Math.min( dist[i][j - 1] + 1, dist[i - 1][j - 1] + 1 ) );
+					int deleteCost = dist[i - 1][j] + 1;
+					int insertCost = dist[i][j - 1] + 1;
+					int replaceCost = dist[i - 1][j - 1] + 1;
+
+					int min = Math.min( deleteCost, Math.min( insertCost, replaceCost ) );
+					dist[i][j] = min;
+
+					if ( min == insertCost ) {
+						allTransitions[i][j] = new Transition( EditAction.Insert, i, j - 1 );
+					} else if ( min == deleteCost ) {
+						allTransitions[i][j] = new Transition( EditAction.Delete, i - 1, j );
+					} else {
+						allTransitions[i][j] = new Transition( EditAction.Change, i - 1, j - 1 );
+					}
 				}
 			}
 		}
 
-		debug( dist, s, t );
-		print( getInstructions( s, t, dist ) );
+		print( getInstructions( s, t, dist, allTransitions ) );
 		return dist[m][n];
 	}
 
@@ -69,68 +86,51 @@ class Main {
 		System.out.println( buffer.toString() );
 	}
 
-	private Stack<Instruction> getInstructions( char[] s, char[] t, int[][] dist ) {
+	private Stack<Instruction> getInstructions( char[] s, char[] t, int[][] dist, Transition[][] allTransitions ) {
 		Stack<Instruction> codes = new Stack<Instruction>();
 		int m = s.length;
 		int n = t.length;
 
 		codes.push( new Instruction( '\0', EditAction.Terminate, 0 ) );
-		int currentDist = dist[m][n];
+		Transition currentTransition = allTransitions[m][n];
 
-		while ( currentDist > 0 ) {
-			int deleteDist = dist[m - 1][n];
-			int insertDist = dist[m][n - 1];
-			int subDist = dist[m - 1][n - 1];
-
-			int nextMinDist = Math.min( deleteDist, Math.min( insertDist, subDist ) );
-			boolean addOpCode = true;
-			if ( nextMinDist == currentDist ) {
-				addOpCode = false;
-			}
-
-			if ( deleteDist == nextMinDist ) {
-				if ( addOpCode ) {
-					codes.push( new Instruction( s[m - 1], EditAction.Delete, n + 1) );
-				}
-				--m;
-			} else if ( insertDist == nextMinDist ) {
-				if ( addOpCode ) {
-					codes.push( new Instruction( t[n - 1], EditAction.Insert, n ) );
-				}
+		while ( !currentTransition.inStartTransition() ) {
+			if ( currentTransition.action == EditAction.Insert ) {
+				codes.push( new Instruction( t[n - 1], EditAction.Insert, n ) );
 				--n;
+			} else if ( currentTransition.action == EditAction.Delete ) {
+				codes.push( new Instruction( s[m - 1], EditAction.Delete, n + 1 ) );
+				--m;
+			} else if ( currentTransition.action == EditAction.Change ) {
+				codes.push( new Instruction( t[n - 1], EditAction.Change, n ) );
+				--n;
+				--m;
 			} else {
-				if ( addOpCode ) {
-					codes.push( new Instruction( t[n - 1], EditAction.Change, n ) );
-				}
-				--m;
 				--n;
+				--m;
 			}
 
-			currentDist = nextMinDist;
+			currentTransition = allTransitions[currentTransition.previousRow][currentTransition.previousColumn];
 		}
+
 		return codes;
 	}
 
-	private void debug( int[][] dist, char[] s, char[] t ) {
-		System.out.print( "    " );
-		for ( int i = 0; i < t.length; ++i ) {
-			System.out.print( t[i] + " " );
+	private static class Transition {
+		private EditAction action;
+		private int previousRow;
+		private int previousColumn;
+
+		public Transition( EditAction action, int previousRow, int previousColumn ) {
+			this.action = action;
+			this.previousRow = previousRow;
+			this.previousColumn = previousColumn;
 		}
-		System.out.println();
 
-		for ( int i = 0; i < dist.length; ++i ) {
-			if ( i > 0 ) {
-				System.out.print( s[i - 1] + " " );
-			} else {
-				System.out.print( "  " );
-			}
-
-			for ( int j = 0; j < dist[0].length; ++j ) {
-				System.out.print( dist[i][j] + " " );
-			}
-
-			System.out.println();
+		public boolean inStartTransition() {
+			return action == EditAction.Start;
 		}
+
 	}
 
 	private static class Instruction {
@@ -164,7 +164,7 @@ class Main {
 	}
 
 	private static enum EditAction {
-		Delete( "D" ), Change( "C" ), Insert( "I" ), Terminate( "E" );
+		Delete( "D" ), Change( "C" ), Insert( "I" ), Terminate( "E" ), NoOp( "N" ), Start( "S" );
 
 		private String opCode;
 
