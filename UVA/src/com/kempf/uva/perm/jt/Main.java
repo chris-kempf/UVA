@@ -1,4 +1,4 @@
-package com.kempf.uva.perm;
+package com.kempf.uva.perm.jt;
 
 import java.io.IOException;
 import java.util.ArrayList;
