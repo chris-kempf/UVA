@@ -14,11 +14,12 @@ import java.util.StringTokenizer;
 class Main {
 
 	void solve() throws IOException {
-		String input = Main.readln();
+		String input = readNextNonEmptyLine();
 		StringTokenizer data;
 
 		int numSheets = Integer.parseInt( input.trim() );
 		for ( int i = 0; i < numSheets; ++i ) {
+			input = readNextNonEmptyLine();
 			data = new StringTokenizer( input );
 
 			int cols = Integer.parseInt( data.nextToken() );
@@ -26,13 +27,41 @@ class Main {
 			Spreadsheet sheet = new Spreadsheet( cols, rows );
 
 			for ( int r = 1; r <= rows; ++r ) {
-				data = new StringTokenizer( Main.readln() );
+				String nextEmptyLine = readNextNonEmptyLine();
+				data = new StringTokenizer( nextEmptyLine );
 
 				for ( int c = 1; c <= cols; ++c ) {
 					int id = ( r - 1 ) * cols + c - 1;
 					sheet.addCell( CellFactory.loadCell( data.nextToken(), id, cols ), r, c, id );
 				}
 			}
+
+			sheet.calcSheet();
+			printSheet( sheet );
+		}
+	}
+
+	private String readNextNonEmptyLine() throws IOException {
+		String input = Main.readln();
+
+		while ( input.trim().isEmpty() ) {
+			input = Main.readln();
+		}
+
+		return input;
+	}
+
+	private void printSheet( Spreadsheet sheet ) {
+		for ( int row = 1; row < sheet.getRowCount(); ++row ) {
+			for ( int col = 1; col < sheet.getColumnCount(); ++col ) {
+				System.out.print( sheet.sheet[row][col].getValue() );
+
+				if ( col < sheet.getColumnCount() - 1 ) {
+					System.out.print( " " );
+				}
+			}
+
+			System.out.println();
 		}
 	}
 
@@ -58,15 +87,24 @@ class Main {
 			computeCalcOrder();
 
 			for ( int calcOrderIdx = 0; calcOrderIdx < calcOrder.length; ++calcOrderIdx ) {
-                  
+				int vertexToCalc = calcOrder[calcOrderIdx];
+				getCellForIdx( vertexToCalc ).calc( this );
 			}
 		}
 
-		private Vertex getCellAsVertex( int id ) {
-			return (Vertex) getCellForidx( id );
+		public int getRowCount() {
+			return sheet.length;
 		}
 
-		private Cell getCellForidx( int idx ) {
+		public int getColumnCount() {
+			return sheet[0].length;
+		}
+
+		private Vertex getCellAsVertex( int id ) {
+			return (Vertex) getCellForIdx( id );
+		}
+
+		private Cell getCellForIdx( int idx ) {
 			CellCoordinate coord = idToCoordinate.get( idx );
 
 			if ( coord != null ) {
@@ -101,7 +139,8 @@ class Main {
 
 						boolean pushedOne = false;
 						for ( Integer vertIdx : vertex.getIncidentVertices() ) {
-							if ( !visited[cellVertexIdx] ) {
+							if ( !visited[vertIdx] ) {
+								dfsStack.push( vertex );
 								dfsStack.push( getCellAsVertex( vertIdx ) );
 								pushedOne = true;
 								break;
@@ -110,7 +149,7 @@ class Main {
 
 						if ( !pushedOne ) {
 							visited[vertex.getId()] = true;
-							calcOrder[vertex.getId()] = currentCellIdx++;
+							calcOrder[currentCellIdx++] = vertex.getId();
 						}
 					}
 				}
@@ -197,6 +236,7 @@ class Main {
 
 		public ValueCell( int value, int id ) {
 			this.value = value;
+			this.id = id;
 		}
 
 		@Override
