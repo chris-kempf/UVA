@@ -3,15 +3,12 @@ package com.kempf.uva127;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.nio.ByteBuffer;
-import java.nio.channels.Channels;
-import java.nio.channels.ReadableByteChannel;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import java.util.Stack;
 import java.util.StringTokenizer;
 
 class Main {
@@ -21,9 +18,8 @@ class Main {
 		StringTokenizer data;
 		Deck deck = new Deck();
 		Accordian accordian = new Accordian();
-		ByteReader reader = new ByteReader();
 
-		while ( ( input = Main.readln( 512 ) ) != null ) {
+		while ( ( input = Main.readln() ) != null ) {
 			if ( input.startsWith( "#" ) ) {
 				break;
 			}
@@ -35,7 +31,7 @@ class Main {
 			}
 
 			if ( deck.fullDeck() ) {
-//				play( accordian, deck );
+				play( accordian, deck );
 				accordian.reset();
 				deck.reset();
 			}
@@ -65,19 +61,62 @@ class Main {
 		System.out.println();
 	}
 
+	private static class TurboStack<T> {
+		private T[] backingArray;
+		private int nextInsert;
+
+		public TurboStack( T[] backingArray ) {
+			this.backingArray = backingArray;
+		}
+
+		public void push( T object ) {
+			backingArray[nextInsert++] = object;
+		}
+
+		public T peek() {
+			return backingArray[nextInsert - 1];
+		}
+
+		public T pop() {
+			return backingArray[--nextInsert];
+		}
+
+		public boolean isEmpty() {
+			return nextInsert == 0;
+		}
+
+		public int size() {
+			return nextInsert;
+		}
+
+		public void clear() {
+			nextInsert = 0;
+		}
+
+		public void addAll( Collection<T> all ) {
+			for ( T object : all ) {
+				push( object );
+			}
+		}
+	}
+
+	@SuppressWarnings("unchecked")
 	private static class Accordian {
-		private Stack<Stack<Card>> stackPool = new Stack<Stack<Card>>();
-		private List<Stack<Card>> stacks = new LinkedList<Stack<Card>>();
+		//		private Stack<Stack<Card>> stackPool = new Stack<Stack<Card>>();
+		//		private List<Stack<Card>> stacks = new LinkedList<Stack<Card>>();
+
+		private TurboStack<TurboStack<Card>> stackPool = new TurboStack<TurboStack<Card>>( new TurboStack[ 52 ] );
+		private List<TurboStack<Card>> stacks = new LinkedList<TurboStack<Card>>();
 
 		public Accordian() {
 			for ( int i = 0; i < 52; ++i ) {
-				stackPool.push( new Stack<Card>() );
+				stackPool.push( new TurboStack<Card>( new Card[ 52 ] ) );
 			}
 		}
 
 		public void reset() {
 			for ( int i = 0; i < stacks.size(); ++i ) {
-				Stack<Card> current = stacks.get( i );
+				TurboStack<Card> current = stacks.get( i );
 
 				if ( !current.isEmpty() ) {
 					current.clear();
@@ -144,7 +183,7 @@ class Main {
 			if ( left != null ) {
 				if ( cardsMatch( left, right ) ) {
 					int leftIdx = rightIdx - placesLeft;
-					Stack<Card> stack = stacks.get( rightIdx );
+					TurboStack<Card> stack = stacks.get( rightIdx );
 					stack.pop();
 
 					if ( stack.isEmpty() ) {
@@ -165,8 +204,8 @@ class Main {
 		}
 
 		private void addCardToStack( Card card ) {
-			Stack<Card> stack = stackPool.pop();
-			stack.add( card );
+			TurboStack<Card> stack = stackPool.pop();
+			stack.push( card );
 			stacks.add( stack );
 		}
 
@@ -340,29 +379,9 @@ class Main {
 
 	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
 
-	static String readln( int max ) throws IOException {
+	static String readln() throws IOException {
 		return br.readLine();
 	}
-
-//		static String readln( int maxLg ) {
-//			byte lin[] = new byte[ maxLg ];
-//			int lg = 0, car = -1;
-//	
-//			try {
-//				while ( lg < maxLg ) {
-//					car = System.in.read();
-//					if ( ( car < 0 ) || ( car == '\n' ) )
-//						break;
-//					lin[lg++] += car;
-//				}
-//			} catch ( IOException e ) {
-//				return ( null );
-//			}
-//	
-//			if ( ( car < 0 ) && ( lg == 0 ) )
-//				return ( null );
-//			return ( new String( lin, 0, lg ) );
-//		}
 
 	public static void main( String args[] ) {
 		Main myWork = new Main();
@@ -372,67 +391,6 @@ class Main {
 		} catch ( Throwable t ) {
 			t.printStackTrace();
 		}
-	}
-
-	private static class ByteReader {
-		private static final int DEFAULT_SIZE = 65536;
-
-		private ReadableByteChannel in;
-		private ByteBuffer buffer;
-		private byte[] bytes;
-
-		public ByteReader() {
-			this( DEFAULT_SIZE );
-		}
-
-		public ByteReader( int size ) {
-			in = Channels.newChannel( System.in );
-			buffer = ByteBuffer.allocateDirect( DEFAULT_SIZE );
-			buffer.flip();
-			bytes = new byte[ DEFAULT_SIZE ];
-		}
-
-		private int fillBuffer() throws IOException {
-			buffer.clear();
-			int bytesRead = in.read( buffer );
-			buffer.flip();
-			return bytesRead;
-		}
-
-		public String readLine() throws IOException {
-			int idx = 0;
-
-			if ( !buffer.hasRemaining() ) {
-				int read = fillBuffer();
-
-				if ( read == -1 ) {
-					return null;
-				}
-			}
-
-			while ( buffer.hasRemaining() ) {
-				byte next = buffer.get();
-
-				if ( next != 10 && next != 13 ) {
-					bytes[idx++] = next;
-				}
-
-				if ( next == 13 ) {
-					return new String( bytes, 0, idx );
-				}
-
-				if ( !buffer.hasRemaining() ) {
-					int read = fillBuffer();
-
-					if ( read == -1 ) {
-						return null;
-					}
-				}
-			}
-
-			return "";
-		}
-
 	}
 
 }
