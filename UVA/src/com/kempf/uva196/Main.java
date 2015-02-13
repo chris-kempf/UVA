@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Stack;
 import java.util.StringTokenizer;
 
 class Main {
@@ -50,19 +51,70 @@ class Main {
 		}
 
 		public int getCellValue( CellCoordinate coord ) {
-			return sheet[coord.row][coord.column].getValue();
+			return getCellForCoordinate( coord ).getValue();
 		}
 
 		public void calcSheet() {
 			computeCalcOrder();
+
+			for ( int calcOrderIdx = 0; calcOrderIdx < calcOrder.length; ++calcOrderIdx ) {
+                  
+			}
+		}
+
+		private Vertex getCellAsVertex( int id ) {
+			return (Vertex) getCellForidx( id );
+		}
+
+		private Cell getCellForidx( int idx ) {
+			CellCoordinate coord = idToCoordinate.get( idx );
+
+			if ( coord != null ) {
+				return getCellForCoordinate( coord );
+			}
+
+			return null;
+		}
+
+		private Cell getCellForCoordinate( CellCoordinate coord ) {
+			return sheet[coord.row][coord.column];
+		}
+
+		private int getNumCells() {
+			return ( sheet.length - 1 ) * ( sheet[0].length - 1 );
 		}
 
 		private void computeCalcOrder() {
-			int numCells = ( sheet.length - 1 ) * ( sheet[0].length - 1 );
+			int numCells = getNumCells();
 			calcOrder = new int[ numCells ];
 			boolean[] visited = new boolean[ numCells ];
 			int currentCellIdx = 0;
+			Stack<Vertex> dfsStack = new Stack<Vertex>();
 
+			for ( int cellVertexIdx = 0; cellVertexIdx < numCells; ++cellVertexIdx ) {
+				if ( !visited[cellVertexIdx] ) {
+					Vertex start = getCellAsVertex( cellVertexIdx );
+					dfsStack.push( start );
+
+					while ( !dfsStack.isEmpty() ) {
+						Vertex vertex = dfsStack.pop();
+
+						boolean pushedOne = false;
+						for ( Integer vertIdx : vertex.getIncidentVertices() ) {
+							if ( !visited[cellVertexIdx] ) {
+								dfsStack.push( getCellAsVertex( vertIdx ) );
+								pushedOne = true;
+								break;
+							}
+						}
+
+						if ( !pushedOne ) {
+							visited[vertex.getId()] = true;
+							calcOrder[vertex.getId()] = currentCellIdx++;
+						}
+					}
+				}
+			}
 		}
 	}
 
