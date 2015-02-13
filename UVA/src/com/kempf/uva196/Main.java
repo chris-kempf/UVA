@@ -4,7 +4,10 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.StringTokenizer;
 
 class Main {
@@ -21,45 +24,84 @@ class Main {
 			int rows = Integer.parseInt( data.nextToken() );
 			Spreadsheet sheet = new Spreadsheet( cols, rows );
 
-			System.out.println( CellCoordinate.fromSheetCoord( data.nextToken() ) );
+			for ( int r = 1; r <= rows; ++r ) {
+				data = new StringTokenizer( Main.readln() );
+
+				for ( int c = 1; c <= cols; ++c ) {
+					int id = ( r - 1 ) * cols + c - 1;
+					sheet.addCell( CellFactory.loadCell( data.nextToken(), id, cols ), r, c, id );
+				}
+			}
 		}
 	}
 
 	private static class Spreadsheet {
 		private Cell[][] sheet;
+		private Map<Integer, CellCoordinate> idToCoordinate = new HashMap<Integer, CellCoordinate>();
+		private int[] calcOrder;
 
 		public Spreadsheet( int col, int row ) {
 			sheet = new Cell[ row + 1 ][ col + 1 ];
+		}
+
+		public void addCell( Cell cell, int row, int col, int id ) {
+			sheet[row][col] = cell;
+			idToCoordinate.put( id, new CellCoordinate( row, col, id ) );
 		}
 
 		public int getCellValue( CellCoordinate coord ) {
 			return sheet[coord.row][coord.column].getValue();
 		}
 
+		public void calcSheet() {
+			computeCalcOrder();
+		}
+
+		private void computeCalcOrder() {
+			int numCells = ( sheet.length - 1 ) * ( sheet[0].length - 1 );
+			calcOrder = new int[ numCells ];
+			boolean[] visited = new boolean[ numCells ];
+			int currentCellIdx = 0;
+
+		}
+	}
+
+	private static interface Vertex {
+
+		public int getId();
+
+		public List<Integer> getIncidentVertices();
+
 	}
 
 	private static class CellFactory {
 
-		public static Cell loadCell( String cellContent ) {
+		public static Cell loadCell( String cellContent, int id, int cols ) {
 			if ( cellContent.startsWith( "=" ) ) {
 				cellContent = cellContent.substring( 1 );
 
 				String[] cellNames = cellContent.split( "\\+" );
-				FormulaCell formula = new FormulaCell();
+				FormulaCell formula = new FormulaCell( id );
 				for ( String sheetCoord : cellNames ) {
-					formula.addDependentCellCoord( CellCoordinate.fromSheetCoord( sheetCoord ) );
+					formula.addDependentCellCoord( CellCoordinate.fromSheetCoord( sheetCoord, cols ) );
 				}
 
 				return formula;
 			} else {
-				return new ValueCell( Integer.parseInt( cellContent ) );
+				return new ValueCell( Integer.parseInt( cellContent ), id );
 			}
 		}
 	}
 
-	private static class FormulaCell implements Cell {
+	private static class FormulaCell implements Cell, Vertex {
 		private List<CellCoordinate> dependencies = new ArrayList<CellCoordinate>();
+		private List<Integer> incidentVertices;
 		private int value;
+		private int id;
+
+		public FormulaCell( int id ) {
+			this.id = id;
+		}
 
 		public void addDependentCellCoord( CellCoordinate cellCoord ) {
 			dependencies.add( cellCoord );
@@ -77,12 +119,31 @@ class Main {
 			}
 		}
 
+		@Override
+		public int getId() {
+			return id;
+		}
+
+		@Override
+		public List<Integer> getIncidentVertices() {
+			if ( incidentVertices == null ) {
+				incidentVertices = new ArrayList<Integer>();
+
+				for ( CellCoordinate coord : dependencies ) {
+					incidentVertices.add( coord.id );
+				}
+			}
+
+			return incidentVertices;
+		}
+
 	}
 
-	private static class ValueCell implements Cell {
+	private static class ValueCell implements Cell, Vertex {
 		private int value;
+		private int id;
 
-		public ValueCell( int value ) {
+		public ValueCell( int value, int id ) {
 			this.value = value;
 		}
 
@@ -94,6 +155,16 @@ class Main {
 		@Override
 		public void calc( Spreadsheet sheet ) {
 			// no need to do anything
+		}
+
+		@Override
+		public int getId() {
+			return id;
+		}
+
+		@Override
+		public List<Integer> getIncidentVertices() {
+			return Collections.emptyList();
 		}
 
 	}
@@ -109,8 +180,9 @@ class Main {
 	private static class CellCoordinate {
 		private final int row;
 		private final int column;
+		private int id;
 
-		public static CellCoordinate fromSheetCoord( String sheetCoord ) {
+		public static CellCoordinate fromSheetCoord( String sheetCoord, int cols ) {
 			int splitIdx = 1;
 
 			while ( Character.isAlphabetic( sheetCoord.charAt( splitIdx ) ) ) {
@@ -126,12 +198,15 @@ class Main {
 				multiplier *= 26;
 			}
 
-			return new CellCoordinate( col, Integer.parseInt( sheetCoord.substring( splitIdx ) ) );
+			int row = Integer.parseInt( sheetCoord.substring( splitIdx ) );
+			int id = ( row - 1 ) * cols + col - 1;
+			return new CellCoordinate( row, col, id );
 		}
 
-		public CellCoordinate( int row, int column ) {
+		public CellCoordinate( int row, int column, int id ) {
 			this.row = row;
 			this.column = column;
+			this.id = id;
 		}
 
 		@Override
