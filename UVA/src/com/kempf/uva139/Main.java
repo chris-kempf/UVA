@@ -17,7 +17,7 @@ class Main {
 		List<Locale> locales = new ArrayList<Locale>();
 		boolean loadPhoneBook = true;
 
-		while ( ( input = Main.readln() ) != null ) {
+		while ( ( input = readNextNonEmptyLine() ) != null ) {
 			if ( input.trim().startsWith( "#" ) ) {
 				break;
 			}
@@ -27,11 +27,7 @@ class Main {
 				if ( "000000".equals( input ) ) {
 					loadPhoneBook = false;
 				} else {
-					Locale locale = new Locale( input );
-
-					if ( locale.isValid() ) {
-						locales.add( new Locale( input ) );
-					}
+					locales.add( new Locale( input ) );
 				}
 			} else {
 				data = new StringTokenizer( input );
@@ -42,14 +38,24 @@ class Main {
 					number = data.nextToken();
 				}
 
+				boolean alreadyProcessedGoofyLineSplitCase = false;
 				if ( data.hasMoreTokens() ) {
 					duration = data.nextToken();
 				} else {
 					data = new StringTokenizer( readNextNonEmptyLine() );
-					duration = data.nextToken();
+
+					if ( data.countTokens() == 2 ) {
+						processCall( number, 0, locales );
+						processCall( data.nextToken(), Integer.parseInt( data.nextToken() ), locales );
+						alreadyProcessedGoofyLineSplitCase = true;
+					} else {
+						duration = data.nextToken();
+					}
 				}
 
-				processCall( number, Integer.parseInt( duration ), locales );
+				if ( !alreadyProcessedGoofyLineSplitCase ) {
+					processCall( number, Integer.parseInt( duration ), locales );
+				}
 			}
 		}
 	}
@@ -66,7 +72,11 @@ class Main {
 
 	private void processCall( String number, int duration, List<Locale> locales ) {
 		if ( !number.startsWith( "0" ) ) {
-			printRecord( number, LOCAL, number, duration, 0 );
+			if ( number.length() <= 15 ) {
+				printRecord( number, LOCAL, number, duration, 0 );
+			} else {
+				printUnknown( number, duration );
+			}
 		} else {
 			Locale locale = findLongestThatMatches( number, locales );
 
@@ -159,18 +169,6 @@ class Main {
 			}
 
 			return false;
-		}
-
-		public boolean isValid() {
-			if ( numberPrefix.startsWith( "00" ) ) {
-				return numberPrefix.length() >= 3 && numberPrefix.length() <= 5;
-			}
-
-			if ( numberPrefix.startsWith( "0" ) ) {
-				return numberPrefix.length() >= 2 && numberPrefix.length() <= 6;
-			}
-
-			return true;
 		}
 
 		private void init( String entry ) {
