@@ -9,6 +9,7 @@ import java.util.StringTokenizer;
 
 class Main {
 	private static final String LOCAL = "Local";
+	private static final String UNKNOWN = "Unknown";
 
 	void solve() throws IOException {
 		String input;
@@ -17,34 +18,122 @@ class Main {
 		boolean loadPhoneBook = true;
 
 		while ( ( input = Main.readln() ) != null ) {
+			if ( input.trim().startsWith( "#" ) ) {
+				break;
+			}
+
 			if ( loadPhoneBook ) {
 				input = input.trim();
 				if ( "000000".equals( input ) ) {
 					loadPhoneBook = false;
 				} else {
-					locales.add( new Locale( input ) );
+					Locale locale = new Locale( input );
+
+					if ( locale.isValid() ) {
+						locales.add( new Locale( input ) );
+					}
 				}
 			} else {
 				data = new StringTokenizer( input );
-				processCall( data.nextToken(), Integer.parseInt( data.nextToken() ), locales );
+				String number = null;
+				String duration = null;
+
+				if ( data.hasMoreTokens() ) {
+					number = data.nextToken();
+				}
+
+				if ( data.hasMoreTokens() ) {
+					duration = data.nextToken();
+				} else {
+					data = new StringTokenizer( readNextNonEmptyLine() );
+					duration = data.nextToken();
+				}
+
+				processCall( number, Integer.parseInt( duration ), locales );
 			}
 		}
+	}
+
+	private String readNextNonEmptyLine() throws IOException {
+		String input = Main.readln();
+
+		while ( input.trim().isEmpty() ) {
+			input = Main.readln();
+		}
+
+		return input;
 	}
 
 	private void processCall( String number, int duration, List<Locale> locales ) {
 		if ( !number.startsWith( "0" ) ) {
 			printRecord( number, LOCAL, number, duration, 0 );
+		} else {
+			Locale locale = findLongestThatMatches( number, locales );
+
+			if ( locale == null ) {
+				printUnknown( number, duration );
+			} else {
+				if ( valid( number ) ) {
+					printRecord( locale.numberPrefix, locale.name, number.substring( locale.numberPrefix.length() ), duration, locale.cost );
+				} else {
+					printUnknown( number, duration );
+				}
+			}
 		}
 	}
 
+	private boolean valid( String number ) {
+		if ( number.startsWith( "00" ) ) {
+			if ( isInternational( number ) ) {
+				return true;
+			}
+
+			return isNational( number );
+		}
+
+		if ( number.startsWith( "0" ) ) {
+			return isNational( number );
+		}
+
+		return true;
+	}
+
+	private boolean isNational( String number ) {
+		int numLength = number.length();
+		return number.startsWith( "0" ) && numLength >= 6 && numLength <= 13;
+	}
+
+	private boolean isInternational( String number ) {
+		int numLength = number.length();
+		return number.startsWith( "00" ) && numLength >= 7 && numLength <= 15;
+	}
+
+	private void printUnknown( String number, int duration ) {
+		System.out.println( String.format( "%-16s%-25s%10s%5d%6s%4d.%02d", number, UNKNOWN, "", duration, "", -1, 0 ) );
+	}
+
 	private void printRecord( String areaCode, String name, String number, int duration, int costPerMin ) {
-		double totalCost = (double) ( duration * costPerMin ) / 100.0;
-		double costPerMinute = costPerMin / 100.0;
-		System.out.println( String.format( "%-16s%-25s%9s%5d%5.2f%7.2f", areaCode, name, number, duration, costPerMinute, totalCost ) );
+		int totalCostDollars = duration * costPerMin / 100;
+		int totalCostCents = duration * costPerMin % 100;
+		int costPerMinuteDollars = costPerMin / 100;
+		int costPerminuteCents = costPerMin % 100;
+
+		System.out.println( String.format( "%-16s%-25s%10s%5d%3d.%02d%4d.%02d", areaCode, name, number, duration, costPerMinuteDollars,
+				costPerminuteCents, totalCostDollars, totalCostCents ) );
 	}
 
 	private Locale findLongestThatMatches( String number, List<Locale> locales ) {
-		return null;
+		Locale bestMatch = null;
+
+		for ( Locale locale : locales ) {
+			if ( locale.matches( number ) ) {
+				if ( bestMatch == null || bestMatch.numberPrefix.length() < locale.numberPrefix.length() ) {
+					bestMatch = locale;
+				}
+			}
+		}
+
+		return bestMatch;
 	}
 
 	private static class Locale {
@@ -53,12 +142,52 @@ class Main {
 		private int cost;
 
 		public Locale( String entry ) {
-			String[] locale = entry.split( " " );
-			numberPrefix = locale[0];
+			init( entry );
+		}
 
-			String[] nameAndCost = locale[1].split( "\\$" );
-			name = nameAndCost[0];
-			cost = Integer.parseInt( nameAndCost[1] );
+		public boolean matches( String number ) {
+			if ( number.startsWith( numberPrefix ) ) {
+				int numberLength = number.length() - numberPrefix.length();
+
+				if ( numberPrefix.startsWith( "00" ) ) {
+					return numberLength >= 4 && numberLength <= 10;
+				}
+
+				if ( numberPrefix.startsWith( "0" ) ) {
+					return numberLength >= 4 && numberLength <= 7;
+				}
+			}
+
+			return false;
+		}
+
+		public boolean isValid() {
+			if ( numberPrefix.startsWith( "00" ) ) {
+				return numberPrefix.length() >= 3 && numberPrefix.length() <= 5;
+			}
+
+			if ( numberPrefix.startsWith( "0" ) ) {
+				return numberPrefix.length() >= 2 && numberPrefix.length() <= 6;
+			}
+
+			return true;
+		}
+
+		private void init( String entry ) {
+			entry = entry.trim();
+
+			int splitIdx = entry.indexOf( ' ' );
+			numberPrefix = entry.substring( 0, splitIdx );
+			entry = entry.substring( splitIdx + 1 );
+
+			splitIdx = entry.indexOf( '$' );
+
+			if ( splitIdx == -1 ) {
+				name = entry;
+			} else {
+				name = entry.substring( 0, splitIdx );
+				cost = Integer.parseInt( entry.substring( splitIdx + 1 ).trim() );
+			}
 		}
 	}
 
