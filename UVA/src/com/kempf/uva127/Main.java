@@ -102,9 +102,6 @@ class Main {
 
 	@SuppressWarnings("unchecked")
 	private static class Accordian {
-		//		private Stack<Stack<Card>> stackPool = new Stack<Stack<Card>>();
-		//		private List<Stack<Card>> stacks = new LinkedList<Stack<Card>>();
-
 		private TurboStack<TurboStack<Card>> stackPool = new TurboStack<TurboStack<Card>>( new TurboStack[ 52 ] );
 		private List<TurboStack<Card>> stacks = new LinkedList<TurboStack<Card>>();
 
@@ -132,9 +129,9 @@ class Main {
 		public void play( Card card ) {
 			addCardToStack( card );
 
-			boolean tryPlay = true;
-			while ( tryPlay ) {
-				tryPlay = attemptPlay( stacks.size() - 1 );
+			int nextPlayIdx = stacks.size() - 1;
+			while ( nextPlayIdx >= 0 && nextPlayIdx < stacks.size() ) {
+				nextPlayIdx = play( nextPlayIdx );
 			}
 		}
 
@@ -155,22 +152,22 @@ class Main {
 			return buffer.toString();
 		}
 
-		private boolean attemptPlay( int startIdx ) {
-			for ( int rightIdx = 1; rightIdx < stacks.size(); ++rightIdx ) {
-				if ( playFromIndex( rightIdx ) ) {
-					return true;
-				}
-			}
+		private int play( int startIdx ) {
+			int nextPlay = playFromIndex( startIdx );
 
-			return false;
+			return nextPlay;
 		}
 
-		private boolean playFromIndex( int index ) {
+		private int playFromIndex( int index ) {
 			if ( checkForPlay( index, 3 ) ) {
-				return true;
+				return index - 3;
 			}
 
-			return checkForPlay( index, 1 );
+			if ( checkForPlay( index, 1 ) ) {
+				return index - 1;
+			}
+
+			return -1;
 		}
 
 		private boolean checkForPlay( int rightIdx, int placesLeft ) {
