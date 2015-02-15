@@ -21,6 +21,10 @@ public class Vertex {
 		return id;
 	}
 
+	public int getDegree() {
+		return getOutgoingEdgeCount() + getIncomingEdgeCount();
+	}
+
 	public void addOutgoingEdgeEndPoint( int vertexId ) {
 		vertexIdsOfOutgoingEdgeEndPoint.add( vertexId );
 	}

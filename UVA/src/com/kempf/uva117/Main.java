@@ -12,18 +12,83 @@ import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
-import java.util.StringTokenizer;
 
 class Main {
+	private static final String DEADEND = "deadend";
 
 	void solve() throws IOException {
 		String input;
-		StringTokenizer data;
+		List<String> graphDescription = new ArrayList<String>();
 
 		while ( ( input = Main.readln() ) != null ) {
-			data = new StringTokenizer( input );
+			input = input.trim();
 
+			if ( DEADEND.equals( input ) ) {
+				processGraph( graphDescription );
+				graphDescription.clear();
+			} else {
+				graphDescription.add( input );
+			}
 		}
+	}
+
+	private void processGraph( List<String> graphDesc ) {
+		SymbolTable table = loadTable( graphDesc );
+		Graph graph = new Graph( table.getNumberOfSymbols() );
+		loadGraph( graphDesc, graph, table );
+
+		List<Integer> oddDegreeVerts = new ArrayList<Integer>();
+		for ( int vertId = 0; vertId < graph.getVertexCount(); ++vertId ) {
+			if ( graph.getVertex( vertId ).hasOddDegree() ) {
+				oddDegreeVerts.add( vertId );
+			}
+		}
+
+		int edgeSum = sumAllEdgeWeights( graph );
+		if ( oddDegreeVerts.size() == 2 ) {
+			edgeSum += getShortestBetweenOddVerts( graph, oddDegreeVerts.get( 0 ), oddDegreeVerts.get( 1 ) );
+		}
+
+		System.out.println( edgeSum );
+	}
+
+	private int getShortestBetweenOddVerts( Graph graph, int startertex, int endVertex ) {
+		return new DijkstrasShortestPath( graph, startertex ).getShortestPath( endVertex );
+	}
+
+	private int sumAllEdgeWeights( Graph graph ) {
+		int cost = 0;
+
+		for ( Edge edge : graph.getAllEdges() ) {
+			cost += edge.getWeight();
+		}
+
+		return cost / 2;
+	}
+
+	private void loadGraph( List<String> graphDesc, Graph graph, SymbolTable table ) {
+		for ( String street : graphDesc ) {
+			int intersectionOne = table.getIdForSymbol( street.substring( 0, 1 ) );
+			int intersectionTwo = table.getIdForSymbol( street.substring( street.length() - 1, street.length() ) );
+			int weight = street.length();
+
+			graph.addEdge( new Edge( intersectionOne, intersectionTwo, weight ) );
+			graph.addEdge( new Edge( intersectionTwo, intersectionOne, weight ) );
+		}
+	}
+
+	private SymbolTable loadTable( List<String> graph ) {
+		SymbolTable symbolTable = new SymbolTable();
+
+		for ( String street : graph ) {
+			String intersectionOne = street.substring( 0, 1 );
+			symbolTable.getIdForSymbol( intersectionOne );
+
+			String intersectionTwo = street.substring( street.length() - 1, street.length() );
+			symbolTable.getIdForSymbol( intersectionTwo );
+		}
+
+		return symbolTable;
 	}
 
 	protected static class SymbolTable {
@@ -41,6 +106,10 @@ class Main {
 
 			Arrays.sort( nodes );
 			return nodes;
+		}
+
+		public int getNumberOfSymbols() {
+			return nameToId.size();
 		}
 
 		public String getSymbolForId( int id ) {
@@ -208,6 +277,14 @@ class Main {
 
 		public int getId() {
 			return id;
+		}
+
+		public int getDegree() {
+			return getOutgoingEdgeCount() + getIncomingEdgeCount();
+		}
+
+		public boolean hasOddDegree() {
+			return getOutgoingEdgeCount() % 2 == 1 && getIncomingEdgeCount() % 2 == 1;
 		}
 
 		public void addOutgoingEdgeEndPoint( int vertexId ) {
