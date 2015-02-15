@@ -1,30 +1,26 @@
 package com.kempf.algo.graph;
 
-public class Edge<T> {
-	private final int vertexOneId;
-	private final int vertexTwoId;
-	private T payload;
+public class Edge {
+	private final int startVertex;
+	private final int endVertex;
+	private int weight;
 
-	public Edge( int vertexOneId, int vertexTwoId, T payload ) {
-		this.vertexOneId = vertexOneId;
-		this.vertexTwoId = vertexTwoId;
-		this.payload = payload;
+	public Edge( int startVertex, int endVertex, int weight ) {
+		this.startVertex = startVertex;
+		this.endVertex = endVertex;
+		this.weight = weight;
 	}
 
-	public int getVertexOneId() {
-		return vertexOneId;
+	public int getStartVertex() {
+		return startVertex;
 	}
 
-	public int getVertexTwoId() {
-		return vertexTwoId;
+	public int getEndVertex() {
+		return endVertex;
 	}
 
-	public T getPayload() {
-		return payload;
-	}
-
-	public void setPayload( T payload ) {
-		this.payload = payload;
+	public int getWeight() {
+		return weight;
 	}
 
 }

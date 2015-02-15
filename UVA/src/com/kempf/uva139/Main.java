@@ -27,7 +27,11 @@ class Main {
 				if ( "000000".equals( input ) ) {
 					loadPhoneBook = false;
 				} else {
-					locales.add( new Locale( input ) );
+					Locale local = new Locale( input );
+
+					if ( local.isValid() ) {
+						locales.add( local );
+					}
 				}
 			} else {
 				data = new StringTokenizer( input );
@@ -71,6 +75,11 @@ class Main {
 	}
 
 	private void processCall( String number, int duration, List<Locale> locales ) {
+		if ( isntValidAtBasicLevel( number ) ) {
+			printUnknown( number, duration );
+			return;
+		}
+
 		if ( !number.startsWith( "0" ) ) {
 			if ( number.length() <= 15 ) {
 				printRecord( number, LOCAL, number, duration, 0 );
@@ -92,13 +101,23 @@ class Main {
 		}
 	}
 
-	private boolean valid( String number ) {
-		if ( number.startsWith( "00" ) ) {
-			if ( isInternational( number ) ) {
+	private boolean isntValidAtBasicLevel( String num ) {
+		if ( num.length() > 15 ) {
+			return true;
+		}
+
+		for ( int i = 0; i < num.length(); ++i ) {
+			if ( !Character.isDigit( num.charAt( i ) ) ) {
 				return true;
 			}
+		}
 
-			return isNational( number );
+		return false;
+	}
+
+	private boolean valid( String number ) {
+		if ( number.startsWith( "00" ) ) {
+			return isInternational( number );
 		}
 
 		if ( number.startsWith( "0" ) ) {
@@ -110,7 +129,7 @@ class Main {
 
 	private boolean isNational( String number ) {
 		int numLength = number.length();
-		return number.startsWith( "0" ) && numLength >= 6 && numLength <= 13;
+		return number.startsWith( "0" ) && !number.startsWith( "00" ) && numLength >= 6 && numLength <= 13;
 	}
 
 	private boolean isInternational( String number ) {
@@ -153,6 +172,29 @@ class Main {
 
 		public Locale( String entry ) {
 			init( entry );
+		}
+
+		public boolean isValid() {
+			if ( !allDigits( numberPrefix ) ) {
+				return false;
+			}
+			if ( numberPrefix.startsWith( "00" ) ) {
+				return numberPrefix.length() >= 3 && numberPrefix.length() <= 5;
+			} else if ( numberPrefix.startsWith( "0" ) ) {
+				return numberPrefix.length() >= 2 && numberPrefix.length() <= 6;
+			}
+
+			return false;
+		}
+
+		private boolean allDigits( String prefix ) {
+			for ( int i = 0; i < prefix.length(); ++i ) {
+				if ( !Character.isDigit( prefix.charAt( i ) ) ) {
+					return false;
+				}
+			}
+
+			return true;
 		}
 
 		public boolean matches( String number ) {

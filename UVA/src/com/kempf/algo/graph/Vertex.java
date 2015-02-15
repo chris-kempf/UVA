@@ -10,16 +10,31 @@ import java.util.List;
 
 public class Vertex {
 	private int id;
-	private String name;
-	private List<Integer> idsOfIncidentVertices = new ArrayList<Integer>();
+	private List<Integer> vertexIdsOfOutgoingEdgeEndPoint = new ArrayList<Integer>();
+	private List<Integer> vertexIdsOfIncomingEdgeStartPoint = new ArrayList<Integer>();
 
-	public Vertex( int id, String name ) {
+	public Vertex( int id ) {
 		this.id = id;
-		this.name = name;
 	}
 
-	public void addIncidentVertexId( int vertexId ) {
-		idsOfIncidentVertices.add( vertexId );
+	public int getId() {
+		return id;
+	}
+
+	public void addOutgoingEdgeEndPoint( int vertexId ) {
+		vertexIdsOfOutgoingEdgeEndPoint.add( vertexId );
+	}
+
+	public int getOutgoingEdgeCount() {
+		return vertexIdsOfOutgoingEdgeEndPoint.size();
+	}
+
+	public void addIncomingEdgeStartPoint( int vertexId ) {
+		vertexIdsOfIncomingEdgeStartPoint.add( vertexId );
+	}
+
+	public int getIncomingEdgeCount() {
+		return vertexIdsOfIncomingEdgeStartPoint.size();
 	}
 
 }
