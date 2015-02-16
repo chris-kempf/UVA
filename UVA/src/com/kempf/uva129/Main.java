@@ -37,7 +37,9 @@ class Main {
 	}
 
 	private void getKryptonSeries( int n, int L ) {
+		String result = new KryptonGenerator( n, L ).getResult();
 
+		System.out.println( result );
 	}
 
 	private String readNextNonEmptyLine() throws IOException {
@@ -54,25 +56,68 @@ class Main {
 		private int n;
 		private int L;
 		private String last;
+		char[] letters;
 
 		public KryptonGenerator( int n, int L ) {
 			this.n = n;
 			this.L = L;
+
+			letters = getLetters();
+			generate();
 		}
 
 		private void generate() {
-			char[] letters = getLetters();
 			int computed = 0;
-			int idx = 0;
 
 			while ( computed < n ) {
-				if ( last == null ) {
-					last = letters[idx] + "";
-				} else if ( last.length() == 1 ) {
-					
+				if ( computed < letters.length ) {
+					last = letters[computed] + "";
+				} else if ( computed == letters.length ) {
+					last = "" + letters[0] + letters[1];
+				} else {
+					last = next( last );
 				}
+
+				++computed;
+			}
+		}
+
+		private String next( String last ) {
+			String nextPossible = getNextPossible( last );
+
+			while ( !isHard( nextPossible ) ) {
+				nextPossible = getNextPossible( nextPossible );
 			}
 
+			return nextPossible;
+		}
+
+		private boolean isHard( String possible ) {
+			if ( possible.length() < 2 ) {
+				return true;
+			}
+
+			int len = possible.length();
+			if ( possible.charAt( len - 1 ) == possible.charAt( len - 2 ) ) {
+				return false;
+			}
+
+			return true;
+		}
+
+		private String getNextPossible( String start ) {
+			String candidate = start.substring( 0, start.length() - 1 );
+			char lastChar = start.charAt( start.length() - 1 );
+			int idxOfNext = lastChar - 'A';
+			++idxOfNext;
+
+			if ( idxOfNext == letters.length ) {
+				candidate = start;
+				idxOfNext = 0;
+			}
+
+			candidate += letters[idxOfNext];
+			return candidate;
 		}
 
 		private char[] getLetters() {
