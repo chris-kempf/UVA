@@ -70,13 +70,6 @@ class Main {
 			int computed = 0;
 
 			while ( computed < n ) {
-				if ( computed < letters.length ) {
-					last = letters[computed] + "";
-				} else if ( computed == letters.length ) {
-					last = "" + letters[0] + letters[1];
-				} else {
-					last = next( last );
-				}
 
 				++computed;
 			}
@@ -93,31 +86,12 @@ class Main {
 		}
 
 		private boolean isHard( String possible ) {
-			if ( possible.length() < 2 ) {
-				return true;
-			}
-
-			int len = possible.length();
-			if ( possible.charAt( len - 1 ) == possible.charAt( len - 2 ) ) {
-				return false;
-			}
 
 			return true;
 		}
 
 		private String getNextPossible( String start ) {
-			String candidate = start.substring( 0, start.length() - 1 );
-			char lastChar = start.charAt( start.length() - 1 );
-			int idxOfNext = lastChar - 'A';
-			++idxOfNext;
-
-			if ( idxOfNext == letters.length ) {
-				candidate = start;
-				idxOfNext = 0;
-			}
-
-			candidate += letters[idxOfNext];
-			return candidate;
+			return null;
 		}
 
 		private char[] getLetters() {
