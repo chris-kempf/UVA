@@ -5,22 +5,34 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
-import java.util.StringTokenizer;
 
 class Main {
+	private static final String CORRECT = "Correct";
+	private static final String INCORRECT = "Incorrect";
 
 	void solve() {
 		String input;
-		StringTokenizer data;
 
 		while ( ( input = Main.readln( 255 ) ) != null ) {
+			input = input.trim();
+
 			if ( input.trim().startsWith( "#" ) ) {
 				break;
 			}
 
-			data = new StringTokenizer( input );
-			String sum = data.nextToken();
+			int idx = input.indexOf( '+' );
 
+			RomanNumber addendOne = new RomanNumber( input.substring( 0, idx ) );
+			int start = idx + 1;
+			idx = input.indexOf( '=' );
+			RomanNumber addendTwo = new RomanNumber( input.substring( start, idx ) );
+			RomanNumber sum = new RomanNumber( input.substring( idx + 1 ) );
+
+			if ( addendOne.getNumber() + addendTwo.getNumber() == sum.getNumber() ) {
+				System.out.println( CORRECT );
+			} else {
+				System.out.println( INCORRECT );
+			}
 		}
 	}
 
@@ -125,7 +137,7 @@ class Main {
 		private void calcNormal() {
 			asNormalRoman = 0;
 
-			for ( int i = 1; i < number.length(); ++i ) {
+			for ( int i = 0; i < number.length(); ++i ) {
 				NumeralValue next = numeralToValue.get( number.charAt( i ) );
 				asNormalRoman += next.value;
 			}
