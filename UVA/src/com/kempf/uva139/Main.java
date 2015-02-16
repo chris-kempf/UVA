@@ -27,11 +27,7 @@ class Main {
 				if ( "000000".equals( input ) ) {
 					loadPhoneBook = false;
 				} else {
-					Locale local = new Locale( input );
-
-					if ( local.isValid() ) {
-						locales.add( local );
-					}
+					locales.add( new Locale( input ) );
 				}
 			} else {
 				data = new StringTokenizer( input );
@@ -58,6 +54,9 @@ class Main {
 				}
 
 				if ( !alreadyProcessedGoofyLineSplitCase ) {
+					if ( duration == null ) {
+						duration = "0";
+					}
 					processCall( number, Integer.parseInt( duration ), locales );
 				}
 			}
