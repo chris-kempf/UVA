@@ -82,7 +82,7 @@ class Main {
 					adjacentVert.setVertColor( nextColor );
 					bfsQueue.add( adjacentVert );
 				} else if ( nextColor == VertColor.White && adjacentVert.getColor() == VertColor.Black ) {
-					return Collections.emptyList();
+					adjacentVert.setVertColor( VertColor.White );
 				}
 			}
 		}
