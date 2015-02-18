@@ -60,6 +60,18 @@ class Main {
 		System.out.println( totalCats + " " + totalHeight );
 	}
 
+	private static int getN( int height, int workers ) {
+		int N = Math.max( height, workers );
+
+		while ( true ) {
+			if ( N % workers == 0 && height % ( N + 1 ) == 0 ) {
+				return N;
+			}
+			
+			
+		}
+	}
+
 	private void computeResultsMoreThan1Worker( int N, int heightFirst, int workers ) {
 		long totalHeight = heightFirst;
 		long currentHeight = heightFirst;

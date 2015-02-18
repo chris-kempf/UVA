@@ -12,6 +12,7 @@ import java.util.Map;
 import java.util.StringTokenizer;
 
 class Main {
+	private int count;
 
 	void solve() throws IOException {
 		String input;
@@ -39,6 +40,11 @@ class Main {
 	}
 
 	private void play( Accordian accordian, Deck deck ) {
+		++count;
+
+		if ( count == 30000 ) {
+			System.out.println( "NO" );
+		}
 		for ( int i = 0; i < deck.numCards(); ++i ) {
 			Card next = deck.cards.get( i );
 			accordian.play( next );
@@ -102,6 +108,9 @@ class Main {
 
 	@SuppressWarnings("unchecked")
 	private static class Accordian {
+		//		private Stack<Stack<Card>> stackPool = new Stack<Stack<Card>>();
+		//		private List<Stack<Card>> stacks = new LinkedList<Stack<Card>>();
+
 		private TurboStack<TurboStack<Card>> stackPool = new TurboStack<TurboStack<Card>>( new TurboStack[ 52 ] );
 		private List<TurboStack<Card>> stacks = new LinkedList<TurboStack<Card>>();
 
@@ -129,9 +138,9 @@ class Main {
 		public void play( Card card ) {
 			addCardToStack( card );
 
-			int nextPlayIdx = stacks.size() - 1;
-			while ( nextPlayIdx >= 0 && nextPlayIdx < stacks.size() ) {
-				nextPlayIdx = play( nextPlayIdx );
+			boolean tryPlay = true;
+			while ( tryPlay ) {
+				tryPlay = attemptPlay( stacks.size() - 1 );
 			}
 		}
 
@@ -152,22 +161,22 @@ class Main {
 			return buffer.toString();
 		}
 
-		private int play( int startIdx ) {
-			int nextPlay = playFromIndex( startIdx );
+		private boolean attemptPlay( int startIdx ) {
+			for ( int rightIdx = 1; rightIdx < stacks.size(); ++rightIdx ) {
+				if ( playFromIndex( rightIdx ) ) {
+					return true;
+				}
+			}
 
-			return nextPlay;
+			return false;
 		}
 
-		private int playFromIndex( int index ) {
+		private boolean playFromIndex( int index ) {
 			if ( checkForPlay( index, 3 ) ) {
-				return index - 3;
+				return true;
 			}
 
-			if ( checkForPlay( index, 1 ) ) {
-				return index - 1;
-			}
-
-			return -1;
+			return checkForPlay( index, 1 );
 		}
 
 		private boolean checkForPlay( int rightIdx, int placesLeft ) {

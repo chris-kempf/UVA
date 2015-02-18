@@ -45,6 +45,130 @@ class Main {
 		return false;
 	}
 
+	private static class Substitution {
+		private int[] perm;
+
+		public Substitution( int[] perm ) {
+			this.perm = perm;
+		}
+
+		@Override
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + Arrays.hashCode( perm );
+			return result;
+		}
+
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
+				return true;
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			Substitution other = (Substitution) obj;
+			if ( !Arrays.equals( perm, other.perm ) )
+				return false;
+			return true;
+		}
+
+	}
+
+	private static class SubstitutionPossibilities {
+		private Map<Integer, Set<Substitution>> numeralsToSubs = new HashMap<Integer, Set<Substitution>>();
+
+		public SubstitutionPossibilities() {
+			init();
+		}
+
+		private void init() {
+			initMap();
+			PermutationGenerator permGen = new DijkstrasPermutationGenerator( getPermArray() );
+
+			while ( permGen.hasNextPermutation() ) {
+				Permutation perm = permGen.nextPermutation();
+				int[] indices = perm.getPermIndices();
+
+				for ( int len = 1; len <= 10; ++len ) {
+					numeralsToSubs.get( len ).add( getSubForLength( len, indices ) );
+				}
+			}
+
+		}
+
+		private Substitution getSubForLength( int len, int[] perm ) {
+			int[] sub = new int[ len ];
+			System.arraycopy( perm, 0, sub, 0, len );
+			return new Substitution( sub );
+		}
+
+		private int[] getPermArray() {
+			int[] perms = new int[ 10 ];
+
+			for ( int i = 0; i < perms.length; ++i ) {
+				perms[i] = i;
+			}
+
+			return perms;
+		}
+
+		private void initMap() {
+			numeralsToSubs.put( 1, new HashSet<Substitution>() );
+			numeralsToSubs.put( 2, new HashSet<Substitution>() );
+			numeralsToSubs.put( 3, new HashSet<Substitution>() );
+			numeralsToSubs.put( 4, new HashSet<Substitution>() );
+			numeralsToSubs.put( 5, new HashSet<Substitution>() );
+			numeralsToSubs.put( 6, new HashSet<Substitution>() );
+			numeralsToSubs.put( 7, new HashSet<Substitution>() );
+			numeralsToSubs.put( 8, new HashSet<Substitution>() );
+			numeralsToSubs.put( 9, new HashSet<Substitution>() );
+			numeralsToSubs.put( 10, new HashSet<Substitution>() );
+		}
+	}
+
+	private static class ValidSum {
+		private int one;
+		private int two;
+		private int sum;
+
+		public ValidSum( int one, int two, int sum ) {
+			this.one = one;
+			this.two = two;
+			this.sum = sum;
+		}
+
+		@Override
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + one;
+			result = prime * result + sum;
+			result = prime * result + two;
+			return result;
+		}
+
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
+				return true;
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			ValidSum other = (ValidSum) obj;
+			if ( one != other.one )
+				return false;
+			if ( sum != other.sum )
+				return false;
+			if ( two != other.two )
+				return false;
+			return true;
+		}
+
+	}
+
 	private static class ArabicSum {
 
 		public Result getResult( String addendOne, String addendTwo, String sum ) {
@@ -55,6 +179,7 @@ class Main {
 			Set<Character> leadingNumerals = getLeadingNumerals( addendOne, addendTwo, sum );
 			PermutationGenerator permGen = new DijkstrasPermutationGenerator( getPermArray() );
 			int validSums = 0;
+			Set<ValidSum> validSumSet = new HashSet<ValidSum>();
 
 			while ( permGen.hasNextPermutation() ) {
 				Permutation perm = permGen.nextPermutation();
@@ -62,7 +187,7 @@ class Main {
 				if ( haveZerosAsLeadingNumeral( perm, leadingNumerals, charToPermIndex ) ) {
 					continue;
 				}
-				if ( isPermValidAssignment( perm, one, two, three, charToPermIndex ) ) {
+				if ( isPermValidAssignment( perm, one, two, three, charToPermIndex, validSumSet ) ) {
 					++validSums;
 				}
 			}
@@ -96,10 +221,23 @@ class Main {
 			return perms;
 		}
 
-		private boolean isPermValidAssignment( Permutation perm, char[] one, char[] two, char[] sum, Map<Character, Integer> charToPermIndex ) {
-			int onePlusTwo = getNumber( perm, one, charToPermIndex ) + getNumber( perm, two, charToPermIndex );
+		private boolean isPermValidAssignment( Permutation perm, char[] one, char[] two, char[] sum, Map<Character, Integer> charToPermIndex,
+				Set<ValidSum> validSumSet ) {
+			int oneInt = getNumber( perm, one, charToPermIndex );
+			int twoInt = getNumber( perm, two, charToPermIndex );
+			int onePlusTwo = oneInt + twoInt;
 			int sumValue = getNumber( perm, sum, charToPermIndex );
-			return onePlusTwo == sumValue;
+
+			if ( onePlusTwo == sumValue ) {
+				ValidSum validSum = new ValidSum( oneInt, twoInt, sumValue );
+
+				if ( !validSumSet.contains( validSum ) ) {
+					validSumSet.add( validSum );
+					return true;
+				}
+			}
+			
+			return false;
 		}
 
 		private int getNumber( Permutation perm, char[] num, Map<Character, Integer> charToPermIndex ) {

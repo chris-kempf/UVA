@@ -38,8 +38,19 @@ class Main {
 
 	private void getKryptonSeries( int n, int L ) {
 		String result = new KryptonGenerator( n, L ).getResult();
+		int len = result.length();
 
-		System.out.println( result );
+		for ( int i = 0; i < result.length(); i += 4 ) {
+			System.out.print( result.substring( i, Math.min( i + 4, len ) ) );
+
+			if ( ( i + 4 ) % 64 == 0 ) {
+				System.out.println();
+			} else {
+				System.out.print( " " );
+			}
+		}
+
+		System.out.println( result.length() );
 	}
 
 	private String readNextNonEmptyLine() throws IOException {
@@ -67,10 +78,17 @@ class Main {
 		}
 
 		private void generate() {
-			int computed = 0;
+			if ( n == 1 ) {
+				last = "A";
+			} else if ( n == 2 ) {
+				last = "AB";
+			}
 
+			last = "AB";
+			int computed = 2;
 			while ( computed < n ) {
-
+				last = next( last );
+				System.out.println( last );
 				++computed;
 			}
 		}
@@ -79,19 +97,47 @@ class Main {
 			String nextPossible = getNextPossible( last );
 
 			while ( !isHard( nextPossible ) ) {
-				nextPossible = getNextPossible( nextPossible );
+				nextPossible = getNextPossible( last );
 			}
 
 			return nextPossible;
 		}
 
 		private boolean isHard( String possible ) {
+			int len = possible.length();
+
+			if ( possible.charAt( len - 1 ) == possible.charAt( len - 2 ) ) {
+				return false;
+			}
+
+			for ( int i = 2; i <= len / 2; ++i ) {
+				String end = possible.substring( len - i, len );
+				String makesEasy = end + end;
+
+				if ( possible.endsWith( makesEasy ) ) {
+					return false;
+				}
+			}
 
 			return true;
 		}
 
-		private String getNextPossible( String start ) {
-			return null;
+		private String getNextPossible( String lastOne ) {
+			int len = lastOne.length();
+			char lastLetter = lastOne.charAt( len - 1 );
+			String base = lastOne;
+			int idxOfNextChar = 0;
+
+			if ( lastLetter != getLastLetterOfAlphabet() ) {
+				base = lastOne.substring( 0, len - 1 );
+				idxOfNextChar = lastLetter - 'A' + 1;
+			}
+
+			return base + letters[idxOfNextChar];
+		}
+
+		private char getLastLetterOfAlphabet() {
+			return letters[letters.length - 1];
 		}
 
 		private char[] getLetters() {
