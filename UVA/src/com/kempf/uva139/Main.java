@@ -27,7 +27,11 @@ class Main {
 				if ( "000000".equals( input ) ) {
 					loadPhoneBook = false;
 				} else {
-					locales.add( new Locale( input ) );
+					Locale locale = new Locale( input );
+
+					if ( locale.isValid() ) {
+						locales.add( locale );
+					}
 				}
 			} else {
 				data = new StringTokenizer( input );
