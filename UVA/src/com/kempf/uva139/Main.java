@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.StringTokenizer;
 
@@ -14,57 +15,45 @@ class Main {
 	void solve() throws IOException {
 		String input;
 		StringTokenizer data;
-		List<Locale> locales = new ArrayList<Locale>();
-		boolean loadPhoneBook = true;
+		List<Locale> locales = loadLocales();
+		List<String> callInformation = new LinkedList<String>();
 
 		while ( ( input = readNextNonEmptyLine() ) != null ) {
 			if ( input.trim().startsWith( "#" ) ) {
 				break;
 			}
 
-			if ( loadPhoneBook ) {
-				input = input.trim();
-				if ( "000000".equals( input ) ) {
-					loadPhoneBook = false;
-				} else {
-					Locale locale = new Locale( input );
+			data = new StringTokenizer( input );
 
-					if ( locale.isValid() ) {
-						locales.add( locale );
-					}
-				}
-			} else {
-				data = new StringTokenizer( input );
-				String number = null;
-				String duration = null;
+			while ( data.hasMoreTokens() ) {
+				callInformation.add( data.nextToken() );
 
-				if ( data.hasMoreTokens() ) {
-					number = data.nextToken();
-				}
-
-				boolean alreadyProcessedGoofyLineSplitCase = false;
-				if ( data.hasMoreTokens() ) {
-					duration = data.nextToken();
-				} else {
-					data = new StringTokenizer( readNextNonEmptyLine() );
-
-					if ( data.countTokens() == 2 ) {
-						processCall( number, 0, locales );
-						processCall( data.nextToken(), Integer.parseInt( data.nextToken() ), locales );
-						alreadyProcessedGoofyLineSplitCase = true;
-					} else {
-						duration = data.nextToken();
-					}
-				}
-
-				if ( !alreadyProcessedGoofyLineSplitCase ) {
-					if ( duration == null ) {
-						duration = "0";
-					}
-					processCall( number, Integer.parseInt( duration ), locales );
+				if ( callInformation.size() == 2 ) {
+					processCall( callInformation.get( 0 ), Integer.parseInt( callInformation.get( 1 ) ), locales );
+					callInformation.clear();
 				}
 			}
 		}
+	}
+
+	private List<Locale> loadLocales() throws IOException {
+		String input;
+		List<Locale> locales = new ArrayList<Locale>();
+
+		while ( ( input = readNextNonEmptyLine() ) != null ) {
+			input = input.trim();
+			if ( "000000".equals( input ) ) {
+				break;
+			} else {
+				Locale locale = new Locale( input );
+
+				if ( locale.isValid() ) {
+					locales.add( locale );
+				}
+			}
+		}
+
+		return locales;
 	}
 
 	private String readNextNonEmptyLine() throws IOException {
@@ -95,7 +84,7 @@ class Main {
 			if ( locale == null ) {
 				printUnknown( number, duration );
 			} else {
-				if ( valid( number ) ) {
+				if ( valid( number, locale ) ) {
 					printRecord( locale.numberPrefix, locale.name, number.substring( locale.numberPrefix.length() ), duration, locale.cost );
 				} else {
 					printUnknown( number, duration );
@@ -118,7 +107,12 @@ class Main {
 		return false;
 	}
 
-	private boolean valid( String number ) {
+	private boolean valid( String number, Locale locale ) {
+		if ( locale.numberPrefix.equals( "00" ) ) {
+			int numLength = number.length() - 2;
+			return numLength >= 4 && numLength <= 7;
+		}
+
 		if ( number.startsWith( "00" ) ) {
 			return isInternational( number );
 		}
@@ -181,6 +175,11 @@ class Main {
 			if ( !allDigits( numberPrefix ) ) {
 				return false;
 			}
+
+			if ( numberPrefix.equals( "00" ) ) {
+				return true;
+			}
+
 			if ( numberPrefix.startsWith( "00" ) ) {
 				return numberPrefix.length() >= 3 && numberPrefix.length() <= 5;
 			} else if ( numberPrefix.startsWith( "0" ) ) {
@@ -201,9 +200,13 @@ class Main {
 		}
 
 		public boolean matches( String number ) {
-			if ( number.startsWith( numberPrefix ) ) {
-				int numberLength = number.length() - numberPrefix.length();
+			int numberLength = number.length() - numberPrefix.length();
 
+			if ( numberPrefix.equals( "00" ) ) {
+				return numberLength >= 4 && numberLength <= 7;
+			}
+
+			if ( number.startsWith( numberPrefix ) ) {
 				if ( numberPrefix.startsWith( "00" ) ) {
 					return numberLength >= 4 && numberLength <= 10;
 				}
