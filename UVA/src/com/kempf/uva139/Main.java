@@ -24,7 +24,6 @@ class Main {
 			}
 
 			data = new StringTokenizer( input );
-
 			while ( data.hasMoreTokens() ) {
 				callInformation.add( data.nextToken() );
 
@@ -85,7 +84,7 @@ class Main {
 				printUnknown( number, duration );
 			} else {
 				if ( valid( number, locale ) ) {
-					printRecord( locale.numberPrefix, locale.name, number.substring( locale.numberPrefix.length() ), duration, locale.cost );
+					printRecord( number, locale.name, number.substring( locale.numberPrefix.length() ), duration, locale.cost );
 				} else {
 					printUnknown( number, duration );
 				}
