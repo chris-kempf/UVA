@@ -21,7 +21,23 @@ class Main {
 			if ( heightFirst == 1 && workers == 1 ) {
 				System.out.println( "0 1 " );
 			} else {
-				solve( heightFirst, workers );
+				//				solve( heightFirst, workers );
+				solve2( heightFirst, workers );
+			}
+		}
+	}
+
+	private void solve2( int heightFirst, int workers ) {
+		for ( double nExp = 0; nExp < 32; ++nExp ) {
+			int N = (int) ( nExp < 1.0 ? 1 : Math.pow( workers, 1.0 / nExp ) );
+
+			for ( double n1Exp = 0; n1Exp < 32; ++n1Exp ) {
+				int Np1 = (int) ( n1Exp < 1.0 ? 1 : Math.pow( heightFirst, 1.0 / n1Exp ) );
+
+				if ( N + 1 == Np1 ) {
+					computeResults( N, heightFirst, workers );
+					return;
+				} 
 			}
 		}
 	}
@@ -67,8 +83,7 @@ class Main {
 			if ( N % workers == 0 && height % ( N + 1 ) == 0 ) {
 				return N;
 			}
-			
-			
+
 		}
 	}
 
