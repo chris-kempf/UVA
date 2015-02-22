@@ -28,7 +28,6 @@ class Main {
 				String res = new String( substituteForDecryption( cipherToDecrypt, permIndices ) );
 				System.out.println( res );
 			}
-
 		}
 	}
 
