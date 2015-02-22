@@ -17,6 +17,16 @@ class Main {
 		}
 	}
 
+	private String readNextNonEmptyLine() throws IOException {
+		String input = Main.readln();
+
+		while ( input.trim().isEmpty() ) {
+			input = Main.readln();
+		}
+
+		return input;
+	}
+
 	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
 
 	static String readln() throws IOException {
@@ -24,10 +34,10 @@ class Main {
 	}
 
 	public static void main( String args[] ) {
-		Main myWork = new Main();
-		
+		Main solver = new Main();
+
 		try {
-			myWork.solve();
+			solver.solve();
 		} catch ( Throwable t ) {
 			t.printStackTrace();
 		}

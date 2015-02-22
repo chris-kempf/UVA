@@ -16,16 +16,16 @@ class Main {
 
 	void solve() throws IOException {
 		StringTokenizer data;
-		int numGraphs = Integer.parseInt( Main.readln().trim() );
+		int numGraphs = Integer.parseInt( readNextNonEmptyLine() );
 
 		for ( int graphIdx = 0; graphIdx < numGraphs; ++graphIdx ) {
-			data = new StringTokenizer( Main.readln() );
+			data = new StringTokenizer( readNextNonEmptyLine() );
 			int nodes = Integer.parseInt( data.nextToken() );
 			int edges = Integer.parseInt( data.nextToken() );
 
 			Graph graph = new Graph( nodes );
 			for ( int edgeIdx = 0; edgeIdx < edges; ++edgeIdx ) {
-				data = new StringTokenizer( Main.readln() );
+				data = new StringTokenizer( readNextNonEmptyLine() );
 				int vertexOne = Integer.parseInt( data.nextToken() ) - 1;
 				int vertexTwo = Integer.parseInt( data.nextToken() ) - 1;
 				graph.addEdge( new Edge( vertexOne, vertexTwo, 1 ) );
@@ -36,19 +36,28 @@ class Main {
 		}
 	}
 
+	private String readNextNonEmptyLine() throws IOException {
+		String input = Main.readln();
+
+		while ( input.trim().isEmpty() ) {
+			input = Main.readln();
+		}
+
+		return input;
+	}
+
 	protected void colorGraph( Graph graph ) {
 		int bestColorCount = 0;
 		List<Integer> coloredNodes = Collections.emptyList();
 
 		for ( int startNode = 0; startNode < graph.getVertexCount(); ++startNode ) {
-			for ( VertColor color : VertColor.values() ) {
-				graph.resetColors();
-				List<Integer> blackNodes = colorMeBfs( graph, startNode, color );
+			graph.resetColors();
+			graph.setAllSinglesToBlack();
+			List<Integer> blackNodes = colorMeBfs( graph, startNode );
 
-				if ( blackNodes.size() > bestColorCount ) {
-					bestColorCount = blackNodes.size();
-					coloredNodes = blackNodes;
-				}
+			if ( blackNodes.size() > bestColorCount ) {
+				bestColorCount = blackNodes.size();
+				coloredNodes = blackNodes;
 			}
 		}
 
@@ -64,25 +73,36 @@ class Main {
 		System.out.println();
 	}
 
-	private List<Integer> colorMeBfs( Graph graph, int startVert, VertColor color ) {
-		graph.getVertex( startVert ).setVertColor( color );
+	private List<Integer> colorMeBfs( Graph graph, int startVert ) {
+		graph.getVertex( startVert ).setVertColor( VertColor.Black );
 		boolean[] visited = new boolean[ graph.getVertexCount() ];
 		Queue<Vertex> bfsQueue = new LinkedList<Vertex>();
 		bfsQueue.add( graph.getVertex( startVert ) );
 
 		while ( !bfsQueue.isEmpty() ) {
 			Vertex vert = bfsQueue.remove();
-			VertColor nextColor = vert.getColor() == VertColor.Black ? VertColor.White : VertColor.Black;
 			visited[vert.getId()] = true;
+
+			if ( vert.getColor() == VertColor.White ) {
+				boolean allNeighborsWhite = true;
+
+				for ( int adjacentVertIdx : vert.getOutgoingVertexIds() ) {
+					if ( graph.getVertex( adjacentVertIdx ).getColor() == VertColor.Black ) {
+						allNeighborsWhite = false;
+						break;
+					}
+				}
+
+				if ( allNeighborsWhite ) {
+					vert.setVertColor( VertColor.Black );
+				}
+			}
 
 			for ( int adjacentVertIdx : vert.getOutgoingVertexIds() ) {
 				Vertex adjacentVert = graph.getVertex( adjacentVertIdx );
 
 				if ( !visited[adjacentVertIdx] ) {
-					adjacentVert.setVertColor( nextColor );
 					bfsQueue.add( adjacentVert );
-				} else if ( nextColor == VertColor.White && adjacentVert.getColor() == VertColor.Black ) {
-					adjacentVert.setVertColor( VertColor.White );
 				}
 			}
 		}
@@ -111,6 +131,14 @@ class Main {
 
 			for ( int i = 0; i < numVertices; ++i ) {
 				vertices[i] = new Vertex( i );
+			}
+		}
+
+		public void setAllSinglesToBlack() {
+			for ( Vertex vertex : vertices ) {
+				if ( vertex.getDegree() == 0 ) {
+					vertex.setVertColor( VertColor.Black );
+				}
 			}
 		}
 
@@ -205,7 +233,7 @@ class Main {
 		}
 
 		public void resetVertColor() {
-			color = VertColor.Unset;
+			color = VertColor.White;
 		}
 
 		public int getId() {

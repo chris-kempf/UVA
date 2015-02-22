@@ -27,6 +27,14 @@ class Main {
 		}
 	}
 
+	private void solve3( int heightFirst, int workers ) {
+		int possible = Math.max( heightFirst, workers );
+
+		while ( heightFirst % ( possible + 1 ) != 0 && workers % possible != 0 ) {
+
+		}
+	}
+
 	private void solve2( int heightFirst, int workers ) {
 		for ( double nExp = 0; nExp < 32; ++nExp ) {
 			int N = (int) ( nExp < 1.0 ? 1 : Math.pow( workers, 1.0 / nExp ) );
@@ -37,7 +45,7 @@ class Main {
 				if ( N + 1 == Np1 ) {
 					computeResults( N, heightFirst, workers );
 					return;
-				} 
+				}
 			}
 		}
 	}
