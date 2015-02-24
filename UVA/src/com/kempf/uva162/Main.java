@@ -35,49 +35,24 @@ class Main {
 	}
 
 	private void playBeggar( Deck deck ) {
-		Player one = new Player( 1 );
-		Player two = new Player( 2 );
-		deal( deck, one, two );
+		PlayerManager manager = new PlayerManager();
+		deal( deck, manager.getPlayer( PlayerId.One ), manager.getPlayer( PlayerId.Two ) );
 
 		Hand playedCards = new Hand();
-		Player current = two;
+		PlayerId currentId = PlayerId.Two;
+		Player current = manager.getPlayer( currentId );
+
 		while ( current.canPlay() ) {
-			boolean playedFace = false;
-			
-			if ( playedCards.haveTop() ) {
+			if ( playedCards.haveTopCard() ) {
 				Card top = playedCards.top();
-	
-				if ( top.isFaceCard() ) {
-					int cardsToCover = Card.getNumberCoverCards( top );
 
-					while ( cardsToCover > 0 && current.canPlay() ) {
-						Card nextPlay = current.play();
-						playedCards.addCard( nextPlay );
-
-						if ( nextPlay.isFaceCard() ) {
-							playedFace = true;
-						}
-						--cardsToCover;
-					}
-				}
 			} else {
-				current.hand.addCard( current.play() );
-			}
-
-			if ( current.idx == 1 ) {
-				if ( playedFace ) {
-                     one.setLastToPlayFace( true );
-                     two.setLastToPlayFace( false );
-				}
-				current = two;
-			} else {
-				if ( playedFace ) {
-                    two.setLastToPlayFace( true );
-                    one.setLastToPlayFace( false );
-				}
-				current = one;
+				playedCards.addCard( current.play() );
 			}
 		}
+
+		PlayerId winner = currentId.nextPlayer();
+		System.out.println( winner.getPlayerName() + " " + manager.getPlayer( winner ).getCardsInHand() );
 	}
 
 	private void deal( Deck deck, Player one, Player two ) {
@@ -87,17 +62,53 @@ class Main {
 		}
 	}
 
+	private static enum PlayerId {
+		One( 0, "1" ), Two( 1, "2" );
+
+		private int idx;
+		private String playerName;
+
+		public int getIdx() {
+			return idx;
+		}
+
+		public String getPlayerName() {
+			return playerName;
+		}
+
+		public PlayerId nextPlayer() {
+			if ( idx == 1 ) {
+				return One;
+			} else {
+				return Two;
+			}
+		}
+
+		private PlayerId( int idx, String playerName ) {
+			this.idx = idx;
+			this.playerName = playerName;
+		}
+	}
+
+	private static class PlayerManager {
+		private Player[] players = new Player[ 2 ];
+
+		public PlayerManager() {
+			players[0] = new Player( 1 );
+			players[1] = new Player( 2 );
+		}
+
+		public Player getPlayer( PlayerId id ) {
+			return players[id.getIdx()];
+		}
+	}
+
 	private static class Player {
 		private Hand hand = new Hand();
 		private int idx;
-		private boolean lastToPlayFaceCard;
 
 		public Player( int idx ) {
 			this.idx = idx;
-		}
-
-		public void setLastToPlayFace( boolean lastToPlayFaceCard ) {
-			this.lastToPlayFaceCard = lastToPlayFaceCard;
 		}
 
 		public boolean canPlay() {
@@ -168,7 +179,7 @@ class Main {
 			return !cards.isEmpty();
 		}
 
-		public boolean haveTop() {
+		public boolean haveTopCard() {
 			return !cards.isEmpty();
 		}
 
