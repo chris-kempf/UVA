@@ -41,14 +41,47 @@ class Main {
 		Hand playedCards = new Hand();
 		PlayerId currentId = PlayerId.Two;
 		Player current = manager.getPlayer( currentId );
+		PlayerId lastToPlayFace = PlayerId.Unset;
+		boolean gameOver = false;
 
-		while ( current.canPlay() ) {
+		while ( current.canPlay() && !gameOver ) {
 			if ( playedCards.haveTopCard() ) {
 				Card top = playedCards.top();
 
+				if ( top.isFaceCard() ) {
+					int cardsToPlay = Card.getNumberCoverCards( top );
+					lastToPlayFace = currentId.nextPlayer();
+					boolean playedFace = false;
+					int numPlayed = 0;
+
+					while ( !playedFace && numPlayed < cardsToPlay && current.canPlay() ) {
+						Card nextPlay = current.hand.play();
+
+						if ( nextPlay.isFaceCard() ) {
+							playedFace = true;
+						}
+
+						playedCards.addCard( nextPlay );
+						++numPlayed;
+					}
+
+					if ( !playedFace && numPlayed < cardsToPlay ) {
+						gameOver = true;
+					}
+				} else {
+					if ( lastToPlayFace != PlayerId.Unset ) {
+						manager.getPlayer( lastToPlayFace ).hand.addPileFlipped( playedCards );
+						playedCards.cards.clear();
+					}
+
+					playedCards.addCard( current.play() );
+				}
 			} else {
 				playedCards.addCard( current.play() );
 			}
+
+			currentId = currentId.nextPlayer();
+			current = manager.getPlayer( currentId );
 		}
 
 		PlayerId winner = currentId.nextPlayer();
@@ -63,7 +96,7 @@ class Main {
 	}
 
 	private static enum PlayerId {
-		One( 0, "1" ), Two( 1, "2" );
+		One( 0, "1" ), Two( 1, "2" ), Unset( 2, "3" );
 
 		private int idx;
 		private String playerName;
@@ -165,6 +198,12 @@ class Main {
 
 		public Hand() {
 
+		}
+
+		public void addPileFlipped( Hand other ) {
+			for ( int i = 0; i < other.cards.size(); ++i ) {
+				cards.add( 0, other.cards.get( i ) );
+			}
 		}
 
 		public int getNumCards() {
