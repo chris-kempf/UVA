@@ -124,7 +124,7 @@ class Main {
 	}
 
 	private static class Region {
-		private double EPS = 0.00001;
+		private static final double EPS = 0.00001;
 
 		private Point upperLeft;
 		private Point bottomRight;

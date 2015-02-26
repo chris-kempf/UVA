@@ -203,16 +203,6 @@ class Main {
 
 	}
 
-	private String readNextNonEmptyLine() throws IOException {
-		String input = Main.readln();
-
-		while ( input.trim().isEmpty() ) {
-			input = Main.readln();
-		}
-
-		return input;
-	}
-
 	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
 
 	static String readln() throws IOException {
