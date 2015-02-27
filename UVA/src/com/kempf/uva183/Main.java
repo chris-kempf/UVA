@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Stack;
 import java.util.StringTokenizer;
 
 class Main {
@@ -238,19 +239,19 @@ class Main {
 			}
 
 			private static BinaryBitmap getUpperLeft( Bitmap bitmap ) {
-				return getBitmapFromMetadata( bitmap, BitmapSizeByQuadrant.getSize( bitmap, BitmapSizeByQuadrant.UL ) );
+				return getBitmapFromMetadata( bitmap, BitmapSizeByQuadrant.getMetadata( bitmap, BitmapSizeByQuadrant.UL ) );
 			}
 
 			private static BinaryBitmap getUpperRight( Bitmap bitmap ) {
-				return getBitmapFromMetadata( bitmap, BitmapSizeByQuadrant.getSize( bitmap, BitmapSizeByQuadrant.UR ) );
+				return getBitmapFromMetadata( bitmap, BitmapSizeByQuadrant.getMetadata( bitmap, BitmapSizeByQuadrant.UR ) );
 			}
 
 			private static BinaryBitmap getLowerLeft( Bitmap bitmap ) {
-				return getBitmapFromMetadata( bitmap, BitmapSizeByQuadrant.getSize( bitmap, BitmapSizeByQuadrant.LL ) );
+				return getBitmapFromMetadata( bitmap, BitmapSizeByQuadrant.getMetadata( bitmap, BitmapSizeByQuadrant.LL ) );
 			}
 
 			private static BinaryBitmap getLowerRight( Bitmap bitmap ) {
-				return getBitmapFromMetadata( bitmap, BitmapSizeByQuadrant.getSize( bitmap, BitmapSizeByQuadrant.LR ) );
+				return getBitmapFromMetadata( bitmap, BitmapSizeByQuadrant.getMetadata( bitmap, BitmapSizeByQuadrant.LR ) );
 			}
 
 			private static BinaryBitmap getBitmapFromMetadata( Bitmap bitmap, BitmapMetadata size ) {
@@ -329,7 +330,18 @@ class Main {
 	private static enum BitmapSizeByQuadrant {
 		UL, UR, LL, LR;
 
-		public static BitmapMetadata getSize( Bitmap bitmap, BitmapSizeByQuadrant quadrant ) {
+		public static List<BitmapSizeByQuadrant> reverseOrder() {
+			List<BitmapSizeByQuadrant> quads = new ArrayList<BitmapSizeByQuadrant>();
+
+			quads.add( LR );
+			quads.add( LL );
+			quads.add( UR );
+			quads.add( UL );
+
+			return quads;
+		}
+
+		public static BitmapMetadata getMetadata( Bitmap bitmap, BitmapSizeByQuadrant quadrant ) {
 			if ( quadrant == BitmapSizeByQuadrant.UL ) {
 				int rows = bitmap.getRows() / 2 + bitmap.getRows() % 2;
 				int cols = bitmap.getCols() / 2 + bitmap.getCols() % 2;
@@ -375,60 +387,43 @@ class Main {
 			binaryBitmap = getBinaryRep();
 		}
 
-		private boolean isExpandable() {
-			return this.getRepresentation().charAt( 0 ) != 'D';
+		private String getBinaryRep() {
+			char[][] bits = new char[ this.getRows() ][ this.getCols() ];
+			String rep = this.getRepresentation();
+			Stack<BitmapMetadata> metadataStack = new Stack<BitmapMetadata>();
+
+			for ( int idx = 0; idx < rep.length(); ++idx ) {
+				if ( rep.charAt( idx ) == 'D' ) {
+					for ( BitmapSizeByQuadrant quadrant : BitmapSizeByQuadrant.reverseOrder() ) {
+						metadataStack.push( BitmapSizeByQuadrant.getMetadata( this, quadrant ) );
+					}
+				} else {
+					char fillChar = rep.charAt( idx );
+					BitmapMetadata metadata = metadataStack.pop();
+
+					for ( int row = metadata.getRowStartIdx(); row < metadata.getRowEndIdx(); ++row ) {
+						for ( int col = metadata.getColStartIdx(); col < metadata.getColEndIdx(); ++col ) {
+							bits[row][col] = fillChar;
+						}
+					}
+				}
+			}
+
+			return getBitString( bits );
 		}
 
-		private String expand() {
-			int numFillChars = this.getRows() * this.getCols();
-			StringBuilder buffer = new StringBuilder( numFillChars );
-			char fillChar = this.getRepresentation().charAt( 0 );
+		private String getBitString( char[][] bits ) {
+			StringBuilder buffer = new StringBuilder( this.getRows() * this.getCols() );
 
-			for ( int i = 0; i < numFillChars; ++i ) {
-				buffer.append( fillChar );
+			for ( int r = 0; r < this.getRows(); ++r ) {
+				for ( int c = 0; c < this.getCols(); ++c ) {
+					buffer.append( bits[r][c] );
+				}
 			}
 
 			return buffer.toString();
 		}
 
-		private String getBinaryRep() {
-			if ( isExpandable() ) {
-				return expand();
-			}
-
-			StringBuilder buffer = new StringBuilder( 128 );
-			int idx = 0;
-			String currentRep = this.getRepresentation();
-
-			for ( BitmapSizeByQuadrant quadrant : BitmapSizeByQuadrant.values() ) {
-				BitmapMetadata size = BitmapSizeByQuadrant.getSize( this, quadrant );
-				int start = idx + 1;
-				++idx;
-				int ds = 1;
-				int bits = 0;
-
-				do {
-					if ( currentRep.charAt( idx ) == 'D' ) {
-						++ds;
-					} else {
-						++bits;
-					}
-
-					++idx;
-				} while ( bits != ds );
-
-				DecomposedBitmap bitMapForQuad = new DecomposedBitmap( size.getRows(), size.getCols(), currentRep.substring( start ) );
-				String rep = bitMapForQuad.getBinaryRep();
-
-				for ( int row = size.getRowStartIdx(); row < size.getRowEndIdx(); ++row ) {
-					for ( int col = size.getColStartIdx(); col < size.getColEndIdx(); ++col ) {
-						buffer.append( rep.charAt( row * size.getOriginalCols() + col ) );
-					}
-				}
-			}
-
-			return null;
-		}
 	}
 
 	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
