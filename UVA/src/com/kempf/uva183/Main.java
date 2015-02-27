@@ -394,12 +394,30 @@ class Main {
 
 			for ( int idx = 0; idx < rep.length(); ++idx ) {
 				if ( rep.charAt( idx ) == 'D' ) {
+					Bitmap last = null;
+
+					if ( !metadataStack.isEmpty() ) {
+						BitmapMetadata metadata = metadataStack.pop();
+						last = new DecomposedBitmap( metadata.getRows(), metadata.getCols(), "" );
+						metadataStack.push( metadata );
+					} else {
+						last = this;
+					}
+
 					for ( BitmapSizeByQuadrant quadrant : BitmapSizeByQuadrant.reverseOrder() ) {
-						metadataStack.push( BitmapSizeByQuadrant.getMetadata( this, quadrant ) );
+						metadataStack.push( BitmapSizeByQuadrant.getMetadata( last, quadrant ) );
 					}
 				} else {
 					char fillChar = rep.charAt( idx );
-					BitmapMetadata metadata = metadataStack.pop();
+					BitmapMetadata metadata = null;
+
+					while ( !metadataStack.isEmpty() && metadata == null ) {
+						metadata = metadataStack.pop();
+
+						if ( metadata.getRows() * metadata.getCols() == 0 ) {
+							metadata = null;
+						}
+					}
 
 					for ( int row = metadata.getRowStartIdx(); row < metadata.getRowEndIdx(); ++row ) {
 						for ( int col = metadata.getColStartIdx(); col < metadata.getColEndIdx(); ++col ) {
