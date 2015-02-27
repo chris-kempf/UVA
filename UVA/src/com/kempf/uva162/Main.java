@@ -127,8 +127,8 @@ class Main {
 		private Player[] players = new Player[ 2 ];
 
 		public PlayerManager() {
-			players[0] = new Player( 1 );
-			players[1] = new Player( 2 );
+			players[0] = new Player();
+			players[1] = new Player();
 		}
 
 		public Player getPlayer( PlayerId id ) {
@@ -138,11 +138,6 @@ class Main {
 
 	private static class Player {
 		private Hand hand = new Hand();
-		private int idx;
-
-		public Player( int idx ) {
-			this.idx = idx;
-		}
 
 		public boolean canPlay() {
 			return hand.canPlay();
