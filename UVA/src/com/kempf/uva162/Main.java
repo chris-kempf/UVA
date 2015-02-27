@@ -24,7 +24,8 @@ class Main {
 
 			data = new StringTokenizer( input );
 			while ( data.hasMoreTokens() ) {
-				deck.addCard( CardFactory.getCard( data.nextToken() ) );
+				String cardToken = data.nextToken();
+				deck.addCard( CardFactory.getCard( "" + cardToken.charAt( 1 ) + cardToken.charAt( 0 ) ) );
 			}
 
 			if ( deck.fullDeck() ) {
@@ -38,60 +39,20 @@ class Main {
 		PlayerManager manager = new PlayerManager();
 		deal( deck, manager.getPlayer( PlayerId.One ), manager.getPlayer( PlayerId.Two ) );
 
-		Hand playedCards = new Hand();
-		PlayerId currentId = PlayerId.Two;
-		Player current = manager.getPlayer( currentId );
-		PlayerId lastToPlayFace = PlayerId.Unset;
-		boolean gameOver = false;
-
-		while ( current.canPlay() && !gameOver ) {
-			if ( playedCards.haveTopCard() ) {
-				Card top = playedCards.top();
-
-				if ( top.isFaceCard() ) {
-					int cardsToPlay = Card.getNumberCoverCards( top );
-					lastToPlayFace = currentId.nextPlayer();
-					boolean playedFace = false;
-					int numPlayed = 0;
-
-					while ( !playedFace && numPlayed < cardsToPlay && current.canPlay() ) {
-						Card nextPlay = current.hand.play();
-
-						if ( nextPlay.isFaceCard() ) {
-							playedFace = true;
-						}
-
-						playedCards.addCard( nextPlay );
-						++numPlayed;
-					}
-
-					if ( !playedFace && numPlayed < cardsToPlay ) {
-						gameOver = true;
-					}
-				} else {
-					if ( lastToPlayFace != PlayerId.Unset ) {
-						manager.getPlayer( lastToPlayFace ).hand.addPileFlipped( playedCards );
-						playedCards.cards.clear();
-					}
-
-					playedCards.addCard( current.play() );
-				}
-			} else {
-				playedCards.addCard( current.play() );
-			}
-
-			currentId = currentId.nextPlayer();
-			current = manager.getPlayer( currentId );
+		GameState state = GameState.Start;
+		while ( state != GameState.GameOver ) {
+			state = manager.playRound();
 		}
 
-		PlayerId winner = currentId.nextPlayer();
-		System.out.println( winner.getPlayerName() + " " + manager.getPlayer( winner ).getCardsInHand() );
+		Player winner = manager.getWinner();
+		System.out.println( String.format( "%s%3d", winner.playerId.getPlayerName(), winner.getCardsInHand() ) );
+		//		System.out.println( winner.playerId.getPlayerName() + " " + winner.getCardsInHand() );
 	}
 
 	private void deal( Deck deck, Player one, Player two ) {
 		for ( int i = 0, limit = deck.cards.size(); i < limit; i += 2 ) {
-			two.hand.addCard( deck.cards.get( i ) );
-			one.hand.addCard( deck.cards.get( i + 1 ) );
+			two.addCard( deck.cards.get( i ) );
+			one.addCard( deck.cards.get( i + 1 ) );
 		}
 	}
 
@@ -123,43 +84,128 @@ class Main {
 		}
 	}
 
+	private static enum GameState {
+		Start, PlayedSingle, PlayedFace, RoundOver, GameOver
+	}
+
 	private static class PlayerManager {
+		private Stack<Card> playedCards = new Stack<Card>();
 		private Player[] players = new Player[ 2 ];
 		private PlayerId lastToPlayFaceCard = PlayerId.Unset;
+		private Player activePlayer;
+		private Player winner = null;
 
 		public PlayerManager() {
-			players[0] = new Player();
-			players[1] = new Player();
+			players[0] = new Player( PlayerId.One );
+			players[1] = new Player( PlayerId.Two );
+			activePlayer = players[1];
 		}
 
-		public PlayerId getLastToPlayFaceCard() {
-			return lastToPlayFaceCard;
+		public Player getWinner() {
+			return winner;
 		}
 
-		public void setLastToPlayFaceCard( PlayerId lastToPlayFaceCard ) {
-			this.lastToPlayFaceCard = lastToPlayFaceCard;
+		public GameState playRound() {
+			if ( !activePlayer.canPlay() ) {
+				winner = getNextPlayer();
+				return GameState.GameOver;
+			}
+
+			if ( lastToPlayFaceCard != PlayerId.Unset ) {
+				Card top = playedCards.peek();
+				int cardsToPlay = Card.getNumberCoverCards( top );
+				int played = 0;
+
+				while ( played < cardsToPlay && activePlayer.canPlay() ) {
+					++played;
+					Card nextPlay = activePlayer.play();
+					playedCards.push( nextPlay );
+
+					if ( nextPlay.isFaceCard() ) {
+						lastToPlayFaceCard = activePlayer.playerId;
+						activePlayer = getNextPlayer();
+						return GameState.PlayedFace;
+					}
+				}
+
+				if ( played == cardsToPlay ) {
+					activePlayer = getNextPlayer();
+					endRoundResetForNext();
+					return GameState.RoundOver;
+				} else {
+					winner = getNextPlayer();
+					return GameState.GameOver;
+				}
+			} else {
+				Card nextPlay = activePlayer.play();
+
+				if ( nextPlay.isFaceCard() ) {
+					lastToPlayFaceCard = activePlayer.playerId;
+				}
+
+				activePlayer = getNextPlayer();
+				playedCards.push( nextPlay );
+			}
+
+			return GameState.PlayedSingle;
 		}
 
-		public Player getPlayer( PlayerId id ) {
+		private void endRoundResetForNext() {
+			lastToPlayFaceCard = PlayerId.Unset;
+
+			for ( Card rc : playedCards ) {
+				activePlayer.addCard( 0, rc );
+			}
+
+			playedCards.clear();
+		}
+
+		private Player getNextPlayer() {
+			return getPlayer( activePlayer.playerId.nextPlayer() );
+		}
+
+		private Player getPlayer( PlayerId id ) {
 			return players[id.getIdx()];
 		}
 	}
 
 	private static class Player {
-		private Hand hand = new Hand();
+		private Stack<Card> cards = new Stack<Card>();
+		private PlayerId playerId;
+
+		public Player( PlayerId playerId ) {
+			this.playerId = playerId;
+		}
+
+		public void addCard( Card card ) {
+			cards.push( card );
+		}
+
+		public void addCard( int idx, Card card ) {
+			cards.add( idx, card );
+		}
 
 		public boolean canPlay() {
-			return hand.canPlay();
+			return !cards.isEmpty();
 		}
 
 		public Card play() {
-			return hand.play();
+			return cards.pop();
 		}
 
 		public int getCardsInHand() {
-			return hand.getNumCards();
+			return cards.size();
 		}
 
+		public String toString() {
+			StringBuilder buffer = new StringBuilder( 32 );
+
+			for ( int i = 0; i < cards.size(); ++i ) {
+				buffer.append( cards.get( i ).getCard() ).append( " " );
+			}
+
+			return buffer.toString();
+		}
 	}
 
 	private static class Deck {
@@ -186,55 +232,6 @@ class Main {
 
 		public boolean fullDeck() {
 			return cards.size() == deckSize;
-		}
-
-	}
-
-	private static class Hand {
-		private Stack<Card> cards = new Stack<Card>();
-
-		public Hand() {
-
-		}
-
-		public void addPileFlipped( Hand other ) {
-			for ( int i = 0; i < other.cards.size(); ++i ) {
-				cards.add( 0, other.cards.get( i ) );
-			}
-		}
-
-		public int getNumCards() {
-			return cards.size();
-		}
-
-		public void addCard( Card card ) {
-			cards.push( card );
-		}
-
-		public boolean canPlay() {
-			return !cards.isEmpty();
-		}
-
-		public boolean haveTopCard() {
-			return !cards.isEmpty();
-		}
-
-		public Card top() {
-			return cards.peek();
-		}
-
-		public Card play() {
-			return cards.pop();
-		}
-
-		public String toString() {
-			StringBuilder buffer = new StringBuilder( 32 );
-
-			for ( int i = 0; i < cards.size(); ++i ) {
-				buffer.append( cards.get( i ).getCard() ).append( " " );
-			}
-
-			return buffer.toString();
 		}
 
 	}
