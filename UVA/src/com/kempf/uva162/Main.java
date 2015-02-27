@@ -125,10 +125,19 @@ class Main {
 
 	private static class PlayerManager {
 		private Player[] players = new Player[ 2 ];
+		private PlayerId lastToPlayFaceCard = PlayerId.Unset;
 
 		public PlayerManager() {
 			players[0] = new Player();
 			players[1] = new Player();
+		}
+
+		public PlayerId getLastToPlayFaceCard() {
+			return lastToPlayFaceCard;
+		}
+
+		public void setLastToPlayFaceCard( PlayerId lastToPlayFaceCard ) {
+			this.lastToPlayFaceCard = lastToPlayFaceCard;
 		}
 
 		public Player getPlayer( PlayerId id ) {
@@ -145,10 +154,6 @@ class Main {
 
 		public Card play() {
 			return hand.play();
-		}
-
-		public void dealTo( Card card ) {
-			hand.addCard( card );
 		}
 
 		public int getCardsInHand() {
@@ -183,9 +188,6 @@ class Main {
 			return cards.size() == deckSize;
 		}
 
-		public int numCards() {
-			return cards.size();
-		}
 	}
 
 	private static class Hand {
