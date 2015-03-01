@@ -46,7 +46,6 @@ class Main {
 
 		Player winner = manager.getWinner();
 		System.out.println( String.format( "%s%3d", winner.playerId.getPlayerName(), winner.getCardsInHand() ) );
-		//		System.out.println( winner.playerId.getPlayerName() + " " + winner.getCardsInHand() );
 	}
 
 	private void deal( Deck deck, Player one, Player two ) {

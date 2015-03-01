@@ -35,10 +35,6 @@ class Main {
 
 		return factoradicNumber.intValue() + 1;
 	}
-
-	private int getEvenExtra( String perm ) {
-		return 0;
-	}
 	
 	private BigInteger[] getFactorialBases( String perm ) {
 		BigInteger[] bases = new BigInteger[ perm.length() ];
