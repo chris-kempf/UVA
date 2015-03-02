@@ -12,7 +12,6 @@ import java.util.Map;
 import java.util.StringTokenizer;
 
 class Main {
-	private int count;
 
 	void solve() throws IOException {
 		String input;
@@ -40,11 +39,6 @@ class Main {
 	}
 
 	private void play( Accordian accordian, Deck deck ) {
-		++count;
-
-		if ( count == 30000 ) {
-			System.out.println( "NO" );
-		}
 		for ( int i = 0; i < deck.numCards(); ++i ) {
 			Card next = deck.cards.get( i );
 			accordian.play( next );
@@ -108,8 +102,7 @@ class Main {
 
 	@SuppressWarnings("unchecked")
 	private static class Accordian {
-		//		private Stack<Stack<Card>> stackPool = new Stack<Stack<Card>>();
-		//		private List<Stack<Card>> stacks = new LinkedList<Stack<Card>>();
+		private static final int NO_PLAY = -1;
 
 		private TurboStack<TurboStack<Card>> stackPool = new TurboStack<TurboStack<Card>>( new TurboStack[ 52 ] );
 		private List<TurboStack<Card>> stacks = new LinkedList<TurboStack<Card>>();
@@ -135,13 +128,63 @@ class Main {
 			stacks.clear();
 		}
 
-		public void play( Card card ) {
+		public void play( Card card ) {	
 			addCardToStack( card );
+//			debug( "before" );
+			int startIdx = stacks.size() - 1;
+			int nextPlayIdx = startIdx;
 
-			boolean tryPlay = true;
-			while ( tryPlay ) {
-				tryPlay = attemptPlay( stacks.size() - 1 );
+			while ( ( nextPlayIdx = playBack( nextPlayIdx ) ) != NO_PLAY ) {
+				nextPlayIdx = playForward( nextPlayIdx );
+
+				if ( nextPlayIdx == NO_PLAY ) {
+					break;
+				}
+				
+				if ( nextPlayIdx == stacks.size() ) {
+					--nextPlayIdx;
+				}
 			}
+
+//			debug( "after" );
+		}
+
+		private void debug( String method ) {
+			System.out.print( String.format( "%-10s", method ) );
+
+			for ( int i = 0; i < stacks.size(); ++i ) {
+				System.out.print( String.format( "%-3s", stacks.get( i ).peek().card ) );
+			}
+
+			System.out.println();
+		}
+
+		private int playForward( int startIdx ) {
+			for ( int playIdx = startIdx; playIdx < stacks.size(); ++playIdx ) {
+				int nextPlay = attemptPlay( playIdx );
+
+				if ( nextPlay != NO_PLAY ) {
+					return nextPlay;
+//					return playIdx;
+				}
+			}
+
+			return NO_PLAY;
+		}
+
+		private int playBack( int startIdx ) {
+			int nextPlay = startIdx;
+			int lastValidPlay = NO_PLAY;
+
+			while ( nextPlay != NO_PLAY ) {
+				nextPlay = attemptPlay( nextPlay );
+
+				if ( nextPlay != NO_PLAY ) {
+					lastValidPlay = nextPlay;
+				}
+			}
+
+			return lastValidPlay;
 		}
 
 		@Override
@@ -161,29 +204,24 @@ class Main {
 			return buffer.toString();
 		}
 
-		private boolean attemptPlay( int startIdx ) {
-			for ( int rightIdx = 1; rightIdx < stacks.size(); ++rightIdx ) {
-				if ( playFromIndex( rightIdx ) ) {
-					return true;
-				}
-			}
-
-			return false;
+		private int attemptPlay( int startIdx ) {
+			return playFromIndex( startIdx );
 		}
 
-		private boolean playFromIndex( int index ) {
+		private int playFromIndex( int index ) {
 			if ( checkForPlay( index, 3 ) ) {
-				return true;
+				return index - 3;
 			}
 
-			return checkForPlay( index, 1 );
+			if ( checkForPlay( index, 1 ) ) {
+				return index - 1;
+			}
+
+			return -1;
 		}
 
 		private boolean checkForPlay( int rightIdx, int placesLeft ) {
 			Card right = stacks.get( rightIdx ).peek();
-			if ( right == null ) {
-				System.out.print( "debug" );
-			}
 			Card left = getTopCardFromRight( placesLeft, rightIdx );
 
 			if ( left != null ) {
