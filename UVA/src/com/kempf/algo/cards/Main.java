@@ -2,8 +2,9 @@ package com.kempf.algo.cards;
 
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.LinkedList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.StringTokenizer;
 
 class Main {
@@ -16,25 +17,6 @@ class Main {
 		while ( ( input = Main.readln( 255 ) ) != null ) {
 
 		}
-	}
-
-	private static class Player {
-		private Hand hand = new Hand();
-		private int idx;
-		private int score;
-
-		public Player( int idx ) {
-			this.idx = idx;
-		}
-
-		public void dealTo( Card card ) {
-			hand.addCard( card );
-		}
-
-		public void addPoints( int points ) {
-			score += points;
-		}
-
 	}
 
 	private static class Deck {
@@ -51,6 +33,10 @@ class Main {
 			this.deckSize = deckSize;
 		}
 
+		public void clear() {
+			cards.clear();
+		}
+
 		public void addCard( Card card ) {
 			cards.add( card );
 		}
@@ -59,46 +45,25 @@ class Main {
 			return cards.size() == deckSize;
 		}
 
-		public int numCards() {
-			return cards.size();
-		}
 	}
 
-	private static class Hand {
-		private List<Card> cards = new LinkedList<Card>();
+	private static class CardFactory {
+		private static Map<String, Card> cardMap = new HashMap<String, Card>();
 
-		public Hand() {
+		static {
+			String deckIds = "AC 2C 3C 4C 5C 6C 7C 8C 9C TC JC QC KC AD 2D 3D 4D 5D 6D 7D 8D TD 9D JD QD KD"
+					+ " AH 2H 3H 4H 5H 6H 7H 8H 9H KH 6S QH TH AS 2S 3S 4S 5S JH 7S 8S 9S TS JS QS KS";
+			StringTokenizer tokenizer = new StringTokenizer( deckIds );
 
-		}
-
-		public Hand( Hand other ) {
-			for ( int i = 0; i < other.cards.size(); ++i ) {
-				cards.add( other.cards.get( i ) );
+			while ( tokenizer.hasMoreTokens() ) {
+				String cardIdentifier = tokenizer.nextToken();
+				cardMap.put( cardIdentifier, new Card( cardIdentifier ) );
 			}
 		}
 
-		public List<Card> getCards() {
-			return cards;
+		public static Card getCard( String cardIdentifier ) {
+			return cardMap.get( cardIdentifier );
 		}
-
-		public Card getCard( int idx ) {
-			return cards.get( idx );
-		}
-
-		public void addCard( Card card ) {
-			cards.add( card );
-		}
-
-		public String toString() {
-			StringBuilder buffer = new StringBuilder( 32 );
-
-			for ( int i = 0; i < cards.size(); ++i ) {
-				buffer.append( cards.get( i ).getCard() ).append( " " );
-			}
-
-			return buffer.toString();
-		}
-
 	}
 
 	private static class Card {
@@ -110,6 +75,23 @@ class Main {
 			this.card = card;
 			rank = Rank.fromChar( card.charAt( 0 ) );
 			suit = Suit.fromChar( card.charAt( 1 ) );
+		}
+
+		public boolean isFaceCard() {
+			return rank == Rank.Jack || rank == Rank.Queen || rank == Rank.King || rank == Rank.Ace;
+		}
+
+		public static int getNumberCoverCards( Card top ) {
+			switch ( top.rank ) {
+				case Jack :
+					return 1;
+				case Queen :
+					return 2;
+				case King :
+					return 3;
+				default:
+					return 4;
+			}
 		}
 
 		public String getCard() {
