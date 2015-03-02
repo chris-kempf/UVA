@@ -22,7 +22,7 @@ class Main {
 
 			List<PackingConfiguration> results = getResults( a, b );
 			Collections.sort( results );
-			PackingConfiguration result = results.get( 0 );
+			PackingConfiguration result = results.get( 2 );
 			System.out.println( result.pipes + " " + result.type );
 		}
 	}
@@ -31,17 +31,27 @@ class Main {
 		List<PackingConfiguration> results = new ArrayList<PackingConfiguration>();
 
 		results.add( new PackingConfiguration( (int) a * (int) b, PackType.grid ) );
+		results.add( getSkew( a, b ) );
+		results.add( getSkew( b, a ) );
 
 		return results;
 	}
 
 	private PackingConfiguration getSkew( double a, double b ) {
-		int maxAcross = (int) a;
-		
-	//	1 + floor((b-1)/(sqrt(3)/2));
+		int x = (int) Math.floor( a );
+		int y = (int) ( 1 + Math.floor( ( b - 1 ) / ( Math.sqrt( 3 ) / 2 ) ) );
+		int x2;
+		if ( a - (float) x >= 0.5 ) {
+			x2 = x;
+		} else {
+			x2 = x - 1;
+		}
 
-
-		return null;
+		if ( y % 2 == 0 ) {
+			return new PackingConfiguration( ( y / 2 ) * ( x + x2 ), PackType.skew );
+		} else {
+			return new PackingConfiguration( ( y / 2 ) * ( x + x2 ) + x, PackType.skew );
+		}
 	}
 
 	private static enum PackType {
@@ -62,22 +72,12 @@ class Main {
 			int dif = pipes - o.pipes;
 
 			if ( dif == 0 ) {
-				return this.type == PackType.grid ? -1 : 1;
+				return o.type == PackType.grid ? -1 : 1;
 			}
 
 			return dif;
 		}
 
-	}
-
-	private String readNextNonEmptyLine() throws IOException {
-		String input = Main.readln();
-
-		while ( input.trim().isEmpty() ) {
-			input = Main.readln();
-		}
-
-		return input;
 	}
 
 	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
