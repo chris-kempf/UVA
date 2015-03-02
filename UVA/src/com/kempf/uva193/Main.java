@@ -4,12 +4,9 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import java.util.Queue;
 import java.util.StringTokenizer;
 
 class Main {
@@ -47,25 +44,16 @@ class Main {
 	}
 
 	protected void colorGraph( Graph graph ) {
-		int bestColorCount = 0;
-		List<Integer> coloredNodes = Collections.emptyList();
+		List<Integer> blackVerts = new ArrayList<Integer>();
+		graph.resetColors();
 
-		for ( int startNode = 0; startNode < graph.getVertexCount(); ++startNode ) {
-			graph.resetColors();
-			graph.setAllSinglesToBlack();
-			List<Integer> blackNodes = colorMeBfs( graph, startNode );
+		color( graph, 0, blackVerts );
 
-			if ( blackNodes.size() > bestColorCount ) {
-				bestColorCount = blackNodes.size();
-				coloredNodes = blackNodes;
-			}
-		}
+		System.out.println( blackVerts.size() );
+		for ( int i = 0; i < blackVerts.size(); ++i ) {
+			System.out.print( blackVerts.get( i ) );
 
-		System.out.println( bestColorCount );
-		for ( int i = 0; i < coloredNodes.size(); ++i ) {
-			System.out.print( coloredNodes.get( i ) );
-
-			if ( i < coloredNodes.size() - 1 ) {
+			if ( i < blackVerts.size() - 1 ) {
 				System.out.print( " " );
 			}
 		}
@@ -73,48 +61,25 @@ class Main {
 		System.out.println();
 	}
 
-	private List<Integer> colorMeBfs( Graph graph, int startVert ) {
-		graph.getVertex( startVert ).setVertColor( VertColor.Black );
-		boolean[] visited = new boolean[ graph.getVertexCount() ];
-		Queue<Vertex> bfsQueue = new LinkedList<Vertex>();
-		bfsQueue.add( graph.getVertex( startVert ) );
+	private void color( Graph graph, int vertToColor, List<Integer> blackVerts ) {
+		if ( vertToColor == graph.getVertexCount() ) {
+			List<Integer> currentBlackVerts = graph.getBlackVerts();
 
-		while ( !bfsQueue.isEmpty() ) {
-			Vertex vert = bfsQueue.remove();
-			visited[vert.getId()] = true;
-
-			if ( vert.getColor() == VertColor.White ) {
-				boolean allNeighborsWhite = true;
-
-				for ( int adjacentVertIdx : vert.getOutgoingVertexIds() ) {
-					if ( graph.getVertex( adjacentVertIdx ).getColor() == VertColor.Black ) {
-						allNeighborsWhite = false;
-						break;
-					}
-				}
-
-				if ( allNeighborsWhite ) {
-					vert.setVertColor( VertColor.Black );
-				}
+			if ( currentBlackVerts.size() > blackVerts.size() ) {
+				blackVerts.clear();
+				blackVerts.addAll( currentBlackVerts );
 			}
 
-			for ( int adjacentVertIdx : vert.getOutgoingVertexIds() ) {
-				Vertex adjacentVert = graph.getVertex( adjacentVertIdx );
-
-				if ( !visited[adjacentVertIdx] ) {
-					bfsQueue.add( adjacentVert );
-				}
-			}
+			return;
 		}
 
-		List<Integer> blackVerts = new ArrayList<Integer>();
-		for ( int vertId = 0; vertId < graph.getVertexCount(); ++vertId ) {
-			if ( graph.getVertex( vertId ).getColor() == VertColor.Black ) {
-				blackVerts.add( vertId + 1 );
-			}
+		if ( graph.allNeighborsAreWhite( vertToColor ) ) {
+			graph.getVertex( vertToColor ).setVertColor( VertColor.Black );
+			color( graph, vertToColor + 1, blackVerts );
+			graph.getVertex( vertToColor ).setVertColor( VertColor.White );
 		}
 
-		return blackVerts;
+		color( graph, vertToColor + 1, blackVerts );
 	}
 
 	protected static enum VertColor {
@@ -134,12 +99,26 @@ class Main {
 			}
 		}
 
-		public void setAllSinglesToBlack() {
-			for ( Vertex vertex : vertices ) {
-				if ( vertex.getDegree() == 0 ) {
-					vertex.setVertColor( VertColor.Black );
+		public boolean allNeighborsAreWhite( int vertIdx ) {
+			for ( int adjacentVertIdx : getVertex( vertIdx ).getOutgoingVertexIds() ) {
+				if ( getVertex( adjacentVertIdx ).getColor() == VertColor.Black ) {
+					return false;
 				}
 			}
+
+			return true;
+		}
+
+		public List<Integer> getBlackVerts() {
+			List<Integer> blackVerts = new ArrayList<Integer>();
+
+			for ( int vertId = 0; vertId < getVertexCount(); ++vertId ) {
+				if ( getVertex( vertId ).getColor() == VertColor.Black ) {
+					blackVerts.add( vertId + 1 );
+				}
+			}
+
+			return blackVerts;
 		}
 
 		public void resetColors() {
