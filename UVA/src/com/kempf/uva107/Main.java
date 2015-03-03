@@ -22,9 +22,40 @@ class Main {
 			if ( heightFirst == 1 && workers == 1 ) {
 				System.out.println( "0 1 " );
 			} else {
-				lastStandOfSuess( heightFirst, workers );
+				lastStandOfSuess2( heightFirst, workers );
 			}
 		}
+	}
+
+	private void lastStandOfSuess2( int height, int workers ) {
+		int maxN = Math.max( height, workers );
+
+		int left = 0;
+		int N = maxN / 2;
+		int right = maxN;
+
+		BinarySearchStep step = BinarySearchStep.Start;
+		while ( ( step = checkN( N, height, workers ) ) != BinarySearchStep.Middle ) {
+			if ( step == BinarySearchStep.Left ) {
+				right = N;
+				N = ( left + right ) / 2;
+			} else {
+				left = N;
+				N = ( right + N ) / 2;
+			}
+		}
+	}
+
+	private BinarySearchStep checkN( int N, int height, int workers ) {
+		int nPlus1 = N + 1;
+
+		while ( height > 1 && workers > 1 ) {
+			height /= nPlus1;
+            workers /= N;
+		}
+
+		
+		return BinarySearchStep.Left;
 	}
 
 	private void lastStandOfSuess( double height, double workers ) {
@@ -59,6 +90,10 @@ class Main {
 		}
 
 		System.out.println( totalCats + " " + totalHeight );
+	}
+
+	private static enum BinarySearchStep {
+		Left, Middle, Right, Start
 	}
 
 	static String readln( int maxLg ) {
