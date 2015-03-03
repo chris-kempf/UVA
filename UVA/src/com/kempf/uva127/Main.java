@@ -44,21 +44,22 @@ class Main {
 			accordian.play( next );
 		}
 
+		StringBuilder buffer = new StringBuilder( 128 );
 		if ( accordian.stacks.size() == 1 ) {
-			System.out.print( "1 pile remaining: 52" );
+			buffer.append( "1 pile remaining: 52" );
 		} else {
-			System.out.print( accordian.stacks.size() + " piles remaining: " );
+			buffer.append( accordian.stacks.size() ).append( " piles remaining: " );
 
 			for ( int i = 0; i < accordian.stacks.size(); ++i ) {
-				System.out.print( accordian.stacks.get( i ).size() );
+				buffer.append( accordian.stacks.get( i ).size() );
 
 				if ( i < accordian.stacks.size() - 1 ) {
-					System.out.print( " " );
+					buffer.append( ' ' );
 				}
 			}
 		}
 
-		System.out.println();
+		System.out.println( buffer.toString() );
 	}
 
 	private static class TurboStack<T> {
@@ -102,6 +103,7 @@ class Main {
 
 	@SuppressWarnings("unchecked")
 	private static class Accordian {
+		private static final int NO_PLAY = -1;
 		private TurboStack<TurboStack<Card>> stackPool = new TurboStack<TurboStack<Card>>( new TurboStack[ 52 ] );
 		private List<TurboStack<Card>> stacks = new LinkedList<TurboStack<Card>>();
 
@@ -129,9 +131,9 @@ class Main {
 		public void play( Card card ) {
 			addCardToStack( card );
 
-			boolean tryPlay = true;
-			while ( tryPlay ) {
-				tryPlay = attemptPlay( stacks.size() - 1 );
+			int nextPlay = stacks.size() - 1;
+			while ( nextPlay != NO_PLAY ) {
+				nextPlay = attemptPlay( nextPlay );
 			}
 		}
 
@@ -152,22 +154,28 @@ class Main {
 			return buffer.toString();
 		}
 
-		private boolean attemptPlay( int startIdx ) {
-			for ( int rightIdx = 1; rightIdx < stacks.size(); ++rightIdx ) {
-				if ( playFromIndex( rightIdx ) ) {
-					return true;
+		private int attemptPlay( int startIdx ) {
+			for ( int rightIdx = startIdx; rightIdx < stacks.size(); ++rightIdx ) {
+				int nextPlay = playFromIndex( rightIdx );
+
+				if ( nextPlay != NO_PLAY ) {
+					return nextPlay;
 				}
 			}
 
-			return false;
+			return NO_PLAY;
 		}
 
-		private boolean playFromIndex( int index ) {
+		private int playFromIndex( int index ) {
 			if ( checkForPlay( index, 3 ) ) {
-				return true;
+				return index - 3;
 			}
 
-			return checkForPlay( index, 1 );
+			if ( checkForPlay( index, 1 ) ) {
+				return index - 1;
+			}
+
+			return NO_PLAY;
 		}
 
 		private boolean checkForPlay( int rightIdx, int placesLeft ) {
