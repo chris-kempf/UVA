@@ -6,9 +6,12 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
@@ -128,25 +131,35 @@ class Main {
 			stacks.clear();
 		}
 
-		public void play( Card card ) {	
+		public void play( Card card ) {
 			addCardToStack( card );
-//			debug( "before" );
-			int startIdx = stacks.size() - 1;
-			int nextPlayIdx = startIdx;
+			//			debug( "before" );
 
-			while ( ( nextPlayIdx = playBack( nextPlayIdx ) ) != NO_PLAY ) {
-				nextPlayIdx = playForward( nextPlayIdx );
+			PriorityQueue<Integer> minHeap = new PriorityQueue<Integer>();
+			minHeap.addAll( playBack( stacks.size() - 1 ) );
 
-				if ( nextPlayIdx == NO_PLAY ) {
-					break;
+			while ( !minHeap.isEmpty() ) {
+				int nextPlayStart = minHeap.remove();
+
+				if ( nextPlayStart > stacks.size() - 1 ) {
+					nextPlayStart = 0;
 				}
-				
-				if ( nextPlayIdx == stacks.size() ) {
-					--nextPlayIdx;
+
+				int nextPlay = playForward( nextPlayStart );
+				if ( nextPlay != NO_PLAY ) {
+					minHeap.add( nextPlay );
+				}
+
+				if ( !minHeap.isEmpty() ) {
+					int nextBackPlayStart = minHeap.remove();
+					if ( nextBackPlayStart > stacks.size() - 1 ) {
+						nextBackPlayStart = stacks.size() - 1;
+					}
+
+					minHeap.addAll( playBack( nextBackPlayStart ) );
 				}
 			}
-
-//			debug( "after" );
+			//			debug( "after" );
 		}
 
 		private void debug( String method ) {
@@ -165,26 +178,25 @@ class Main {
 
 				if ( nextPlay != NO_PLAY ) {
 					return nextPlay;
-//					return playIdx;
 				}
 			}
 
 			return NO_PLAY;
 		}
 
-		private int playBack( int startIdx ) {
+		private Set<Integer> playBack( int startIdx ) {
 			int nextPlay = startIdx;
-			int lastValidPlay = NO_PLAY;
+			Set<Integer> plays = new HashSet<Integer>();
 
 			while ( nextPlay != NO_PLAY ) {
 				nextPlay = attemptPlay( nextPlay );
 
 				if ( nextPlay != NO_PLAY ) {
-					lastValidPlay = nextPlay;
+					plays.add( nextPlay );
 				}
 			}
 
-			return lastValidPlay;
+			return plays;
 		}
 
 		@Override
