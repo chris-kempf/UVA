@@ -3,22 +3,18 @@ package com.kempf.uva127;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
-import java.util.PriorityQueue;
-import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
 
 	void solve() throws IOException {
 		String input;
-		StringTokenizer data;
+		char[] cards;
 		Deck deck = new Deck();
 		Accordian accordian = new Accordian();
 
@@ -27,10 +23,11 @@ class Main {
 				break;
 			}
 
-			data = new StringTokenizer( input );
-
-			while ( data.hasMoreTokens() ) {
-				deck.addCard( CardFactory.getCard( data.nextToken() ) );
+			cards = input.trim().toCharArray();
+			int idx = 0;
+			while ( idx < cards.length ) {
+				deck.addCard( CardFactory.getCard( cards[idx + 1], cards[idx] ) );
+				idx += 3;
 			}
 
 			if ( deck.fullDeck() ) {
@@ -43,7 +40,7 @@ class Main {
 
 	private void play( Accordian accordian, Deck deck ) {
 		for ( int i = 0; i < deck.numCards(); ++i ) {
-			Card next = deck.cards.get( i );
+			Card next = deck.cards[i];
 			accordian.play( next );
 		}
 
@@ -105,8 +102,6 @@ class Main {
 
 	@SuppressWarnings("unchecked")
 	private static class Accordian {
-		private static final int NO_PLAY = -1;
-
 		private TurboStack<TurboStack<Card>> stackPool = new TurboStack<TurboStack<Card>>( new TurboStack[ 52 ] );
 		private List<TurboStack<Card>> stacks = new LinkedList<TurboStack<Card>>();
 
@@ -133,70 +128,11 @@ class Main {
 
 		public void play( Card card ) {
 			addCardToStack( card );
-			//			debug( "before" );
 
-			PriorityQueue<Integer> minHeap = new PriorityQueue<Integer>();
-			minHeap.addAll( playBack( stacks.size() - 1 ) );
-
-			while ( !minHeap.isEmpty() ) {
-				int nextPlayStart = minHeap.remove();
-
-				if ( nextPlayStart > stacks.size() - 1 ) {
-					nextPlayStart = 0;
-				}
-
-				int nextPlay = playForward( nextPlayStart );
-				if ( nextPlay != NO_PLAY ) {
-					minHeap.add( nextPlay );
-				}
-
-				if ( !minHeap.isEmpty() ) {
-					int nextBackPlayStart = minHeap.remove();
-					if ( nextBackPlayStart > stacks.size() - 1 ) {
-						nextBackPlayStart = stacks.size() - 1;
-					}
-
-					minHeap.addAll( playBack( nextBackPlayStart ) );
-				}
+			boolean tryPlay = true;
+			while ( tryPlay ) {
+				tryPlay = attemptPlay( stacks.size() - 1 );
 			}
-			//			debug( "after" );
-		}
-
-		private void debug( String method ) {
-			System.out.print( String.format( "%-10s", method ) );
-
-			for ( int i = 0; i < stacks.size(); ++i ) {
-				System.out.print( String.format( "%-3s", stacks.get( i ).peek().card ) );
-			}
-
-			System.out.println();
-		}
-
-		private int playForward( int startIdx ) {
-			for ( int playIdx = startIdx; playIdx < stacks.size(); ++playIdx ) {
-				int nextPlay = attemptPlay( playIdx );
-
-				if ( nextPlay != NO_PLAY ) {
-					return nextPlay;
-				}
-			}
-
-			return NO_PLAY;
-		}
-
-		private Set<Integer> playBack( int startIdx ) {
-			int nextPlay = startIdx;
-			Set<Integer> plays = new HashSet<Integer>();
-
-			while ( nextPlay != NO_PLAY ) {
-				nextPlay = attemptPlay( nextPlay );
-
-				if ( nextPlay != NO_PLAY ) {
-					plays.add( nextPlay );
-				}
-			}
-
-			return plays;
 		}
 
 		@Override
@@ -216,20 +152,22 @@ class Main {
 			return buffer.toString();
 		}
 
-		private int attemptPlay( int startIdx ) {
-			return playFromIndex( startIdx );
+		private boolean attemptPlay( int startIdx ) {
+			for ( int rightIdx = 1; rightIdx < stacks.size(); ++rightIdx ) {
+				if ( playFromIndex( rightIdx ) ) {
+					return true;
+				}
+			}
+
+			return false;
 		}
 
-		private int playFromIndex( int index ) {
+		private boolean playFromIndex( int index ) {
 			if ( checkForPlay( index, 3 ) ) {
-				return index - 3;
+				return true;
 			}
 
-			if ( checkForPlay( index, 1 ) ) {
-				return index - 1;
-			}
-
-			return -1;
+			return checkForPlay( index, 1 );
 		}
 
 		private boolean checkForPlay( int rightIdx, int placesLeft ) {
@@ -279,36 +217,42 @@ class Main {
 	private static class Deck {
 		private static final int DEFAULT_DECK_SIZE = 52;
 
-		private List<Card> cards = new ArrayList<Card>();
+		private Card[] cards;
 		private int deckSize;
+		private int idx;
 
 		public Deck() {
 			this( DEFAULT_DECK_SIZE );
 		}
 
-		public void reset() {
-			cards.clear();
-		}
-
 		public Deck( int deckSize ) {
 			this.deckSize = deckSize;
+			cards = new Card[ deckSize ];
+		}
+
+		public void reset() {
+			idx = 0;
 		}
 
 		public void addCard( Card card ) {
-			cards.add( card );
+			cards[idx++] = card;
 		}
 
 		public boolean fullDeck() {
-			return cards.size() == deckSize;
+			return idx == deckSize;
 		}
 
 		public int numCards() {
-			return cards.size();
+			return idx;
 		}
 	}
 
 	private static class CardFactory {
-		private static Map<String, Card> cardMap = new HashMap<String, Card>();
+		private static Map<String, Card> nameBasedCardMap = new HashMap<String, Card>();
+		private static Card[] diamonds = new Card[ 128 ];
+		private static Card[] clubs = new Card[ 128 ];
+		private static Card[] spades = new Card[ 128 ];
+		private static Card[] hearts = new Card[ 128 ];
 
 		static {
 			String deckIds = "AC 2C 3C 4C 5C 6C 7C 8C 9C TC JC QC KC AD 2D 3D 4D 5D 6D 7D 8D TD 9D JD QD KD"
@@ -317,13 +261,44 @@ class Main {
 
 			while ( tokenizer.hasMoreTokens() ) {
 				String cardIdentifier = tokenizer.nextToken();
-				cardMap.put( cardIdentifier, new Card( cardIdentifier ) );
+				nameBasedCardMap.put( cardIdentifier, new Card( cardIdentifier ) );
+				addCardToSuitArray( cardIdentifier.charAt( 1 ), cardIdentifier.charAt( 0 ), new Card( cardIdentifier ) );
+			}
+		}
+
+		private static void addCardToSuitArray( char suit, char rank, Card card ) {
+			switch ( suit ) {
+				case 'D' :
+					diamonds[rank] = card;
+					break;
+				case 'H' :
+					hearts[rank] = card;
+					break;
+				case 'S' :
+					spades[rank] = card;
+					break;
+				case 'C' :
+					clubs[rank] = card;
+			}
+		}
+
+		public static Card getCard( char suit, char rank ) {
+			switch ( suit ) {
+				case 'D' :
+					return diamonds[rank];
+				case 'H' :
+					return hearts[rank];
+				case 'S' :
+					return spades[rank];
+				default:
+					return clubs[rank];
 			}
 		}
 
 		public static Card getCard( String cardIdentifier ) {
-			return cardMap.get( cardIdentifier );
+			return nameBasedCardMap.get( cardIdentifier );
 		}
+
 	}
 
 	private static class Card {
