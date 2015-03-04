@@ -12,11 +12,11 @@ class Main {
 	void solve() throws IOException {
 		StringTokenizer data;
 		int numParameterSets = Integer.parseInt( Main.readln() );
-		int numParamaterSetsProcessed = 0;
+		int numParameterSetsProcessed = 0;
 
 		List<Double> inputs = new ArrayList<Double>();
 
-		while ( numParamaterSetsProcessed != numParameterSets ) {
+		while ( numParameterSetsProcessed != numParameterSets ) {
 			data = new StringTokenizer( Main.readln() );
 
 			while ( data.hasMoreElements() ) {
@@ -25,7 +25,7 @@ class Main {
 				if ( inputs.size() == 6 ) {
 					processTriangle( inputs );
 					inputs.clear();
-					++numParamaterSetsProcessed;
+					++numParameterSetsProcessed;
 				}
 			}
 		}
@@ -72,11 +72,22 @@ class Main {
 		}
 
 		private void init() {
-			calcAnglesFromSides();
+			computeFromTwoSidesAndOppositeAngle();
 
-			if ( isUnset( a ) ) {
-				computeA();
+		}
+
+		private boolean computeFromTwoSidesAndOppositeAngle() {
+			if ( isUnset( alpha ) && !isUnset( a ) && !isUnset( c ) ) {
+				alpha = Math.atan( a / c ) + Math.PI / 2.0;
+				return true;
 			}
+
+			if ( isUnset( alpha ) && !isUnset( a ) && !isUnset( c ) ) {
+				alpha = Math.atan( a / c ) + Math.PI / 2.0;
+				return true;
+			}
+			
+			return false;
 		}
 
 		private void computeA() {
@@ -101,14 +112,14 @@ class Main {
 			if ( isUnset( alpha ) && !isUnset( a ) && !isUnset( b ) ) {
 				alpha = Math.asin( a / b ) + Math.PI / 2.0;
 			}
-			
+
 			if ( isUnset( alpha ) && !isUnset( a ) && !isUnset( b ) ) {
-				
+
 			}
 		}
 
 		private boolean isUnset( double field ) {
-			return Math.abs( 1.0 - field ) < EPS;
+			return Math.abs( 1.0 + field ) < EPS;
 		}
 
 	}
