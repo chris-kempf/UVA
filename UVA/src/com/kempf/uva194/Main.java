@@ -32,10 +32,22 @@ class Main {
 	}
 
 	private void processTriangle( List<Double> inputs ) {
+		Triangle triangle = new Triangle( inputs );
+		TriangleParamResult result = triangle.getResult();
 
+		switch ( result ) {
+			case Invalid :
+				System.out.println( result.getResultDesc() );
+				break;
+			case Multiple :
+				System.out.println( result.getResultDesc() );
+				break;
+			default:
+				System.out.println( triangle.toString() );
+		}
 	}
 
-	private static enum TriangleParamResults {
+	private static enum TriangleParamResult {
 		Invalid( "Invalid input." ), Multiple( "More than one solution." ), Solo( "Yay!" );
 
 		private String desc;
@@ -44,14 +56,14 @@ class Main {
 			return desc;
 		}
 
-		private TriangleParamResults( String desc ) {
+		private TriangleParamResult( String desc ) {
 			this.desc = desc;
 		}
 	}
 
 	private static class Triangle {
 		private static final double EPS = 10e-7;
-		private static final double UNSET = -1.0;
+		private static final double PI2 = Math.PI / 2.0;
 
 		private double a;
 		private double b;
@@ -59,6 +71,7 @@ class Main {
 		private double alpha;
 		private double beta;
 		private double gamma;
+		private TriangleParamResult result;
 
 		public Triangle( List<Double> params ) {
 			a = params.get( 0 );
@@ -71,51 +84,143 @@ class Main {
 			init();
 		}
 
-		private void init() {
-			computeFromTwoSidesAndOppositeAngle();
-
+		public TriangleParamResult getResult() {
+			return result;
 		}
 
-		private boolean computeFromTwoSidesAndOppositeAngle() {
-			if ( isUnset( alpha ) && !isUnset( a ) && !isUnset( c ) ) {
-				alpha = Math.atan( a / c ) + Math.PI / 2.0;
+		@Override
+		public String toString() {
+			StringBuilder buffer = new StringBuilder( 128 );
+
+			buffer.append( a ).append( ' ' );
+			buffer.append( alpha ).append( ' ' );
+			buffer.append( b ).append( ' ' );
+			buffer.append( beta ).append( ' ' );
+			buffer.append( c ).append( ' ' );
+			buffer.append( gamma );
+
+			return buffer.toString();
+		}
+
+		private void init() {
+			boolean keepCalcing = false;
+
+			do {
+				keepCalcing = compute();
+			} while ( keepCalcing );
+
+			checkTriangle();
+		}
+
+		private void checkTriangle() {
+			if ( isUnset( a ) || isUnset( b ) || isUnset( c ) || isUnset( alpha ) || isUnset( beta ) || isUnset( gamma ) ) {
+				result = TriangleParamResult.Multiple;
+			} else if ( Math.abs( alpha + beta + gamma - Math.PI ) > EPS ) {
+				result = TriangleParamResult.Invalid;
+			} else {
+				result = TriangleParamResult.Solo;
+			}
+		}
+
+		private boolean compute() {
+			return computeFromTwoAngles() || computeFromTwoSidesAndOppositeAngle() || computeFromAllThreeSides() || computeFromTwoSidesAndTwoAngles();
+		}
+
+		private boolean computeFromTwoAngles() {
+			if ( isUnset( alpha ) && !isUnset( beta ) && !isUnset( gamma ) ) {
+				alpha = Math.PI - beta - gamma;
 				return true;
 			}
 
-			if ( isUnset( alpha ) && !isUnset( a ) && !isUnset( c ) ) {
-				alpha = Math.atan( a / c ) + Math.PI / 2.0;
+			if ( isUnset( beta ) && !isUnset( alpha ) && !isUnset( gamma ) ) {
+				beta = Math.PI - alpha - gamma;
 				return true;
 			}
-			
+
+			if ( isUnset( gamma ) && !isUnset( alpha ) && !isUnset( beta ) ) {
+				gamma = Math.PI - alpha - beta;
+				return true;
+			}
+
 			return false;
 		}
 
-		private void computeA() {
-			if ( !isUnset( b ) && !isUnset( beta ) && !isUnset( alpha ) ) {
-				a = Math.sin( alpha ) * b / Math.sin( beta );
-			}
-
-			if ( !isUnset( b ) && !isUnset( c ) && !isUnset( alpha ) ) {
-				a = Math.sqrt( b * b + c * c - 2.0 * b * c * Math.cos( alpha ) );
-			}
-
-			if ( !isUnset( b ) && !isUnset( c ) && !isUnset( gamma ) && !isUnset( beta ) ) {
+		private boolean computeFromTwoSidesAndTwoAngles() {
+			if ( isUnset( a ) && !isUnset( b ) && !isUnset( c ) && !isUnset( beta ) && !isUnset( gamma ) ) {
 				a = b * Math.cos( gamma ) + c * Math.cos( beta );
+				return true;
 			}
+
+			if ( isUnset( b ) && !isUnset( a ) && !isUnset( c ) && !isUnset( alpha ) && !isUnset( gamma ) ) {
+				b = a * Math.cos( gamma ) + c * Math.cos( alpha );
+				return true;
+			}
+
+			if ( isUnset( c ) && !isUnset( a ) && !isUnset( b ) && !isUnset( alpha ) && !isUnset( beta ) ) {
+				c = a * Math.cos( beta ) + b * Math.cos( alpha );
+				return true;
+			}
+
+			return false;
 		}
 
-		private void calcAnglesFromSides() {
-			if ( isUnset( alpha ) && !isUnset( a ) && !isUnset( c ) ) {
-				alpha = Math.atan( a / c ) + Math.PI / 2.0;
+		private boolean computeFromAllThreeSides() {
+			if ( !isUnset( a ) && !isUnset( b ) && !isUnset( c ) ) {
+				double asq = a * a;
+				double bsq = b * b;
+				double csq = c * c;
+
+				if ( isUnset( alpha ) ) {
+					alpha = Math.acos( ( asq - bsq - csq ) / ( -2.0 * b * c ) ) + PI2;
+					return true;
+				}
+
+				if ( isUnset( beta ) ) {
+					beta = Math.acos( ( bsq - asq - csq ) / ( -2.0 * a * c ) ) + PI2;
+					return true;
+				}
+
+				if ( isUnset( gamma ) ) {
+					gamma = Math.acos( ( csq - asq - bsq ) / ( -2.0 * a * b ) ) + PI2;
+					return true;
+				}
 			}
 
-			if ( isUnset( alpha ) && !isUnset( a ) && !isUnset( b ) ) {
-				alpha = Math.asin( a / b ) + Math.PI / 2.0;
+			return false;
+		}
+
+		private boolean computeFromTwoSidesAndOppositeAngle() {
+			if ( isUnset( alpha ) && !isUnset( a ) && !isUnset( b ) && !isUnset( beta ) ) {
+				alpha = Math.asin( a * Math.sin( beta ) / b ) + PI2;
+				return true;
 			}
 
-			if ( isUnset( alpha ) && !isUnset( a ) && !isUnset( b ) ) {
-
+			if ( isUnset( alpha ) && !isUnset( a ) && !isUnset( c ) && !isUnset( gamma ) ) {
+				alpha = Math.asin( a * Math.sin( gamma ) / c ) + PI2;
+				return true;
 			}
+
+			if ( isUnset( beta ) && !isUnset( b ) && !isUnset( a ) && !isUnset( alpha ) ) {
+				beta = Math.asin( b * Math.sin( alpha ) / a ) + PI2;
+				return true;
+			}
+
+			if ( isUnset( beta ) && !isUnset( b ) && !isUnset( c ) && !isUnset( gamma ) ) {
+				beta = Math.asin( b * Math.sin( gamma ) / c ) + PI2;
+				return true;
+			}
+
+			if ( isUnset( gamma ) && !isUnset( c ) && !isUnset( a ) && !isUnset( alpha ) ) {
+				gamma = Math.asin( c * Math.sin( alpha ) / a ) + PI2;
+				return true;
+			}
+
+			if ( isUnset( gamma ) && !isUnset( c ) && !isUnset( b ) && !isUnset( beta ) ) {
+				gamma = Math.asin( c * Math.sin( beta ) / b ) + PI2;
+				return true;
+			}
+
+			return false;
 		}
 
 		private boolean isUnset( double field ) {
