@@ -113,17 +113,66 @@ class Main {
 		}
 
 		private void checkTriangle() {
-			if ( isUnset( a ) || isUnset( b ) || isUnset( c ) || isUnset( alpha ) || isUnset( beta ) || isUnset( gamma ) ) {
+			if ( isUnset( a ) && isUnset( b ) && isUnset( c ) && !isUnset( alpha ) && !isUnset( beta ) && !isUnset( gamma ) ) {
 				result = TriangleParamResult.Multiple;
-			} else if ( Math.abs( alpha + beta + gamma - Math.PI ) > EPS ) {
+			} else if ( isUnset( a ) || isUnset( b ) || isUnset( c ) || isUnset( alpha ) || isUnset( beta ) || isUnset( gamma ) ) {
+				result = TriangleParamResult.Invalid;
+			} else if ( Math.abs( alpha + beta + gamma - Math.PI ) > EPS || !allRatiosCheck() ) {
 				result = TriangleParamResult.Invalid;
 			} else {
 				result = TriangleParamResult.Solo;
 			}
 		}
 
+		private boolean allRatiosCheck() {
+			double sinAlpha = Math.sin( alpha );
+			double sinBeta = Math.sin( beta );
+			double sinGamma = Math.sin( gamma );
+
+			double aOverSinAlpha = a / sinAlpha;
+			double bOverSinBeta = b / sinBeta;
+			double cOverSinGamma = c / sinGamma;
+			return Math.abs( aOverSinAlpha - bOverSinBeta ) < EPS && Math.abs( aOverSinAlpha - cOverSinGamma ) < EPS
+					&& Math.abs( bOverSinBeta - cOverSinGamma ) < EPS;
+		}
+
 		private boolean compute() {
-			return computeFromTwoAngles() || computeFromTwoSidesAndOppositeAngle() || computeFromAllThreeSides() || computeFromTwoSidesAndTwoAngles();
+			return computeFromTwoAngles() || computeFromTwoSidesAndOppositeAngle() || computeFromAllThreeSides() || computeFromTwoSidesAndTwoAngles()
+					|| computeFromTwoAnglesAndAnySide();
+		}
+
+		private boolean computeFromTwoAnglesAndAnySide() {
+			if ( isUnset( b ) && !isUnset( beta ) && !isUnset( alpha ) && !isUnset( a ) ) {
+				b = a * Math.sin( beta ) / Math.sin( alpha );
+				return true;
+			}
+
+			if ( isUnset( b ) && !isUnset( beta ) && !isUnset( gamma ) && !isUnset( c ) ) {
+				b = c * Math.sin( beta ) / Math.sin( gamma );
+				return true;
+			}
+
+			if ( isUnset( a ) && !isUnset( alpha ) && !isUnset( beta ) && !isUnset( b ) ) {
+				a = b * Math.sin( alpha ) / Math.sin( beta );
+				return true;
+			}
+
+			if ( isUnset( a ) && !isUnset( alpha ) && !isUnset( gamma ) && !isUnset( c ) ) {
+				a = c * Math.sin( gamma ) / Math.sin( alpha );
+				return true;
+			}
+
+			if ( isUnset( c ) && !isUnset( gamma ) && !isUnset( beta ) && !isUnset( b ) ) {
+				c = b * Math.sin( gamma ) / Math.sin( beta );
+				return true;
+			}
+
+			if ( isUnset( c ) && !isUnset( gamma ) && !isUnset( alpha ) && !isUnset( a ) ) {
+				c = a * Math.sin( gamma ) / Math.sin( alpha );
+				return true;
+			}
+
+			return false;
 		}
 
 		private boolean computeFromTwoAngles() {
