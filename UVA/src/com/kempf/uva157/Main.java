@@ -74,16 +74,26 @@ class Main {
 		Graph graph = new Graph( symbols.getSymbolCount() );
 
 		for ( RouteInformation info : routes ) {
-			for ( int idx = 0; idx < info.route.size() - 1; ++idx ) {
-				String firstLeg = info.route.get( idx );
-				String secondLeg = info.route.get( idx + 1 );
+			if ( info.route.size() == 1 ) {
+				processStation( graph, info.route.get( 0 ), symbols );
+			} else {
+				for ( int idx = 0; idx < info.route.size() - 1; ++idx ) {
+					String firstLeg = info.route.get( idx );
+					String secondLeg = info.route.get( idx + 1 );
 
-				if ( isStation( firstLeg ) ) {
-					processStation( graph, firstLeg, info.routeName, secondLeg, symbols );
-				} else if ( isStation( secondLeg ) ) {
-					processStation( graph, secondLeg, info.routeName, firstLeg, symbols );
-				} else {
-					addEdge( graph, symbols.getIdForSymbol( firstLeg ), symbols.getIdForSymbol( secondLeg ), 1 );
+					if ( isStation( firstLeg ) && isStation( secondLeg ) ) {
+						processStation( graph, firstLeg + "=" + secondLeg, symbols );
+//						processStation( graph, secondLeg, symbols );
+//
+//						addEdge( graph, symbols.getIdForSymbol( getFirstStation( secondLeg ) ), symbols.getIdForSymbol( getLastStation( firstLeg ) ),
+//								3 );
+					} else if ( isStation( firstLeg ) ) {
+						processStation( graph, firstLeg, info.routeName, secondLeg, symbols );
+					} else if ( isStation( secondLeg ) ) {
+						processStation( graph, secondLeg, info.routeName, firstLeg, symbols );
+					} else {
+						addEdge( graph, symbols.getIdForSymbol( firstLeg ), symbols.getIdForSymbol( secondLeg ), 1 );
+					}
 				}
 			}
 		}
@@ -91,12 +101,38 @@ class Main {
 		return graph;
 	}
 
+	private String getFirstStation( String stationDescriptor ) {
+		return getStation( stationDescriptor, true );
+	}
+
+	private String getLastStation( String stationDescriptor ) {
+		return getStation( stationDescriptor, false );
+	}
+
+	private String getStation( String stationDescriptor, boolean first ) {
+		String[] stations = stationDescriptor.split( "=" );
+		if ( first ) {
+			return stations[0];
+		} else {
+			return stations[stations.length - 1];
+		}
+	}
+
 	private void processStation( Graph graph, String station, String routeName, String otherLeg, SymbolTable symbols ) {
 		String stationOnRoute = getStationOnCurrentRoute( routeName, station );
 		addEdge( graph, symbols.getIdForSymbol( stationOnRoute ), symbols.getIdForSymbol( otherLeg ), 1 );
 
-		String stationOnOtherRoute = getStationOnOtherRoute( routeName, station );
-		addEdge( graph, symbols.getIdForSymbol( stationOnRoute ), symbols.getIdForSymbol( stationOnOtherRoute ), 3 );
+		processStation( graph, station, symbols );
+	}
+
+	private void processStation( Graph graph, String station, SymbolTable symbols ) {
+		String[] stations = station.split( "=" );
+
+		for ( int stationOneIdx = 0; stationOneIdx < stations.length; ++stationOneIdx ) {
+			for ( int stationTwoIdx = stationOneIdx + 1; stationTwoIdx < stations.length; ++stationTwoIdx ) {
+				addEdge( graph, symbols.getIdForSymbol( stations[stationOneIdx] ), symbols.getIdForSymbol( stations[stationTwoIdx] ), 3 );
+			}
+		}
 	}
 
 	private void addEdge( Graph graph, int vertIdOne, int vertIdTwo, int weight ) {
@@ -104,26 +140,14 @@ class Main {
 		graph.addEdge( new Edge( vertIdTwo, vertIdOne, weight ) );
 	}
 
-	private String getStationOnOtherRoute( String route, String station ) {
-		String one = station.substring( 0, 2 );
-		String two = station.substring( 3, 5 );
-
-		if ( one.charAt( 0 ) == route.charAt( 0 ) ) {
-			return two;
-		}
-
-		return one;
-	}
-
 	private String getStationOnCurrentRoute( String route, String station ) {
-		String one = station.substring( 0, 2 );
-		String two = station.substring( 3, 5 );
-
-		if ( one.charAt( 0 ) == route.charAt( 0 ) ) {
-			return one;
+		for ( String stationName : station.split( "=" ) ) {
+			if ( stationName.charAt( 0 ) == route.charAt( 0 ) ) {
+				return stationName;
+			}
 		}
 
-		return two;
+		return "";
 	}
 
 	private boolean isStation( String name ) {
@@ -154,7 +178,7 @@ class Main {
 				int idxCopy = idx;
 				if ( lookAhead == '=' ) {
 					idx += 4;
-					while ( idx < desc.length() - 1 && desc.charAt( idx + 1 ) == '=' ) {
+					while ( idx < desc.length() - 1 && desc.charAt( idx ) == '=' ) {
 						idx += 3;
 					}
 
