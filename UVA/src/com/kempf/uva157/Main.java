@@ -127,7 +127,7 @@ class Main {
 	}
 
 	private boolean isStation( String name ) {
-		return name.length() == 5;
+		return name.contains( "=" );
 	}
 
 	private static class RouteInformation {
@@ -151,24 +151,27 @@ class Main {
 				}
 
 				String nextLeg = routeName + current;
+				int idxCopy = idx;
 				if ( lookAhead == '=' ) {
-					String nextStation = desc.substring( idx + 2, idx + 4 );
-					idx += 3;
-
-					String stationName = nextLeg + '/' + nextStation;
-					if ( nextStation.compareTo( nextLeg ) < 0 ) {
-						stationName = nextStation + '/' + nextLeg;
+					idx += 4;
+					while ( idx < desc.length() - 1 && desc.charAt( idx + 1 ) == '=' ) {
+						idx += 3;
 					}
+
+					String nextStation = desc.substring( idxCopy + 1, idx );
+					String stationName = nextLeg + nextStation;
 
 					route.add( stationName );
 					symbols.getIdForSymbol( nextLeg );
-					symbols.getIdForSymbol( nextStation );
+
+					for ( String station : stationName.split( "=" ) ) {
+						symbols.getIdForSymbol( station );
+					}
 				} else {
 					route.add( nextLeg );
 					symbols.getIdForSymbol( nextLeg );
+					++idx;
 				}
-
-				++idx;
 			}
 		}
 	}
