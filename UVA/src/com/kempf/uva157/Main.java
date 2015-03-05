@@ -42,7 +42,7 @@ class Main {
 		int endVert = symbols.getIdForSymbol( end );
 		DijkstrasShortestPath dijkstra = new DijkstrasShortestPath( graph, startVert );
 
-		printRoute( dijkstra.getShortestPath( endVert ), dijkstra.getPath( endVert ), symbols );
+		printRoute( dijkstra.getShortestPathCost( endVert ), dijkstra.getPath( endVert ), symbols );
 	}
 
 	private void printRoute( int totalDist, List<Integer> path, SymbolTable symbols ) {
@@ -72,6 +72,7 @@ class Main {
 
 	private Graph createGraph( List<RouteInformation> routes, SymbolTable symbols ) {
 		Graph graph = new Graph( symbols.getSymbolCount() );
+		Set<String> allStationDescriptors = new HashSet<String>();
 
 		for ( RouteInformation info : routes ) {
 			if ( info.route.size() == 1 ) {
@@ -83,14 +84,14 @@ class Main {
 
 					if ( isStation( firstLeg ) && isStation( secondLeg ) ) {
 						processStation( graph, firstLeg + "=" + secondLeg, symbols );
-//						processStation( graph, secondLeg, symbols );
-//
-//						addEdge( graph, symbols.getIdForSymbol( getFirstStation( secondLeg ) ), symbols.getIdForSymbol( getLastStation( firstLeg ) ),
-//								3 );
+						allStationDescriptors.add( firstLeg );
+						allStationDescriptors.add( secondLeg );
 					} else if ( isStation( firstLeg ) ) {
 						processStation( graph, firstLeg, info.routeName, secondLeg, symbols );
+						allStationDescriptors.add( firstLeg );
 					} else if ( isStation( secondLeg ) ) {
 						processStation( graph, secondLeg, info.routeName, firstLeg, symbols );
+						allStationDescriptors.add( secondLeg );
 					} else {
 						addEdge( graph, symbols.getIdForSymbol( firstLeg ), symbols.getIdForSymbol( secondLeg ), 1 );
 					}
@@ -98,23 +99,28 @@ class Main {
 			}
 		}
 
+		addStationTransitiveClosures( graph, allStationDescriptors, symbols );
 		return graph;
 	}
 
-	private String getFirstStation( String stationDescriptor ) {
-		return getStation( stationDescriptor, true );
-	}
+	private void addStationTransitiveClosures( Graph graph, Set<String> allStations, SymbolTable symbols ) {
+		List<String> stations = new ArrayList<String>( allStations );
+		int numStationDescriptors = stations.size();
 
-	private String getLastStation( String stationDescriptor ) {
-		return getStation( stationDescriptor, false );
-	}
+		for ( int i = 0; i < numStationDescriptors; ++i ) {
+			String stationOne = stations.get( i );
+			String[] stationOneChunks = stationOne.split( "=" );
 
-	private String getStation( String stationDescriptor, boolean first ) {
-		String[] stations = stationDescriptor.split( "=" );
-		if ( first ) {
-			return stations[0];
-		} else {
-			return stations[stations.length - 1];
+			for ( int j = i + 1; j < numStationDescriptors; ++j ) {
+				String stationTwo = stations.get( j );
+
+				for ( int k = 0; k < stationOneChunks.length; ++k ) {
+					if ( stationTwo.contains( stationOneChunks[k] ) ) {
+						processStation( graph, stationOne + "=" + stationTwo, symbols );
+						break;
+					}
+				}
+			}
 		}
 	}
 
@@ -242,7 +248,7 @@ class Main {
 			calcShortest( startVertex );
 		}
 
-		public int getShortestPath( int endVertex ) {
+		public int getShortestPathCost( int endVertex ) {
 			return shortestToVert[endVertex];
 		}
 
