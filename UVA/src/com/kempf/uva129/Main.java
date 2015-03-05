@@ -78,36 +78,33 @@ class Main {
 		}
 
 		private void generate() {
-			if ( n == 1 ) {
-				last = "A";
-			} else if ( n == 2 ) {
-				last = "AB";
-			}
-
-			last = "AB";
-			int computed = 2;
-			while ( computed < n ) {
-				last = next( last );
-				System.out.println( last );
-				++computed;
-			}
+			generateFromNth( "", 0 );
 		}
 
-		private String next( String last ) {
-			String nextPossible = getNextPossible( last );
+		private void generateFromNth( String current, int indexInSeries ) {
+			if ( indexInSeries == n ) {
+				last = current;
+			} else {
+				String pos = "";
+				boolean fugginFoundIt = false;
 
-			while ( !isHard( nextPossible ) ) {
-				nextPossible = getNextPossible( last );
+				for ( int i = 0; i < letters.length && !fugginFoundIt; ++i ) {
+					pos = current + letters[i];
+
+					if ( isHard( pos ) ) {
+						fugginFoundIt = true;
+					}
+				}
+
+				generateFromNth( pos, indexInSeries + 1 );
 			}
-
-			return nextPossible;
 		}
 
 		private boolean isHard( String possible ) {
 			int len = possible.length();
 
-			if ( possible.charAt( len - 1 ) == possible.charAt( len - 2 ) ) {
-				return false;
+			if ( len == 0 || len == 1 ) {
+				return true;
 			}
 
 			for ( int i = 2; i <= len / 2; ++i ) {
@@ -120,24 +117,6 @@ class Main {
 			}
 
 			return true;
-		}
-
-		private String getNextPossible( String lastOne ) {
-			int len = lastOne.length();
-			char lastLetter = lastOne.charAt( len - 1 );
-			String base = lastOne;
-			int idxOfNextChar = 0;
-
-			if ( lastLetter != getLastLetterOfAlphabet() ) {
-				base = lastOne.substring( 0, len - 1 );
-				idxOfNextChar = lastLetter - 'A' + 1;
-			}
-
-			return base + letters[idxOfNextChar];
-		}
-
-		private char getLastLetterOfAlphabet() {
-			return letters[letters.length - 1];
 		}
 
 		private char[] getLetters() {
