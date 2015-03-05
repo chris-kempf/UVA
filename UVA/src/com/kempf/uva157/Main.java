@@ -11,12 +11,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.PriorityQueue;
 import java.util.Set;
-import java.util.StringTokenizer;
 
 class Main {
 
 	void solve() throws IOException {
-		String input;
+		String stationEndPoints;
 		SymbolTable symbols = new SymbolTable();
 		List<RouteInformation> routes = new ArrayList<RouteInformation>();
 
@@ -26,39 +25,96 @@ class Main {
 		}
 
 		Graph graph = createGraph( routes, symbols );
-		while ( ( input = Main.readln() ) != null ) {
-			input = input.trim();
+		while ( ( stationEndPoints = Main.readln() ) != null ) {
+			stationEndPoints = stationEndPoints.trim();
 
-			if ( input.startsWith( "#" ) ) {
+			if ( stationEndPoints.startsWith( "#" ) ) {
 				break;
 			}
 
-			findShortestRoute( graph, "", "" );
+			findShortestRoute( graph, stationEndPoints.substring( 0, 2 ), stationEndPoints.substring( 2, 4 ), symbols );
 		}
 	}
 
-	private void findShortestRoute( Graph graph, String start, String end ) {
+	private void findShortestRoute( Graph graph, String start, String end, SymbolTable symbols ) {
+		int startVert = symbols.getIdForSymbol( start );
+		int endVert = symbols.getIdForSymbol( end );
+		DijkstrasShortestPath dijkstra = new DijkstrasShortestPath( graph, startVert );
 
+		int totalDist = dijkstra.getShortestPath( endVert );
+		System.out.println( totalDist );
 	}
 
 	private Graph createGraph( List<RouteInformation> routes, SymbolTable symbols ) {
+		Graph graph = new Graph( symbols.getSymbolCount() );
 
-		return null;
+		for ( RouteInformation info : routes ) {
+			for ( int idx = 0; idx < info.route.size() - 1; ++idx ) {
+				String firstLeg = info.route.get( idx );
+				String secondLeg = info.route.get( idx + 1 );
+
+				if ( isStation( firstLeg ) ) {
+					processStation( graph, firstLeg, info.routeName, secondLeg, symbols );
+				} else if ( isStation( secondLeg ) ) {
+					processStation( graph, secondLeg, info.routeName, firstLeg, symbols );
+				} else {
+					addEdge( graph, symbols.getIdForSymbol( firstLeg ), symbols.getIdForSymbol( secondLeg ), 1 );
+				}
+			}
+		}
+
+		return graph;
+	}
+
+	private void processStation( Graph graph, String station, String routeName, String otherLeg, SymbolTable symbols ) {
+		String stationOnRoute = getStationOnCurrentRoute( routeName, station );
+		addEdge( graph, symbols.getIdForSymbol( stationOnRoute ), symbols.getIdForSymbol( otherLeg ), 1 );
+
+		String stationOnOtherRoute = getStationOnOtherRoute( routeName, station );
+		addEdge( graph, symbols.getIdForSymbol( stationOnRoute ), symbols.getIdForSymbol( stationOnOtherRoute ), 3 );
+	}
+
+	private void addEdge( Graph graph, int vertIdOne, int vertIdTwo, int weight ) {
+		graph.addEdge( new Edge( vertIdOne, vertIdTwo, 1 ) );
+		graph.addEdge( new Edge( vertIdTwo, vertIdOne, 1 ) );
+	}
+
+	private String getStationOnOtherRoute( String route, String station ) {
+		String one = station.substring( 0, 2 );
+		String two = station.substring( 3, 5 );
+
+		if ( one.charAt( 0 ) == station.charAt( 0 ) ) {
+			return two;
+		}
+
+		return one;
+	}
+
+	private String getStationOnCurrentRoute( String route, String station ) {
+		String one = station.substring( 0, 2 );
+		String two = station.substring( 3, 5 );
+
+		if ( one.charAt( 0 ) == station.charAt( 0 ) ) {
+			return one;
+		}
+
+		return two;
+	}
+
+	private boolean isStation( String name ) {
+		return name.length() == 5;
 	}
 
 	private static class RouteInformation {
 		private List<String> route = new ArrayList<String>();
+		private String routeName;
 
 		public RouteInformation( String desc, SymbolTable symbols ) {
 			init( desc, symbols );
 		}
 
-		public List<String> getRoute() {
-			return route;
-		}
-
 		private void init( String desc, SymbolTable symbols ) {
-			String routeName = desc.charAt( 0 ) + "";
+			routeName = desc.charAt( 0 ) + "";
 			int idx = 2;
 
 			while ( idx < desc.length() ) {
@@ -79,11 +135,13 @@ class Main {
 						stationName = nextStation + '/' + nextLeg;
 					}
 
-					nextLeg = stationName;
+					route.add( stationName );
+					symbols.getIdForSymbol( nextLeg );
+					symbols.getIdForSymbol( nextStation );
+				} else {
+					route.add( nextLeg );
+					symbols.getIdForSymbol( nextLeg );
 				}
-
-				route.add( nextLeg );
-				symbols.getIdForSymbol( nextLeg );
 
 				++idx;
 			}
