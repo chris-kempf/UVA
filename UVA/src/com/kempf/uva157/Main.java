@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -41,8 +42,32 @@ class Main {
 		int endVert = symbols.getIdForSymbol( end );
 		DijkstrasShortestPath dijkstra = new DijkstrasShortestPath( graph, startVert );
 
-		int totalDist = dijkstra.getShortestPath( endVert );
-		System.out.println( totalDist );
+		printRoute( dijkstra.getShortestPath( endVert ), dijkstra.getPath( endVert ), symbols );
+	}
+
+	private void printRoute( int totalDist, List<Integer> path, SymbolTable symbols ) {
+		System.out.print( String.format( "%3d: ", totalDist ) );
+		String currentRoute = symbols.getSymbolForId( path.get( 0 ) ).charAt( 0 ) + "";
+
+		for ( int i = 0; i < path.size(); ++i ) {
+			int vertId = path.get( i );
+
+			if ( i == 0 ) {
+				System.out.print( symbols.getSymbolForId( vertId ) );
+			} else {
+				String nextLeg = symbols.getSymbolForId( vertId );
+				String routeNameOfLeg = nextLeg.charAt( 0 ) + "";
+
+				if ( routeNameOfLeg.equals( currentRoute ) ) {
+					System.out.print( nextLeg.charAt( 1 ) );
+				} else {
+					currentRoute = routeNameOfLeg;
+					System.out.print( "=" + nextLeg );
+				}
+			}
+		}
+
+		System.out.println();
 	}
 
 	private Graph createGraph( List<RouteInformation> routes, SymbolTable symbols ) {
@@ -75,15 +100,15 @@ class Main {
 	}
 
 	private void addEdge( Graph graph, int vertIdOne, int vertIdTwo, int weight ) {
-		graph.addEdge( new Edge( vertIdOne, vertIdTwo, 1 ) );
-		graph.addEdge( new Edge( vertIdTwo, vertIdOne, 1 ) );
+		graph.addEdge( new Edge( vertIdOne, vertIdTwo, weight ) );
+		graph.addEdge( new Edge( vertIdTwo, vertIdOne, weight ) );
 	}
 
 	private String getStationOnOtherRoute( String route, String station ) {
 		String one = station.substring( 0, 2 );
 		String two = station.substring( 3, 5 );
 
-		if ( one.charAt( 0 ) == station.charAt( 0 ) ) {
+		if ( one.charAt( 0 ) == route.charAt( 0 ) ) {
 			return two;
 		}
 
@@ -94,7 +119,7 @@ class Main {
 		String one = station.substring( 0, 2 );
 		String two = station.substring( 3, 5 );
 
-		if ( one.charAt( 0 ) == station.charAt( 0 ) ) {
+		if ( one.charAt( 0 ) == route.charAt( 0 ) ) {
 			return one;
 		}
 
@@ -178,16 +203,34 @@ class Main {
 	protected static class DijkstrasShortestPath {
 		private Graph graph;
 		private int[] shortestToVert;
+		private int[] paths;
+		private int startVertex;
 
 		public DijkstrasShortestPath( Graph graph, int startVertex ) {
 			this.graph = graph;
+			this.startVertex = startVertex;
 			shortestToVert = new int[ graph.getVertexCount() ];
+			paths = new int[ graph.getVertexCount() ];
 
 			calcShortest( startVertex );
 		}
 
 		public int getShortestPath( int endVertex ) {
 			return shortestToVert[endVertex];
+		}
+
+		public List<Integer> getPath( int endVertex ) {
+			List<Integer> path = new ArrayList<Integer>();
+			int currentVertex = endVertex;
+			path.add( endVertex );
+
+			while ( currentVertex != startVertex ) {
+				currentVertex = paths[currentVertex];
+				path.add( currentVertex );
+			}
+
+			Collections.reverse( path );
+			return path;
 		}
 
 		private void calcShortest( int startVertex ) {
@@ -200,6 +243,7 @@ class Main {
 			while ( seen.size() != graph.getVertexCount() ) {
 				Edge nextEdge = edgesAcrossExploredHorizon.remove();
 				shortestToVert[nextEdge.getEndVertex()] = evaluateDijkstraGreedyCriterion( nextEdge );
+				paths[nextEdge.getEndVertex()] = nextEdge.getStartVertex();
 				edgesAcrossExploredHorizon.addAll( graph.getOutgoingEdges( nextEdge.getEndVertex() ) );
 				seen.add( nextEdge.getEndVertex() );
 				cleanHorizonEdgeSet( edgesAcrossExploredHorizon, seen );
