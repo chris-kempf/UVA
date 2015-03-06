@@ -31,16 +31,8 @@ class Main {
 		private Map<Integer, String> idToName = new HashMap<Integer, String>();
 		private int nextId;
 
-		public int[] getSortedIdArray() {
-			int[] nodes = new int[ nameToId.size() ];
-			int idx = 0;
-
-			for ( int id : nameToId.values() ) {
-				nodes[idx++] = id;
-			}
-
-			Arrays.sort( nodes );
-			return nodes;
+		public int getSymbolCount() {
+			return nameToId.size();
 		}
 
 		public String getSymbolForId( int id ) {
@@ -69,14 +61,14 @@ class Main {
 			this.graph = graph;
 			shortestToVert = new int[ graph.getVertexCount() ];
 
-			calcShortest( startVertex );
+			calcShortestPaths( startVertex );
 		}
 
-		public int getShortestPath( int endVertex ) {
+		public int getShortestPathLength( int endVertex ) {
 			return shortestToVert[endVertex];
 		}
 
-		private void calcShortest( int startVertex ) {
+		private void calcShortestPaths( int startVertex ) {
 			Set<Integer> seen = new HashSet<Integer>();
 			PriorityQueue<Edge> edgesAcrossExploredHorizon = new PriorityQueue<Edge>( graph.getEdgeCount(), new DijkstraNextArcComparator() );
 			seen.add( startVertex );
