@@ -4,6 +4,12 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 class Main {
 
@@ -15,55 +21,61 @@ class Main {
 				break;
 			}
 
-			perm = perm.trim();
-			int[] inversionVector = getInversionVector( perm );
-			System.out.println( String.format( "%10d", getPermutationNumber( inversionVector, perm ) ) );
+			System.out.println( String.format( "%10d", countPermutations( perm.trim() ) ) );
 		}
 	}
 
-	private int getPermutationNumber( int[] inversions, String perm ) {
-		int factStart = inversions.length - 1;
-		BigInteger factoradicNumber = BigInteger.ZERO;
-		BigInteger[] factorialBases = getFactorialBases( perm );
+	private int countPermutations( String perm ) {
+		if ( perm.length() == 1 ) {
+			return 1;
+		}
 
-		for ( int i = 0; i < inversions.length; ++i ) {
-			if ( inversions[i] > 0 ) {
-				factoradicNumber = factoradicNumber.add( factorial( factStart - i ).divide( factorialBases[i] ).multiply(
-						BigInteger.valueOf( inversions[i] ) ) );
+		char[] lets = perm.toCharArray();
+		char first = lets[0];
+		Arrays.sort( lets );
+		int perms = 0;
+
+		for ( char ch : uniqueSortedChars( perm ) ) {
+			if ( ch < first ) {
+				perms += countPerms( ch, lets );
 			}
 		}
 
-		return factoradicNumber.intValue() + 1;
-	}
-	
-	private BigInteger[] getFactorialBases( String perm ) {
-		BigInteger[] bases = new BigInteger[ perm.length() ];
-
-		for ( int i = 0; i < perm.length(); ++i ) {
-			bases[i] = getFactorialBase( perm, i );
-		}
-
-		return bases;
+		return perms + countPermutations( perm.substring( 1 ) );
 	}
 
-	private BigInteger getFactorialBase( String perm, int startIdx ) {
-		int[] counts = getCounts( perm, startIdx );
-		BigInteger base = BigInteger.ONE;
-		
+	private int countPerms( char charToRemove, char[] letters ) {
+		int n = letters.length - 1;
+		BigInteger factorialTop = factorial( n );
+		int[] counts = getCounts( letters );
+		--counts[charToRemove - 'a'];
+
+		BigInteger factorialBottom = BigInteger.ONE;
 		for ( int i = 0; i < counts.length; ++i ) {
-			if ( counts[i] > 0 ) {
-				base = base.multiply( factorial( counts[i] ) );
+			if ( counts[i] > 1 ) {
+				factorialBottom = factorialBottom.multiply( factorial( counts[i] ) );
 			}
 		}
 
-		return base;
+		return factorialTop.divide( factorialBottom ).intValue();
 	}
 
-	private int[] getCounts( String perm, int startIdx ) {
-		int[] counts = new int[ 26 ];
-		char[] chars = perm.toCharArray();
+	private List<Character> uniqueSortedChars( String perm ) {
+		Set<Character> chars = new HashSet<Character>();
 
-		for ( int i = startIdx; i < chars.length; ++i ) {
+		for ( char c : perm.toCharArray() ) {
+			chars.add( c );
+		}
+
+		List<Character> charList = new ArrayList<Character>( chars );
+		Collections.sort( charList );
+		return charList;
+	}
+
+	private int[] getCounts( char[] chars ) {
+		int[] counts = new int[ 26 ];
+
+		for ( int i = 0; i < chars.length; ++i ) {
 			++counts[chars[i] - 'a'];
 		}
 
@@ -78,25 +90,6 @@ class Main {
 		}
 
 		return fact;
-	}
-
-	private int[] getInversionVector( String perm ) {
-		int[] invs = new int[ perm.length() ];
-		char[] permChars = perm.toCharArray();
-
-		for ( int i = 0; i < permChars.length; ++i ) {
-			int inversions = 0;
-
-			for ( int j = i + 1; j < permChars.length; ++j ) {
-				if ( permChars[i] > permChars[j] ) {
-					++inversions;
-				}
-			}
-
-			invs[i] = inversions;
-		}
-
-		return invs;
 	}
 
 	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
