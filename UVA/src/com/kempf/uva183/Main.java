@@ -282,6 +282,7 @@ class Main {
 		private final int colStartIdx;
 		private final int rowEndIdx;
 		private final int colEndIdx;
+		private final int size;
 
 		public BitmapMetadata( int originalCols, int rows, int cols, int rowStartIdx, int colStartIdx, int rowEndIdx, int colEndIdx ) {
 			this.originalCols = originalCols;
@@ -291,10 +292,11 @@ class Main {
 			this.colStartIdx = colStartIdx;
 			this.rowEndIdx = rowEndIdx;
 			this.colEndIdx = colEndIdx;
+			size = rows * cols;
 		}
 
 		public boolean isEmpty() {
-			return rows == 0 && cols == 0;
+			return size == 0;
 		}
 
 		public int getOriginalCols() {
@@ -330,15 +332,8 @@ class Main {
 	private static enum BitmapSizeByQuadrant {
 		UL, UR, LL, LR;
 
-		public static List<BitmapSizeByQuadrant> reverseOrder() {
-			List<BitmapSizeByQuadrant> quads = new ArrayList<BitmapSizeByQuadrant>();
-
-			quads.add( LR );
-			quads.add( LL );
-			quads.add( UR );
-			quads.add( UL );
-
-			return quads;
+		public static BitmapSizeByQuadrant[] getReverseOrder() {
+			return new BitmapSizeByQuadrant[] { LR, LL, UR, UL };
 		}
 
 		public static BitmapMetadata getMetadata( Bitmap bitmap, BitmapSizeByQuadrant quadrant ) {
@@ -366,6 +361,7 @@ class Main {
 
 	private static class DecomposedBitmap extends AbstractBitmap {
 		private String binaryBitmap = "";
+		private int repIdx = 0;
 
 		public DecomposedBitmap( int rows, int cols, String rep ) {
 			super( rows, cols, rep );
@@ -388,46 +384,92 @@ class Main {
 		}
 
 		private String getBinaryRep() {
-			char[][] bits = new char[ this.getRows() ][ this.getCols() ];
-			String rep = this.getRepresentation();
-			Stack<BitmapMetadata> metadataStack = new Stack<BitmapMetadata>();
+			String decompRep = this.getRepresentation();
+			if ( decompRep.length() == 1 ) {
+				return fill();
+			}
 
-			for ( int idx = 0; idx < rep.length(); ++idx ) {
-				if ( rep.charAt( idx ) == 'D' ) {
-					Bitmap last = null;
+			repIdx = 1;
+			DecomposedBitmap ul = getDecomposedBitmap( BitmapSizeByQuadrant.UR );
+			DecomposedBitmap ur = getDecomposedBitmap( BitmapSizeByQuadrant.UL );
+			DecomposedBitmap ll = getDecomposedBitmap( BitmapSizeByQuadrant.LL );
+			DecomposedBitmap lr = getDecomposedBitmap( BitmapSizeByQuadrant.LR );
 
-					if ( !metadataStack.isEmpty() ) {
-						BitmapMetadata metadata = metadataStack.pop();
-						last = new DecomposedBitmap( metadata.getRows(), metadata.getCols(), "" );
-						metadataStack.push( metadata );
-					} else {
-						last = this;
-					}
+			return getBitString( combine( ul, ur, ll, lr ) );
+		}
 
-					for ( BitmapSizeByQuadrant quadrant : BitmapSizeByQuadrant.reverseOrder() ) {
-						metadataStack.push( BitmapSizeByQuadrant.getMetadata( last, quadrant ) );
-					}
-				} else {
-					char fillChar = rep.charAt( idx );
-					BitmapMetadata metadata = null;
+		private String fill() {
+			char fillChar = this.getRepresentation().charAt( 0 );
+			int rows = this.getRows();
+			int cols = this.getCols();
+			char[][] grid = new char[ rows ][ cols ];
 
-					while ( !metadataStack.isEmpty() && metadata == null ) {
-						metadata = metadataStack.pop();
-
-						if ( metadata.getRows() * metadata.getCols() == 0 ) {
-							metadata = null;
-						}
-					}
-
-					for ( int row = metadata.getRowStartIdx(); row < metadata.getRowEndIdx(); ++row ) {
-						for ( int col = metadata.getColStartIdx(); col < metadata.getColEndIdx(); ++col ) {
-							bits[row][col] = fillChar;
-						}
-					}
+			for ( int r = 0; r < rows; ++r ) {
+				for ( int c = 0; c < cols; ++c ) {
+					grid[r][c] = fillChar;
 				}
 			}
 
-			return getBitString( bits );
+			return getBitString( grid );
+		}
+
+		private char[][] combine( DecomposedBitmap ul, DecomposedBitmap ur, DecomposedBitmap ll, DecomposedBitmap lr ) {
+			int rows = ul.getRows() + ll.getRows();
+			int cols = ul.getCols() + ur.getCols();
+			char[][] bits = new char[ rows ][ cols ];
+
+			addToGrid( ul.binaryBitmap, 0, ul.getCols(), 0, ul.getRows(), bits );
+			addToGrid( ur.binaryBitmap, ul.getCols(), cols, 0, ur.getRows(), bits );
+			addToGrid( ll.binaryBitmap, 0, ll.getCols(), ul.getRows(), rows, bits );
+			addToGrid( lr.binaryBitmap, ll.getCols(), cols, ur.getRows(), rows, bits );
+
+			return bits;
+		}
+
+		private void addToGrid( String decomposedRep, int startCol, int endCol, int startRow, int endRow, char[][] bits ) {
+			int idx = 0;
+
+			for ( int row = startRow; row < endRow; ++row ) {
+				for ( int col = startCol; col < endCol; ++col ) {
+					bits[row][col] = decomposedRep.charAt( idx++ );
+				}
+			}
+		}
+
+		private DecomposedBitmap getDecomposedBitmap( BitmapSizeByQuadrant quadrant ) {
+			String rep = this.getRepresentation();
+			BitmapMetadata metadata = BitmapSizeByQuadrant.getMetadata( this, quadrant );
+			int startRepIdx = repIdx;
+			Stack<BitmapMetadata> metadataStack = new Stack<BitmapMetadata>();
+			metadataStack.push( metadata );
+
+			while ( !metadataStack.isEmpty() ) {
+				BitmapMetadata currentMetadata = null;
+
+				do {
+					currentMetadata = metadataStack.pop();
+
+					if ( currentMetadata.isEmpty() ) {
+						currentMetadata = null;
+					}
+				} while ( currentMetadata == null && !metadataStack.isEmpty() );
+
+				if ( currentMetadata == null ) {
+					break;
+				}
+
+				if ( rep.charAt( repIdx ) == 'D' ) {
+					Bitmap currentLevel = new DecomposedBitmap( currentMetadata.getRows(), currentMetadata.getCols(), rep );
+
+					for ( BitmapSizeByQuadrant quad : BitmapSizeByQuadrant.getReverseOrder() ) {
+						metadataStack.push( BitmapSizeByQuadrant.getMetadata( currentLevel, quad ) );
+					}
+				} else {
+					++repIdx;
+				}
+			}
+
+			return new DecomposedBitmap( metadata.getRows(), metadata.getCols(), rep.substring( startRepIdx, repIdx ) );
 		}
 
 		private String getBitString( char[][] bits ) {
