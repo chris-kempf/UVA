@@ -43,13 +43,13 @@ class Main {
 		for ( int i = 0; i < result.length(); i += 4 ) {
 			System.out.print( result.substring( i, Math.min( i + 4, len ) ) );
 
-			if ( ( i + 4 ) % 64 == 0 ) {
+			if ( ( i + 4 ) % 64 == 0 || i + 4 > len) {
 				System.out.println();
 			} else {
 				System.out.print( " " );
 			}
 		}
-
+		
 		System.out.println( result.length() );
 	}
 
@@ -96,8 +96,28 @@ class Main {
 					}
 				}
 
-				generateFromNth( pos, indexInSeries + 1 );
+				if ( !isHard( pos ) ) {
+					generateFromNth( getHardByPeelingOffLast( current ), indexInSeries + 1 );
+				} else {
+					generateFromNth( pos, indexInSeries + 1 );
+				}
 			}
+		}
+
+		private String getHardByPeelingOffLast( String current ) {
+			char last = current.charAt( current.length() - 1 );
+			int idxIntoLetters = last - 'A' + 1;
+			String start = current.substring( 0, current.length() - 1 );
+
+			while ( idxIntoLetters < letters.length ) {
+				String pos = start + letters[idxIntoLetters++];
+
+				if ( isHard( pos ) ) {
+					return pos;
+				}
+			}
+
+			return current;
 		}
 
 		private boolean isHard( String possible ) {
@@ -107,7 +127,7 @@ class Main {
 				return true;
 			}
 
-			for ( int i = 2; i <= len / 2; ++i ) {
+			for ( int i = 1; i <= len / 2; ++i ) {
 				String end = possible.substring( len - i, len );
 				String makesEasy = end + end;
 
