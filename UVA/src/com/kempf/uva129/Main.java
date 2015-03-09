@@ -43,13 +43,13 @@ class Main {
 		for ( int i = 0; i < result.length(); i += 4 ) {
 			System.out.print( result.substring( i, Math.min( i + 4, len ) ) );
 
-			if ( ( i + 4 ) % 64 == 0 || i + 4 > len) {
+			if ( ( i + 4 ) % 64 == 0 || i + 4 > len ) {
 				System.out.println();
 			} else {
 				System.out.print( " " );
 			}
 		}
-		
+
 		System.out.println( result.length() );
 	}
 
@@ -85,26 +85,58 @@ class Main {
 			if ( indexInSeries == n ) {
 				last = current;
 			} else {
-				String pos = "";
-				boolean fugginFoundIt = false;
+				String hardByAdding = getHardByAddingFromAlphabet( current );
+				String hardByPeelingOffLast = getHardByPeelingOffLast( current );
 
-				for ( int i = 0; i < letters.length && !fugginFoundIt; ++i ) {
-					pos = current + letters[i];
-
-					if ( isHard( pos ) ) {
-						fugginFoundIt = true;
-					}
-				}
-
-				if ( !isHard( pos ) ) {
-					generateFromNth( getHardByPeelingOffLast( current ), indexInSeries + 1 );
+				if ( hardByAdding == null ) {
+					generateFromNth( hardByPeelingOffLast, indexInSeries + 1 );
+				} else if ( hardByPeelingOffLast == null ) {
+					generateFromNth( hardByAdding, indexInSeries + 1 );
 				} else {
-					generateFromNth( pos, indexInSeries + 1 );
+					if ( allStatesGenerableFromCurrent( hardByAdding, hardByPeelingOffLast ) ) {
+						if ( hardByAdding.compareTo( hardByPeelingOffLast ) < 0 ) {
+							generateFromNth( hardByAdding, indexInSeries + 1 );
+						} else {
+							generateFromNth( hardByPeelingOffLast, indexInSeries + 1 );
+						}
+					} else {
+						String lookAheadAddingOne = getHardByAddingFromAlphabet( hardByAdding );
+						String lookAheadAddingTwo = getHardByPeelingOffLast( hardByAdding );
+
+						if ( lookAheadAddingOne == null && lookAheadAddingTwo == null ) {
+							generateFromNth( hardByPeelingOffLast, indexInSeries + 1 );
+						} else {
+							generateFromNth( hardByAdding, indexInSeries + 1 );
+						}
+					}
 				}
 			}
 		}
 
+		private boolean allStatesGenerableFromCurrent( String adding, String peeling ) {
+			return getHardByAddingFromAlphabet( adding ) != null && getHardByPeelingOffLast( adding ) != null
+					&& getHardByAddingFromAlphabet( peeling ) != null && getHardByPeelingOffLast( peeling ) != null;
+		}
+
+		private String getHardByAddingFromAlphabet( String current ) {
+			String pos = "";
+
+			for ( int i = 0; i < letters.length; ++i ) {
+				pos = current + letters[i];
+
+				if ( isHard( pos ) ) {
+					return pos;
+				}
+			}
+
+			return null;
+		}
+
 		private String getHardByPeelingOffLast( String current ) {
+			if ( current.length() < 2 ) {
+				return null;
+			}
+
 			char last = current.charAt( current.length() - 1 );
 			int idxIntoLetters = last - 'A' + 1;
 			String start = current.substring( 0, current.length() - 1 );
@@ -117,7 +149,7 @@ class Main {
 				}
 			}
 
-			return current;
+			return null;
 		}
 
 		private boolean isHard( String possible ) {
