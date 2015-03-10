@@ -100,10 +100,13 @@ class Main {
 							generateFromNth( hardByPeelingOffLast, indexInSeries + 1 );
 						}
 					} else {
-						String lookAheadAddingOne = getHardByAddingFromAlphabet( hardByAdding );
-						String lookAheadAddingTwo = getHardByPeelingOffLast( hardByAdding );
+						String lookAheadAddingOneHard = getHardByAddingFromAlphabet( hardByAdding );
+						String lookAheadAddingTwoHard = getHardByPeelingOffLast( hardByAdding );
 
-						if ( lookAheadAddingOne == null && lookAheadAddingTwo == null ) {
+						String lookAheadAddingOnePeel = getHardByAddingFromAlphabet( hardByPeelingOffLast );
+						String lookAheadAddingTwoPeel = getHardByPeelingOffLast( hardByPeelingOffLast );
+						
+						if ( lookAheadAddingOneHard == null && lookAheadAddingTwoHard == null ) {
 							generateFromNth( hardByPeelingOffLast, indexInSeries + 1 );
 						} else {
 							generateFromNth( hardByAdding, indexInSeries + 1 );
