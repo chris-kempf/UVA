@@ -3,6 +3,11 @@ package com.kempf.uva129;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
@@ -37,7 +42,7 @@ class Main {
 	}
 
 	private void getKryptonSeries( int n, int L ) {
-		String result = new KryptonGenerator( n, L ).getResult();
+		String result = new KryptonGenerator( n, L ).getNth( n );
 		int len = result.length();
 
 		for ( int i = 0; i < result.length(); i += 4 ) {
@@ -66,8 +71,8 @@ class Main {
 	private static class KryptonGenerator {
 		private int n;
 		private int L;
-		private String last;
 		char[] letters;
+		private Set<String> krypton = new HashSet<String>();
 
 		public KryptonGenerator( int n, int L ) {
 			this.n = n;
@@ -77,48 +82,36 @@ class Main {
 			generate();
 		}
 
+		public String getNth( int n ) {
+			List<String> ks = new ArrayList<String>( krypton );
+			Collections.sort( ks );
+			return ks.get( n );
+		}
+
 		private void generate() {
 			generateFromNth( "", 0 );
 		}
 
 		private void generateFromNth( String current, int indexInSeries ) {
-			if ( indexInSeries == n ) {
-				last = current;
-			} else {
+			if ( krypton.contains( current ) ) {
+				return;
+			}
+
+			if ( current.length() > 0 ) {
+				krypton.add( current );
+			}
+
+			if ( indexInSeries <= n ) {
 				String hardByAdding = getHardByAddingFromAlphabet( current );
-				String hardByPeelingOffLast = getHardByPeelingOffLast( current );
-
-				if ( hardByAdding == null ) {
-					generateFromNth( hardByPeelingOffLast, indexInSeries + 1 );
-				} else if ( hardByPeelingOffLast == null ) {
+				if ( hardByAdding != null && !krypton.contains( hardByAdding ) ) {
 					generateFromNth( hardByAdding, indexInSeries + 1 );
-				} else {
-					if ( allStatesGenerableFromCurrent( hardByAdding, hardByPeelingOffLast ) ) {
-						if ( hardByAdding.compareTo( hardByPeelingOffLast ) < 0 ) {
-							generateFromNth( hardByAdding, indexInSeries + 1 );
-						} else {
-							generateFromNth( hardByPeelingOffLast, indexInSeries + 1 );
-						}
-					} else {
-						String lookAheadAddingOneHard = getHardByAddingFromAlphabet( hardByAdding );
-						String lookAheadAddingTwoHard = getHardByPeelingOffLast( hardByAdding );
+				}
 
-						String lookAheadAddingOnePeel = getHardByAddingFromAlphabet( hardByPeelingOffLast );
-						String lookAheadAddingTwoPeel = getHardByPeelingOffLast( hardByPeelingOffLast );
-						
-						if ( lookAheadAddingOneHard == null && lookAheadAddingTwoHard == null ) {
-							generateFromNth( hardByPeelingOffLast, indexInSeries + 1 );
-						} else {
-							generateFromNth( hardByAdding, indexInSeries + 1 );
-						}
-					}
+				String hardByPeelingOffLast = getHardByPeelingOffLast( current );
+				if ( hardByPeelingOffLast != null && !krypton.contains( hardByPeelingOffLast ) ) {
+					generateFromNth( hardByPeelingOffLast, indexInSeries + 1 );
 				}
 			}
-		}
-
-		private boolean allStatesGenerableFromCurrent( String adding, String peeling ) {
-			return getHardByAddingFromAlphabet( adding ) != null && getHardByPeelingOffLast( adding ) != null
-					&& getHardByAddingFromAlphabet( peeling ) != null && getHardByPeelingOffLast( peeling ) != null;
 		}
 
 		private String getHardByAddingFromAlphabet( String current ) {
@@ -183,10 +176,6 @@ class Main {
 			}
 
 			return letters;
-		}
-
-		public String getResult() {
-			return last;
 		}
 
 	}
