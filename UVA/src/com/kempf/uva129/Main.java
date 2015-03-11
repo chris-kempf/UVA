@@ -45,17 +45,35 @@ class Main {
 		String result = new KryptonGenerator( n, L ).getNth( n );
 		int len = result.length();
 
-		for ( int i = 0; i < result.length(); i += 4 ) {
-			System.out.print( result.substring( i, Math.min( i + 4, len ) ) );
+		while ( result.length() > 0 ) {
+			String currentBlock = null;
 
-			if ( ( i + 4 ) % 64 == 0 || i + 4 > len ) {
-				System.out.println();
+			if ( result.length() >= 64 ) {
+				currentBlock = result.substring( 0, 64 );
+				result = result.substring( 64 );
 			} else {
+				currentBlock = result;
+				result = "";
+			}
+
+			printBlock( currentBlock );
+		}
+
+		System.out.println( len );
+	}
+
+	private void printBlock( String block ) {
+		int len = block.length();
+
+		for ( int i = 0; i < block.length(); i += 4 ) {
+			System.out.print( block.substring( i, Math.min( i + 4, len ) ) );
+
+			if ( ( i + 4 ) % 64 != 0 && i + 4 < block.length()) {
 				System.out.print( " " );
 			}
 		}
 
-		System.out.println( result.length() );
+		System.out.println();
 	}
 
 	private String readNextNonEmptyLine() throws IOException {
@@ -85,31 +103,54 @@ class Main {
 		public String getNth( int n ) {
 			List<String> ks = new ArrayList<String>( krypton );
 			Collections.sort( ks );
-			return ks.get( n );
+			return ks.get( n - 1 );
 		}
 
 		private void generate() {
-			generateFromNth( "", 0 );
+			for ( char c : letters ) {
+				krypton.add( c + "" );
+			}
+
+			generateFromNth( 0 );
 		}
 
-		private void generateFromNth( String current, int indexInSeries ) {
-			if ( krypton.contains( current ) ) {
-				return;
-			}
+		private void generateFromNth( int indexInSeries ) {
+			int currentMaxLen = 0;
+			int round = 0;
 
-			if ( current.length() > 0 ) {
-				krypton.add( current );
-			}
+			while ( true ) {
+				Set<String> current = new HashSet<String>( krypton );
 
-			if ( indexInSeries <= n ) {
-				String hardByAdding = getHardByAddingFromAlphabet( current );
-				if ( hardByAdding != null && !krypton.contains( hardByAdding ) ) {
-					generateFromNth( hardByAdding, indexInSeries + 1 );
+				for ( String seen : current ) {
+					if ( seen.length() < currentMaxLen - 2 ) {
+						continue;
+					}
+
+					String hardByAdding = getHardByAddingFromAlphabet( seen );
+
+					if ( hardByAdding != null && !krypton.contains( hardByAdding ) ) {
+						currentMaxLen = hardByAdding.length() > currentMaxLen ? hardByAdding.length() : currentMaxLen;
+						krypton.add( hardByAdding );
+					}
+
+					String hardByPeelingOffLast = getHardByPeelingOffLast( seen );
+					if ( hardByPeelingOffLast != null && !krypton.contains( hardByPeelingOffLast ) ) {
+						currentMaxLen = hardByPeelingOffLast.length() > currentMaxLen ? hardByPeelingOffLast.length() : currentMaxLen;
+						krypton.add( hardByPeelingOffLast );
+					}
 				}
 
-				String hardByPeelingOffLast = getHardByPeelingOffLast( current );
-				if ( hardByPeelingOffLast != null && !krypton.contains( hardByPeelingOffLast ) ) {
-					generateFromNth( hardByPeelingOffLast, indexInSeries + 1 );
+				List<String> cur = new ArrayList<String>( krypton );
+				krypton.clear();
+				Collections.sort( cur );
+				for ( int i = 0; i <= n && i < cur.size(); ++i ) {
+					krypton.add( cur.get( i ) );
+				}
+
+				++round;
+
+				if ( round > n ) {
+					break;
 				}
 			}
 		}
