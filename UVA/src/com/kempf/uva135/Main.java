@@ -15,23 +15,151 @@ class Main {
 	}
 
 	private void processRect( int k ) {
-		int n = k * k - k + 1;
-		int[][] grid = new int[ n ][ n ];
+		RectGrid grid = new RectGrid( k );
 
-		for ( int r = 0; r < n; ++r ) {
-			placeForRow( r, grid );
+		for ( int row = 0; row < grid.n; ++row ) {
+			System.out.println( grid.rows[row].getLayoutForRow() );
 		}
 	}
 
-	private void placeForRow( int row, int[][] grid ) {
+	private static class RectGrid {
+		private int n;
+		private GridRow[] rows;
+
+		public RectGrid( int k ) {
+			n = k * k - k + 1;
+			rows = new GridRow[ n ];
+
+			for ( int row = 0; row < n; ++row ) {
+				rows[row] = new GridRow( k );
+			}
+
+			place();
+		}
+
+		private void place() {
+			for ( int row = 0; row < n; ++row ) {
+				GridRow gridRow = rows[row];
+				int startCol = 0;
+				boolean placedAllForRow = false;
+
+				while ( !placedAllForRow ) {
+					for ( int col = startCol; col < n && !gridRow.placedAll(); ++col ) {
+						if ( canPlaceAt( row, col ) ) {
+							gridRow.placeNext( col );
+						}
+					}
+
+					if ( gridRow.placedAll() ) {
+						placedAllForRow = true;
+					} else {
+						startCol = gridRow.getFirstColumnPlaced() + 1;
+						gridRow.resetRow();
+					}
+				}
+			}
+		}
+
+		private boolean canPlaceAt( int row, int col ) {
+			GridRow bottomRow = rows[row];
+
+			if ( bottomRow.placedNone() ) {
+				return true;
+			}
+
+			for ( int rowIdx = row - 1; rowIdx >= 0; --rowIdx ) {
+				if ( rows[rowIdx].isColumnUsed( col ) ) {
+					GridRow upperRow = rows[rowIdx];
+
+					for ( int colIdx = col - 1; colIdx >= 0; --colIdx ) {
+						if ( upperRow.isColumnUsed( colIdx ) && bottomRow.isColumnUsed( colIdx ) ) {
+							return false;
+						}
+					}
+				}
+			}
+
+			return true;
+		}
 
 	}
 
-	private boolean canPlaceAtRowAndCol( int row, int col, int[][] grid ) {
-		
-		return false;
+	private static class GridRow {
+		private static final int UNSET = -1;
+
+		private int k;
+		private int[] cols;
+		private int placeIdx;
+		private int firstColumnToPlace;
+
+		public GridRow( int k ) {
+			this.k = k;
+			cols = new int[ k ];
+
+			resetRow();
+		}
+
+		public String getLayoutForRow() {
+			String row = "";
+			for ( int i = 0; i < k; ++i ) {
+				row += cols[i] + 1;
+
+				if ( i < k - 1 ) {
+					row += " ";
+				}
+			}
+
+			return row;
+		}
+
+		public int getFirstColumnToPlace() {
+			return firstColumnToPlace;
+		}
+
+		public int getFirstColumnPlaced() {
+			return cols[0];
+		}
+
+		public boolean placedNone() {
+			return placeIdx == 0;
+		}
+
+		public void placeNext( int col ) {
+			if ( placeIdx == 0 ) {
+				firstColumnToPlace = col + 1;
+			}
+
+			cols[placeIdx++] = col;
+		}
+
+		public boolean placedAll() {
+			return placeIdx == k;
+		}
+
+		public boolean isColumnUsed( int col ) {
+			for ( int i = 0; i < k; ++i ) {
+				if ( cols[i] == UNSET ) {
+					break;
+				}
+
+				if ( cols[i] == col ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		public void resetRow() {
+			for ( int col = 0; col < k; ++col ) {
+				cols[col] = UNSET;
+			}
+
+			placeIdx = 0;
+		}
+
 	}
-	
+
 	private String readNextNonEmptyLine() throws IOException {
 		String input = Main.readln();
 
