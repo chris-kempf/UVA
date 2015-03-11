@@ -40,7 +40,7 @@ class Main {
 		private void place() {
 			for ( int row = 0; row < n; ++row ) {
 				GridRow gridRow = rows[row];
-				int startCol = 0;
+				int startCol = gridRow.getFirstColumnToPlace();
 				boolean placedAllForRow = false;
 
 				while ( !placedAllForRow ) {
@@ -53,8 +53,15 @@ class Main {
 					if ( gridRow.placedAll() ) {
 						placedAllForRow = true;
 					} else {
-						startCol = gridRow.getFirstColumnPlaced() + 1;
+						startCol = gridRow.getFirstColumnToPlace();
 						gridRow.resetRow();
+
+						if ( startCol == n ) {
+							gridRow.firstColumnToPlace = 0;
+							rows[row - 1].resetRow();
+							placedAllForRow = true;
+							row -= 2;
+						}
 					}
 				}
 			}
@@ -116,17 +123,13 @@ class Main {
 			return firstColumnToPlace;
 		}
 
-		public int getFirstColumnPlaced() {
-			return cols[0];
-		}
-
 		public boolean placedNone() {
 			return placeIdx == 0;
 		}
 
 		public void placeNext( int col ) {
 			if ( placeIdx == 0 ) {
-				firstColumnToPlace = col + 1;
+				++firstColumnToPlace;
 			}
 
 			cols[placeIdx++] = col;
