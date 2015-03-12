@@ -3,7 +3,10 @@ package com.kempf.uva172;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Stack;
 
@@ -11,21 +14,179 @@ class Main {
 
 	void solve() throws IOException {
 		String expression;
+		Tokenizer tokenizer = new Tokenizer();
 		Parser parser = new Parser();
-		SymbolTable table = new SymbolTable();
 
 		while ( ( expression = Main.readln() ) != null ) {
-			Stack<String> exp = parser.parse( expression.trim() );
+			if ( expression.trim().startsWith( "#" ) ) {
+				break;
+			}
 
-			while ( !exp.isEmpty() ) {
-				String nextExp = exp.pop();
-				System.out.println( nextExp + " : " + TokenType.classify( nextExp ) );
+			List<String> tokens = tokenizer.getTokens( expression.trim() );
+			parser.snapshotVariables();
+			parser.parseTokens( tokens );
+
+			List<Variable> changed = parser.getChangedVariables();
+			if ( changed.isEmpty() ) {
+				System.out.print( "No Change" );
+			} else {
+				for ( int i = 0; i < changed.size(); ++i ) {
+					System.out.print( changed.get( i ) );
+
+					if ( i < changed.size() - 1 ) {
+						System.out.print( ", " );
+					}
+				}
+			}
+
+			System.out.println();
+		}
+	}
+
+	private static class Parser {
+		private SymbolTable table = new SymbolTable();
+		private Stack<String> valueStack = new Stack<String>();
+		private Stack<TokenType> operandStack = new Stack<TokenType>();
+		private SymbolTable snapshot;
+
+		public List<Variable> getChangedVariables() {
+			List<Variable> changed = new ArrayList<Variable>();
+
+			for ( Variable currentVar : table.nameToVariable.values() ) {
+				Variable snapshotVar = snapshot.getVariable( currentVar.name );
+
+				if ( snapshotVar.value != currentVar.value ) {
+					changed.add( currentVar );
+				}
+			}
+
+			Collections.sort( changed );
+			return changed;
+		}
+
+		public void snapshotVariables() {
+			snapshot = table.snapshot();
+		}
+
+		public void parseTokens( List<String> tokens ) {
+			for ( int i = 0, tokenCount = tokens.size(); i < tokenCount; ++i ) {
+				String rawToken = tokens.get( i );
+				TokenType tokenType = TokenType.classify( rawToken );
+
+				switch ( tokenType ) {
+					case Variable :
+					case Digit :
+						valueStack.push( rawToken );
+						break;
+
+					case Assign :
+					case Add :
+					case Sub :
+					case Mult :
+					case Div :
+					case Negate :
+						operandStack.push( tokenType );
+						break;
+
+					case RightParen :
+						evaluateTopOperation();
+						break;
+
+					default:
+
+				}
+			}
+
+			while ( !operandStack.isEmpty() ) {
+				evaluateTopOperation();
+			}
+
+			valueStack.clear();
+		}
+
+		private void evaluateTopOperation() {
+			TokenType op = operandStack.pop();
+
+			switch ( op ) {
+				case Add :
+				case Sub :
+				case Div :
+				case Mult :
+					valueStack.push( String.valueOf( evaluate( valueStack.pop(), valueStack.pop(), op ) ) );
+					break;
+				case Negate :
+					valueStack.push( String.valueOf( -Integer.parseInt( valueStack.pop() ) ) );
+					break;
+				case Assign :
+					handleAssignment();
+					break;
+				default:
+			}
+		}
+
+		private void handleAssignment() {
+			String value = valueStack.pop();
+			String variableName = valueStack.pop();
+
+			table.getVariable( variableName ).setValue( Integer.parseInt( value ) );
+			valueStack.push( value );
+		}
+
+		private int getValue( String value ) {
+			if ( isNumber( value ) ) {
+				return Integer.parseInt( value );
+			} else {
+				return table.getVariable( value ).value;
+			}
+		}
+
+		private boolean isNumber( String val ) {
+			int startIdx = val.charAt( 0 ) == '-' ? 1 : 0;
+
+			for ( int i = startIdx; i < val.length(); ++i ) {
+				if ( !Character.isDigit( val.charAt( i ) ) ) {
+					return false;
+				}
+			}
+
+			return true;
+		}
+
+		private int evaluate( String valueOne, String valueTwo, TokenType op ) {
+			int v2 = getValue( valueOne );
+			int v1 = getValue( valueTwo );
+
+			switch ( op ) {
+				case Add :
+					return v1 + v2;
+				case Div :
+					return v1 / v2;
+				case Sub :
+					return v1 - v2;
+				case Mult :
+					return v1 * v2;
+				default:
+					return 0;
 			}
 		}
 	}
 
 	private static class SymbolTable {
 		private Map<String, Variable> nameToVariable = new HashMap<String, Variable>();
+
+		public int getCurrentValue( String varName ) {
+			return getVariable( varName ).value;
+		}
+
+		public SymbolTable snapshot() {
+			SymbolTable snapshot = new SymbolTable();
+
+			for ( Variable var : nameToVariable.values() ) {
+				snapshot.getVariable( var.name ).setValue( var.value );
+			}
+
+			return snapshot;
+		}
 
 		public Variable getVariable( String name ) {
 			Variable var = nameToVariable.get( name );
@@ -39,23 +200,36 @@ class Main {
 		}
 	}
 
-	private static class Variable {
+	private static class Variable implements Comparable<Variable> {
 		private String name;
-		private int lastValue;
-		private int currentValue;
+		private int value;
+
+		public Variable( Variable toCopy ) {
+			this( toCopy.name, toCopy.value );
+		}
 
 		public Variable( String name ) {
+			this( name, 0 );
+		}
+
+		public Variable( String name, int value ) {
 			this.name = name;
+			this.value = value;
 		}
 
-		public void setCurrent( int value ) {
-			lastValue = currentValue;
-			currentValue = value;
+		public void setValue( int value ) {
+			this.value = value;
 		}
 
-		public boolean changed() {
-			return lastValue != currentValue;
+		public String toString() {
+			return name + " = " + value;
 		}
+
+		@Override
+		public int compareTo( Variable o ) {
+			return name.compareTo( o.name );
+		}
+
 	}
 
 	private static enum TokenType {
@@ -90,10 +264,10 @@ class Main {
 		}
 	}
 
-	private static class Parser {
+	private static class Tokenizer {
 
-		public Stack<String> parse( String exp ) {
-			Stack<String> stack = new Stack<String>();
+		public List<String> getTokens( String exp ) {
+			List<String> tokens = new ArrayList<String>();
 			boolean parsingMulti = false;
 			String nextMulti = "";
 
@@ -107,12 +281,12 @@ class Main {
 
 				if ( !TokenType.isMultiCharToken( type ) ) {
 					if ( parsingMulti ) {
-						stack.push( nextMulti );
+						tokens.add( nextMulti );
 						nextMulti = "";
 						parsingMulti = false;
 					}
 
-					stack.push( next );
+					tokens.add( next );
 				} else {
 					parsingMulti = true;
 					nextMulti += next;
@@ -120,10 +294,10 @@ class Main {
 			}
 
 			if ( parsingMulti ) {
-				stack.push( nextMulti );
+				tokens.add( nextMulti );
 			}
 
-			return stack;
+			return tokens;
 		}
 	}
 
