@@ -84,12 +84,23 @@ class Main {
 					case Sub :
 					case Mult :
 					case Div :
-					case Negate :
+					case LeftParen :
 						operandStack.push( tokenType );
+						break;
+						
+					case Negate :
+						String nextToken = tokens.get( i + 1 );
+
+						if ( isNumber( nextToken ) ) {
+							valueStack.push( "-" + nextToken );
+							++i;
+						} else {
+							operandStack.push( tokenType );
+						}
 						break;
 
 					case RightParen :
-						evaluateTopOperation();
+						evaluateToNextLeftParen();
 						break;
 
 					default:
@@ -98,13 +109,26 @@ class Main {
 			}
 
 			while ( !operandStack.isEmpty() ) {
-				evaluateTopOperation();
+				evaluateTopOperand();
 			}
 
 			valueStack.clear();
 		}
 
-		private void evaluateTopOperation() {
+		private void evaluateToNextLeftParen() {
+			boolean evalFinished = false;
+
+			while ( !operandStack.isEmpty() && !evalFinished ) {
+				evaluateTopOperand();
+
+				if ( operandStack.peek() == TokenType.LeftParen ) {
+					operandStack.pop();
+					evalFinished = true;
+				}
+			}
+		}
+
+		private void evaluateTopOperand() {
 			TokenType op = operandStack.pop();
 
 			switch ( op ) {
@@ -173,10 +197,6 @@ class Main {
 
 	private static class SymbolTable {
 		private Map<String, Variable> nameToVariable = new HashMap<String, Variable>();
-
-		public int getCurrentValue( String varName ) {
-			return getVariable( varName ).value;
-		}
 
 		public SymbolTable snapshot() {
 			SymbolTable snapshot = new SymbolTable();
