@@ -87,7 +87,7 @@ class Main {
 					case LeftParen :
 						operandStack.push( tokenType );
 						break;
-						
+
 					case Negate :
 						String nextToken = tokens.get( i + 1 );
 
@@ -131,6 +131,11 @@ class Main {
 		private void evaluateTopOperand() {
 			TokenType op = operandStack.pop();
 
+			if ( op == TokenType.LeftParen ) {
+				operandStack.push( TokenType.LeftParen );
+				return;
+			}
+			
 			switch ( op ) {
 				case Add :
 				case Sub :
