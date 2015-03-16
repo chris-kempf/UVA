@@ -65,14 +65,16 @@ class Main {
 		boolean[] candles = new boolean[ symbols.getSymbolCount() ];
 		int curK = k;
 		boolean processingCycle = false;
+		int lastMinotaurVert = -1;
+		int lastTheseusVert = -1;
 
 		while ( true ) {
 			int minotaurVert = symbols.getIdForSymbol( minotaur );
-			int thesuesVert = symbols.getIdForSymbol( theseus );
+			int theseusVert = symbols.getIdForSymbol( theseus );
 
 			boolean moved = false;
 			for ( Edge out : graph.getOutgoingEdges( minotaurVert ) ) {
-				if ( out.endVertex != thesuesVert && !candles[out.endVertex] ) {
+				if ( out.endVertex != theseusVert && !candles[out.endVertex] ) {
 					moved = true;
 					minotaur = symbols.getSymbolForId( out.endVertex );
 					break;
@@ -97,7 +99,13 @@ class Main {
 			}
 
 			++exploredSinceLastCandle;
-			if ( exploredSinceLastCandle == curK || curK == 0 ) {
+			if ( curK == 0 && k != curK ) {
+				candles[lastMinotaurVert] = true;
+				candleVerts.add( symbols.getSymbolForId( lastTheseusVert ) );
+				curK = k;
+				cycle.clear();
+				processingCycle = false;
+			} else if ( exploredSinceLastCandle == curK ) {
 				candles[minotaurVert] = true;
 				exploredSinceLastCandle = 0;
 				candleVerts.add( theseus );
@@ -106,6 +114,8 @@ class Main {
 				processingCycle = false;
 			}
 
+			lastMinotaurVert = minotaurVert;
+			lastTheseusVert = theseusVert;
 			if ( !moved ) {
 				printCandleVerts( candleVerts );
 				return;
