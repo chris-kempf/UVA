@@ -61,12 +61,8 @@ class Main {
 		int k = Integer.parseInt( tokens.nextToken() );
 		int exploredSinceLastCandle = 0;
 		List<String> candleVerts = new ArrayList<String>();
-		Set<String> cycle = new HashSet<String>();
 		boolean[] candles = new boolean[ symbols.getSymbolCount() ];
-		int curK = k;
-		boolean processingCycle = false;
-		int lastMinotaurVert = -1;
-		int lastTheseusVert = -1;
+//	   List<String> cycles = new Arra
 
 		while ( true ) {
 			int minotaurVert = symbols.getIdForSymbol( minotaur );
@@ -83,15 +79,6 @@ class Main {
 
 			theseus = symbols.getSymbolForId( minotaurVert );
 
-			if ( !processingCycle && cycle.contains( theseus ) && k > 26 ) {
-				curK = k % cycle.size();
-				cycle.clear();
-				exploredSinceLastCandle = 0;
-				processingCycle = true;
-			} else if ( !processingCycle ) {
-				cycle.add( theseus );
-			}
-
 			if ( theseus.equals( minotaur ) && !candleVerts.contains( theseus ) ) {
 				candleVerts.add( theseus );
 				printCandleVerts( candleVerts );
@@ -99,23 +86,12 @@ class Main {
 			}
 
 			++exploredSinceLastCandle;
-			if ( curK == 0 && k != curK ) {
-				candles[lastMinotaurVert] = true;
-				candleVerts.add( symbols.getSymbolForId( lastTheseusVert ) );
-				curK = k;
-				cycle.clear();
-				processingCycle = false;
-			} else if ( exploredSinceLastCandle == curK ) {
+			if ( exploredSinceLastCandle == k ) {
 				candles[minotaurVert] = true;
 				exploredSinceLastCandle = 0;
 				candleVerts.add( theseus );
-				curK = k;
-				cycle.clear();
-				processingCycle = false;
 			}
 
-			lastMinotaurVert = minotaurVert;
-			lastTheseusVert = theseusVert;
 			if ( !moved ) {
 				printCandleVerts( candleVerts );
 				return;
