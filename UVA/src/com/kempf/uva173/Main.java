@@ -44,13 +44,18 @@ class Main {
 			}
 		}
 
+		StringTokenizer tokens = new StringTokenizer( network[1] );
+		String paskillNode = tokens.nextToken();
+		String lisperNode = tokens.nextToken();
+		symbols.getIdForSymbol( paskillNode );
+		symbols.getIdForSymbol( lisperNode );
+
 		Graph graph = new Graph( symbols.getSymbolCount() );
 		for ( Edge edge : edges ) {
 			graph.addEdge( edge );
 		}
 
-		StringTokenizer tokens = new StringTokenizer( network[1] );
-		goToWar( graph, symbols, tokens.nextToken(), tokens.nextToken() );
+		goToWar( graph, symbols, paskillNode, lisperNode );
 	}
 
 	private void goToWar( Graph graph, SymbolTable table, String paskillNode, String lisperNode ) {
@@ -60,6 +65,7 @@ class Main {
 		int lisperNodeId = table.getIdForSymbol( lisperNode );
 		claims[paskillNodeId] = NodeClaim.Paskill;
 		claims[lisperNodeId] = NodeClaim.Lisper;
+		List<String> results = new ArrayList<String>();
 
 		while ( true ) {
 			if ( lisperNodeId == paskillNodeId ) {
@@ -70,24 +76,24 @@ class Main {
 			int nextPaskillNodeId = robotMover.getNextVertexForBot( KillerBot.Paskill, claims, paskillNodeId );
 			int nextLisperNodeId = robotMover.getNextVertexForBot( KillerBot.Lisper, claims, lisperNodeId );
 
-			if ( nextPaskillNodeId == KillerRobotMover.NO_MOVE && nextLisperNodeId == KillerRobotMover.NO_MOVE ) {
-				System.out.println( getTrappedMessage( KillerBot.Paskill.botName, paskillNodeId, table ) + " "
-						+ getTrappedMessage( KillerBot.Lisper.botName, lisperNodeId, table ) );
-				break;
-			}
-
 			if ( nextPaskillNodeId == KillerRobotMover.NO_MOVE ) {
-				System.out.println( getTrappedMessage( KillerBot.Paskill.botName, paskillNodeId, table ) );
-				break;
+				results.add( getTrappedMessage( KillerBot.Paskill.botName, paskillNodeId, table ) );
 			}
 
 			if ( nextLisperNodeId == KillerRobotMover.NO_MOVE ) {
-				System.out.println( getTrappedMessage( KillerBot.Lisper.botName, lisperNodeId, table ) );
-				break;
+				results.add( getTrappedMessage( KillerBot.Lisper.botName, lisperNodeId, table ) );
 			}
 
-			if ( claims[nextLisperNodeId] == NodeClaim.Paskill ) {
-				System.out.println( "Lisper destroyed in node " + table.getSymbolForId( nextLisperNodeId ) );
+			if ( nextLisperNodeId == paskillNodeId && nextPaskillNodeId == KillerRobotMover.NO_MOVE ) {
+				results.add( "Both annihilated in node " + table.getSymbolForId( paskillNodeId ) );
+			} else if ( nextPaskillNodeId == lisperNodeId && nextLisperNodeId == KillerRobotMover.NO_MOVE ) {
+				results.add( "Both annihilated in node " + table.getSymbolForId( lisperNodeId ) );
+			} else if ( nextLisperNodeId != KillerRobotMover.NO_MOVE && claims[nextLisperNodeId] == NodeClaim.Paskill ) {
+				results.add( "Lisper destroyed in node " + table.getSymbolForId( nextLisperNodeId ) );
+			}
+
+			if ( !results.isEmpty() ) {
+				printResults( results );
 				break;
 			}
 
@@ -95,13 +101,25 @@ class Main {
 			claims[nextLisperNodeId] = NodeClaim.Lisper;
 			paskillNodeId = nextPaskillNodeId;
 			lisperNodeId = nextLisperNodeId;
-
-//			System.out.println( "Lisper in " + table.getSymbolForId( lisperNodeId ) + "; Paskill in " + table.getSymbolForId( paskillNodeId ) );
 		}
 	}
 
+	private void printResults( List<String> results ) {
+		StringBuilder buffer = new StringBuilder( 256 );
+
+		for ( int i = 0; i < results.size(); ++i ) {
+			if ( i > 0 ) {
+				buffer.append( ' ' );
+			}
+
+			buffer.append( results.get( i ) );
+		}
+
+		System.out.println( buffer.toString() );
+	}
+
 	private String getTrappedMessage( String robot, int trapVert, SymbolTable table ) {
-		return String.format( "%s trapped in node %s", robot, table.getSymbolForId( trapVert ) );
+		return robot + " trapped in node " + table.getSymbolForId( trapVert );
 	}
 
 	private NodeClaim[] loadNodeResults( int nodeCount ) {
