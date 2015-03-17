@@ -4,13 +4,9 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.PriorityQueue;
-import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
@@ -58,13 +54,12 @@ class Main {
 		StringTokenizer tokens = new StringTokenizer( startInfo );
 		String minotaur = tokens.nextToken();
 		String theseus = tokens.nextToken();
-		int k = Integer.parseInt( tokens.nextToken() );
+		long k = Long.parseLong( tokens.nextToken() );
 		int exploredSinceLastCandle = 0;
 		List<String> candleVerts = new ArrayList<String>();
 		boolean[] candles = new boolean[ symbols.getSymbolCount() ];
 		List<String> cycles = new ArrayList<String>();
-		cycles.add( theseus );
-		int curK = k;
+		long curK = k;
 		boolean processingCycle = false;
 
 		while ( true ) {
@@ -82,27 +77,24 @@ class Main {
 
 			theseus = symbols.getSymbolForId( minotaurVert );
 
-			if ( !processingCycle && k > 100 ) {
+			if ( !processingCycle && k > 26 ) {
 				int tIdx = cycles.indexOf( theseus );
 
 				if ( tIdx != -1 ) {
-					int cycleLen = cycles.size() - tIdx - 1;
-
-					if ( k % cycleLen == 0 ) {
+					int cycleLen = cycles.size() - tIdx;
+					curK = ( k - cycles.size() ) % cycleLen;
+					if ( curK == 0 ) {
 						curK = cycleLen;
-						exploredSinceLastCandle = 0;
-					} else {
-						curK = k % cycleLen;
-						exploredSinceLastCandle = 0;
 					}
 
+					exploredSinceLastCandle = 0;
 					processingCycle = true;
 				} else {
 					cycles.add( theseus );
 				}
 			}
 
-			if ( theseus.equals( minotaur ) && !candleVerts.contains( theseus ) ) {
+			if ( !moved ) {
 				candleVerts.add( theseus );
 				printCandleVerts( candleVerts );
 				return;
@@ -114,28 +106,25 @@ class Main {
 				exploredSinceLastCandle = 0;
 				candleVerts.add( theseus );
 				cycles.clear();
-				cycles.add( theseus );
 				curK = k;
 				processingCycle = false;
-			}
-
-			if ( !moved ) {
-				printCandleVerts( candleVerts );
-				return;
 			}
 		}
 	}
 
 	private void printCandleVerts( List<String> candleVerts ) {
 		int lim = candleVerts.size();
+		StringBuilder buffer = new StringBuilder( 256 );
 
 		for ( int i = 0; i < lim; ++i ) {
 			if ( i == lim - 1 ) {
-				System.out.println( "/" + candleVerts.get( i ) );
+				buffer.append( '/' ).append( candleVerts.get( i ) );
 			} else {
-				System.out.print( candleVerts.get( i ) + " " );
+				buffer.append( candleVerts.get( i ) ).append( ' ' );
 			}
 		}
+
+		System.out.println( buffer.toString() );
 	}
 
 	private String readNextNonEmptyLine() throws IOException {
@@ -150,7 +139,7 @@ class Main {
 
 	protected static class SymbolTable {
 		private Map<String, Integer> nameToId = new HashMap<String, Integer>();
-		private Map<Integer, String> idToName = new HashMap<Integer, String>();
+		private String[] idToName = new String[ 26 ];
 		private int nextId;
 
 		public int getSymbolCount() {
@@ -158,7 +147,7 @@ class Main {
 		}
 
 		public String getSymbolForId( int id ) {
-			return idToName.get( id );
+			return idToName[id];
 		}
 
 		public int getIdForSymbol( String symbol ) {
@@ -167,7 +156,7 @@ class Main {
 			if ( id == null ) {
 				id = nextId;
 				nameToId.put( symbol, id );
-				idToName.put( id, symbol );
+				idToName[id] = symbol;
 				++nextId;
 			}
 
@@ -175,73 +164,18 @@ class Main {
 		}
 	}
 
-	protected static class DijkstrasShortestPath {
-		private Graph graph;
-		private int[] shortestToVert;
-
-		public DijkstrasShortestPath( Graph graph, int startVertex ) {
-			this.graph = graph;
-			shortestToVert = new int[ graph.getVertexCount() ];
-
-			calcShortestPaths( startVertex );
-		}
-
-		public int getShortestPathLength( int endVertex ) {
-			return shortestToVert[endVertex];
-		}
-
-		private void calcShortestPaths( int startVertex ) {
-			Set<Integer> seen = new HashSet<Integer>();
-			PriorityQueue<Edge> edgesAcrossExploredHorizon = new PriorityQueue<Edge>( graph.getEdgeCount(), new DijkstraNextArcComparator() );
-			seen.add( startVertex );
-			edgesAcrossExploredHorizon.addAll( graph.getOutgoingEdges( startVertex ) );
-			cleanHorizonEdgeSet( edgesAcrossExploredHorizon, seen );
-
-			while ( seen.size() != graph.getVertexCount() ) {
-				Edge nextEdge = edgesAcrossExploredHorizon.remove();
-				shortestToVert[nextEdge.getEndVertex()] = evaluateDijkstraGreedyCriterion( nextEdge );
-				edgesAcrossExploredHorizon.addAll( graph.getOutgoingEdges( nextEdge.getEndVertex() ) );
-				seen.add( nextEdge.getEndVertex() );
-				cleanHorizonEdgeSet( edgesAcrossExploredHorizon, seen );
-			}
-		}
-
-		private void cleanHorizonEdgeSet( PriorityQueue<Edge> edgesAcrossExploredHorizon, Set<Integer> seenVertices ) {
-			Set<Edge> removalSet = new HashSet<Edge>();
-
-			for ( Edge current : edgesAcrossExploredHorizon ) {
-				if ( seenVertices.contains( current.getStartVertex() ) && seenVertices.contains( current.getEndVertex() ) ) {
-					removalSet.add( current );
-				}
-			}
-
-			edgesAcrossExploredHorizon.removeAll( removalSet );
-		}
-
-		private int evaluateDijkstraGreedyCriterion( Edge edge ) {
-			return shortestToVert[edge.getStartVertex()] + edge.getWeight();
-		}
-
-		private class DijkstraNextArcComparator implements Comparator<Edge> {
-
-			@Override
-			public int compare( Edge one, Edge two ) {
-				return evaluateDijkstraGreedyCriterion( one ) - evaluateDijkstraGreedyCriterion( two );
-			}
-		}
-
-	}
-
 	protected static class Graph {
 		private Vertex[] vertices;
-		private List<Edge> edges = new ArrayList<Edge>();
-		private Map<Integer, List<Edge>> vertexIdToOutgoingEdges = new HashMap<Integer, List<Edge>>();
+		private ArrayList<Edge>[] vertexIdToOutgoingEdges;
 
+		@SuppressWarnings("unchecked")
 		public Graph( int numVertices ) {
 			vertices = new Vertex[ numVertices ];
+			vertexIdToOutgoingEdges = new ArrayList[ numVertices ];
 
 			for ( int i = 0; i < numVertices; ++i ) {
 				vertices[i] = new Vertex( i );
+				vertexIdToOutgoingEdges[i] = new ArrayList<Edge>();
 			}
 		}
 
@@ -253,35 +187,16 @@ class Main {
 			return vertices[vertexId];
 		}
 
-		public int getEdgeCount() {
-			return edges.size();
-		}
-
-		public List<Edge> getAllEdges() {
-			return new ArrayList<Edge>( edges );
-		}
-
 		public List<Edge> getOutgoingEdges( int vertexId ) {
 			return getEdgeListForVertex( vertexId );
 		}
 
 		public void addEdge( Edge edge ) {
-			vertices[edge.getStartVertex()].addOutgoingEdgeEndPoint( edge.getEndVertex() );
-			vertices[edge.getEndVertex()].addIncomingEdgeStartPoint( edge.getStartVertex() );
-
 			getEdgeListForVertex( edge.getStartVertex() ).add( edge );
-			edges.add( edge );
 		}
 
 		private List<Edge> getEdgeListForVertex( int vertexId ) {
-			List<Edge> edgeList = vertexIdToOutgoingEdges.get( vertexId );
-
-			if ( edgeList == null ) {
-				edgeList = new ArrayList<Edge>();
-				vertexIdToOutgoingEdges.put( vertexId, edgeList );
-			}
-
-			return edgeList;
+			return vertexIdToOutgoingEdges[vertexId];
 		}
 
 	}
