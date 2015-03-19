@@ -20,16 +20,13 @@ class Main {
 		}
 	}
 
-	private String readNextNonEmptyLine() throws IOException {
-		String input = Main.readln();
-
-		while ( input.trim().isEmpty() ) {
-			input = Main.readln();
+	private static class CircleEquation {
+		
+		public CircleEquation( Point one, Point two ) {
+			
 		}
-
-		return input;
 	}
-
+	
 	private static class Point {
 		private double x;
 		private double y;
@@ -47,6 +44,16 @@ class Main {
 			return y;
 		}
 
+	}
+
+	private String readNextNonEmptyLine() throws IOException {
+		String input = Main.readln();
+
+		while ( input.trim().isEmpty() ) {
+			input = Main.readln();
+		}
+
+		return input;
 	}
 
 	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
