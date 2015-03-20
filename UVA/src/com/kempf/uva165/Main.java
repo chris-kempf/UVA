@@ -3,6 +3,8 @@ package com.kempf.uva165;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
@@ -25,6 +27,13 @@ class Main {
 
 	private void calcDenoms( int stampsPerEnvelope, int numStampDenoms ) {
 
+	}
+
+	
+	
+	private static final class Stamps {
+		private List<Integer> stamps = new ArrayList<Integer>();
+		private int max;
 	}
 
 	private String readNextNonEmptyLine() throws IOException {
