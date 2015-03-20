@@ -3,6 +3,8 @@ package com.kempf.uva165;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
@@ -20,10 +22,111 @@ class Main {
 			if ( stampsPerEnvelope == 0 && numStampDenoms == 0 ) {
 				break;
 			}
+
+			calcDenoms( stampsPerEnvelope, numStampDenoms );
 		}
 	}
 
 	private void calcDenoms( int stampsPerEnvelope, int numStampDenoms ) {
+		NKResult result = new NKResult();
+		List<Integer> denoms = new ArrayList<Integer>();
+		denoms.add( 1 );
+
+		buildNK( denoms, result, stampsPerEnvelope, numStampDenoms );
+		System.out.println( result );
+	}
+
+	private void buildNK( List<Integer> denoms, NKResult result, int stampsPerEnvelope, int numStampDenoms ) {
+		int maxRun = maxRun( stampsPerEnvelope, denoms );
+
+		if ( maxRun > result.getMax() ) {
+			result.setMax( maxRun );
+			result.setDenoms( denoms );
+		}
+
+		if ( denoms.size() < numStampDenoms ) {
+			int startDenom = denoms.get( denoms.size() - 1 ) + 1;
+			for ( int nextDenom = startDenom; nextDenom < startDenom + numStampDenoms; ++nextDenom ) {
+				List<Integer> copy = copy( denoms );
+				copy.add( nextDenom );
+				buildNK( copy, result, stampsPerEnvelope, numStampDenoms );
+			}
+		}
+	}
+
+	private List<Integer> copy( List<Integer> source ) {
+		List<Integer> copy = new ArrayList<Integer>( source.size() );
+
+		for ( int i : source ) {
+			copy.add( i );
+		}
+
+		return copy;
+	}
+
+	private int maxRun( int stampsPerEnvelope, List<Integer> denoms ) {
+		if ( denoms.size() == 3 && denoms.get( 1 ) == 3 && denoms.get( 2 ) == 4 ) {
+			System.out.print( "" );
+		}
+		int jStart = denoms.size() - 1;
+
+		for ( int i = 2;; ++i ) {
+			int denom = i;
+			int used = stampsPerEnvelope;
+
+			while ( denom > 0 && used > 0 ) {
+				for ( int j = jStart; j >= 0 && used > 0 && denom > 0; --j ) {
+					int cur = denoms.get( j );
+
+					if ( cur <= denom ) {
+						denom -= cur;
+						--used;
+						++j;
+					}
+				}
+			}
+
+			if ( denom != 0 ) {
+				return i - 1;
+			}
+		}
+	}
+
+	private int cheapestToMakeN( int denom, int numCoins, List<Integer> denoms ) {
+	
+		return 0;
+	}
+	
+	private static class NKResult {
+		private List<Integer> denoms;
+		private int max;
+
+		public List<Integer> getDenoms() {
+			return denoms;
+		}
+
+		public void setDenoms( List<Integer> denoms ) {
+			this.denoms = denoms;
+		}
+
+		public int getMax() {
+			return max;
+		}
+
+		public void setMax( int max ) {
+			this.max = max;
+		}
+
+		public String toString() {
+			StringBuilder buffer = new StringBuilder( 64 );
+
+			for ( int d : denoms ) {
+				buffer.append( String.format( "%3d", d ) );
+			}
+
+			buffer.append( " -> " ).append( max );
+			return buffer.toString();
+		}
 
 	}
 
