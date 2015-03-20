@@ -46,7 +46,7 @@ class Main {
 
 		if ( denoms.size() < numStampDenoms ) {
 			int startDenom = denoms.get( denoms.size() - 1 ) + 1;
-			for ( int nextDenom = startDenom; nextDenom < startDenom + numStampDenoms; ++nextDenom ) {
+			for ( int nextDenom = startDenom; nextDenom < startDenom + stampsPerEnvelope * 5; ++nextDenom ) {
 				List<Integer> copy = copy( denoms );
 				copy.add( nextDenom );
 				buildNK( copy, result, stampsPerEnvelope, numStampDenoms );
@@ -65,38 +65,35 @@ class Main {
 	}
 
 	private int maxRun( int stampsPerEnvelope, List<Integer> denoms ) {
-		if ( denoms.size() == 3 && denoms.get( 1 ) == 3 && denoms.get( 2 ) == 4 ) {
-			System.out.print( "" );
-		}
-		int jStart = denoms.size() - 1;
+		int[] numCoins = new int[ 100 ];
+		numCoins[1] = 1;
+		int numD = denoms.size();
 
-		for ( int i = 2;; ++i ) {
-			int denom = i;
-			int used = stampsPerEnvelope;
+		for ( int i = 2; i < numCoins.length; ++i ) {
+			int curBest = numCoins[i - 1] + 1;
 
-			while ( denom > 0 && used > 0 ) {
-				for ( int j = jStart; j >= 0 && used > 0 && denom > 0; --j ) {
-					int cur = denoms.get( j );
+			for ( int j = 0; j < numD; ++j ) {
+				int cur = denoms.get( j );
 
-					if ( cur <= denom ) {
-						denom -= cur;
-						--used;
-						++j;
+				if ( i >= cur ) {
+					int withCoin = numCoins[i - cur] + 1;
+
+					if ( withCoin < curBest ) {
+						curBest = withCoin;
 					}
 				}
 			}
 
-			if ( denom != 0 ) {
+			numCoins[i] = curBest;
+
+			if ( numCoins[i] > stampsPerEnvelope ) {
 				return i - 1;
 			}
 		}
+
+		return 1;
 	}
 
-	private int cheapestToMakeN( int denom, int numCoins, List<Integer> denoms ) {
-	
-		return 0;
-	}
-	
 	private static class NKResult {
 		private List<Integer> denoms;
 		private int max;
@@ -124,7 +121,7 @@ class Main {
 				buffer.append( String.format( "%3d", d ) );
 			}
 
-			buffer.append( " -> " ).append( max );
+			buffer.append( " ->" ).append( String.format( "%3d", max ) );
 			return buffer.toString();
 		}
 
