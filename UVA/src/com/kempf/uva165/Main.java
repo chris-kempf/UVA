@@ -127,13 +127,6 @@ class Main {
 
 	}
 
-	
-	
-	private static final class Stamps {
-		private List<Integer> stamps = new ArrayList<Integer>();
-		private int max;
-	}
-
 	private String readNextNonEmptyLine() throws IOException {
 		String input = Main.readln();
 
