@@ -23,6 +23,7 @@ class Main {
 			}
 
 			List<String> tokens = tokenizer.getTokens( expression.trim() );
+
 			parser.snapshotVariables();
 			parser.parseTokens( tokens );
 
