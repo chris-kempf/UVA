@@ -26,15 +26,27 @@ class Main {
 			}
 
 			data = new StringTokenizer( addresses );
-			Address start = new Address( new RoadName( data.nextToken() ), Integer.parseInt( data.nextToken() ) );
-			Address end = new Address( new RoadName( data.nextToken() ), Integer.parseInt( data.nextToken() ) );
+			Address start = new Address( RoadName.fromDesc( data.nextToken() ), Integer.parseInt( data.nextToken() ) );
+			Address end = new Address( RoadName.fromDesc( data.nextToken() ), Integer.parseInt( data.nextToken() ) );
 			move( start, end, manager );
 		}
 	}
 
 	private void move( Address start, Address end, ObstacleManager manager ) {
-		int[][] bestDistsToIntersection = new int[ 50 ][ 50 ];
+		int[][] bestDistsToIntersection = getDistGrid();
 		Stack<Move> moves = new Stack<Move>();
+	}
+
+	private int[][] getDistGrid() {
+		int[][] bestDistsToIntersection = new int[ 50 ][ 50 ];
+
+		for ( int i = 0; i < 50; ++i ) {
+			for ( int j = 0; j < 50; ++j ) {
+				bestDistsToIntersection[i][j] = Integer.MAX_VALUE;
+			}
+		}
+
+		return bestDistsToIntersection;
 	}
 
 	private int blockedAt( Direction heading, RoadName road, ObstacleManager manager ) {
@@ -60,36 +72,70 @@ class Main {
 	private ObstacleManager loadObstacles() throws IOException {
 		ObstacleManager manager = new ObstacleManager();
 		String obstacle = null;
-		StringTokenizer data;
 
 		while ( ( obstacle = readNextNonEmptyLine() ) != null ) {
 			if ( obstacle.startsWith( "#" ) ) {
 				break;
 			}
 
-			data = new StringTokenizer( obstacle );
-
-			String road = data.nextToken();
-			Obstacle obs = new Obstacle( Integer.parseInt( data.nextToken() ), Integer.parseInt( data.nextToken() ) );
-			manager.addObstacle( new RoadName( road ), obs );
+			manager.addObstacle( obstacle );
 		}
 
 		return manager;
 	}
 
-	private static class Move {
+	protected static class Move {
 		private Direction heading;
 		private Intersection intersection;
 		private int dist;
 	}
 
-	private static class Intersection {
+	protected static class Intersection {
+		public static final Intersection OFF_GRID = new Intersection( RoadName.INVALID_ROAD, null );
+
 		private final RoadName street;
 		private final RoadName ave;
+
+		public static Intersection nextInDirection( Intersection current, Direction heading ) {
+			return getIntersection( RoadName.next( current.getStreet(), heading ), RoadName.next( current.getAve(), heading ) );
+		}
+
+		private static Intersection getIntersection( RoadName nextStreet, RoadName nextAve ) {
+			if ( nextStreet.isValid() && nextAve.isValid() ) {
+				return new Intersection( nextStreet, nextAve );
+			}
+
+			return OFF_GRID;
+		}
+
+		public Intersection( String street, String ave ) {
+			this.street = RoadName.fromDesc( street );
+			this.ave = RoadName.fromDesc( ave );
+		}
 
 		public Intersection( RoadName street, RoadName ave ) {
 			this.street = street;
 			this.ave = ave;
+		}
+
+		public boolean onStreet( Intersection other ) {
+			return this.street.equals( other.getStreet() );
+		}
+
+		public boolean onAve( Intersection other ) {
+			return this.ave.equals( other.getAve() );
+		}
+
+		public RoadName getStreet() {
+			return street;
+		}
+
+		public RoadName getAve() {
+			return ave;
+		}
+
+		public boolean isValid() {
+			return !this.equals( OFF_GRID );
 		}
 
 		@Override
@@ -125,15 +171,63 @@ class Main {
 
 	}
 
-	private static class ObstacleManager {
+	protected static class ObstacleManager {
+		public static final int OFF_GRID_WEST = -1;
+		public static final int OFF_GRID_EAST = 5000;
+
 		private Map<RoadName, List<Obstacle>> keyToObstacles = new HashMap<RoadName, List<Obstacle>>();
 
-		public Obstacle getObstacle( RoadName road, int address, Direction heading ) {
+		public boolean canReachIntersectionFromIntersection( Intersection current, Intersection target ) {
+			if ( current.onStreet( target ) ) {
+				int targetAddress = target.getAve().getRoadNum() * 100;
+				int currentAddress = current.getAve().getRoadNum() * 100;
 
-			return Obstacle.NO_OBSTACLE;
+				for ( Obstacle obs : getObstacles( current.getStreet() ) ) {
+					if ( obs.addressBlocked( targetAddress ) || obs.addressBlocked( currentAddress ) ) {
+						return false;
+					}
+				}
+			} else {
+				int targetAddress = target.getStreet().getRoadNum() * 100;
+				int currentAddress = target.getStreet().getRoadNum() * 100;
+
+				for ( Obstacle obs : getObstacles( current.getAve() ) ) {
+					if ( obs.addressBlocked( targetAddress ) || obs.addressBlocked( currentAddress ) ) {
+						return false;
+					}
+				}
+			}
+
+			return true;
 		}
 
-		public void addObstacle( RoadName key, Obstacle obstacle ) {
+		public boolean canReachAddressFromIntersection( Intersection intersection, Address address ) {
+			if ( address.onStreet() ) {
+				int currentAddress = intersection.getAve().getRoadNum() * 100;
+
+				for ( Obstacle obs : getObstacles( intersection.getStreet() ) ) {
+					if ( obs.addressBlocked( address.getAddress() ) || obs.addressBlocked( currentAddress ) ) {
+						return false;
+					}
+				}
+			} else {
+				int currentAddress = intersection.getStreet().getRoadNum() * 100;
+
+				for ( Obstacle obs : getObstacles( intersection.getAve() ) ) {
+					if ( obs.addressBlocked( address.getAddress() ) || obs.addressBlocked( currentAddress ) ) {
+						return false;
+					}
+				}
+			}
+
+			return true;
+		}
+
+		public boolean canReachIntersectionFromAddress( Intersection intersection, Address address ) {
+			return canReachAddressFromIntersection( intersection, address );
+		}
+
+		public List<Obstacle> getObstacles( RoadName key ) {
 			List<Obstacle> obstacleList = keyToObstacles.get( key );
 
 			if ( obstacleList == null ) {
@@ -141,24 +235,95 @@ class Main {
 				keyToObstacles.put( key, obstacleList );
 			}
 
-			obstacleList.add( obstacle );
+			return obstacleList;
+		}
+
+		public void addObstacle( String obstacle ) {
+			StringTokenizer data = new StringTokenizer( obstacle );
+
+			String road = data.nextToken();
+			Obstacle obs = new Obstacle( Integer.parseInt( data.nextToken() ), Integer.parseInt( data.nextToken() ) );
+			addObstacle( RoadName.fromDesc( road ), obs );
+		}
+
+		public void addObstacle( RoadName key, Obstacle obstacle ) {
+			getObstacles( key ).add( obstacle );
 		}
 	}
 
-	private static class Obstacle {
+	protected static class Obstacle {
 		public static final Obstacle NO_OBSTACLE = new Obstacle( -1, -1 );
+		public static final int UNBLOCKED = -1;
 
 		private int startAddress;
 		private int endAddress;
 
 		public Obstacle( int startAddress, int endAddress ) {
-			this.startAddress = startAddress;
-			this.endAddress = endAddress;
+			if ( startAddress < endAddress ) {
+				this.startAddress = startAddress;
+				this.endAddress = endAddress;
+			} else {
+				this.startAddress = endAddress;
+				this.endAddress = startAddress;
+			}
+		}
+
+		public int getStartAddress() {
+			return startAddress;
+		}
+
+		public int getEndAddress() {
+			return endAddress;
+		}
+
+		public boolean addressBlocked( int address ) {
+			return address >= startAddress && address <= endAddress;
+		}
+
+		public int getBlockPointFromAddress( int address ) {
+			if ( address <= startAddress ) {
+				return startAddress;
+			}
+
+			if ( address >= endAddress ) {
+				return endAddress;
+			}
+
+			return UNBLOCKED;
+		}
+	}
+
+	protected static class Location {
+		private Address address;
+		private Intersection intersection;
+
+		public Location( Address address ) {
+			this.address = address;
+		}
+
+		public Location( Intersection intersection ) {
+			this.intersection = intersection;
+		}
+
+		public boolean atAddress() {
+			return address != null;
+		}
+
+		public boolean atIntersection() {
+			return intersection != null;
+		}
+
+		public Address getAddress() {
+			return address;
+		}
+
+		public Intersection getIntersection() {
+			return intersection;
 		}
 
 	}
 
-	private static class Address {
+	protected static class Address {
 		private final RoadName road;
 		private final int address;
 
@@ -175,15 +340,99 @@ class Main {
 			return road.roadType == RoadType.Avenue;
 		}
 
+		public RoadName getRoad() {
+			return road;
+		}
+
+		public int getAddress() {
+			return address;
+		}
+
 	}
 
-	private static class RoadName {
-		private RoadType roadType;
-		private int roadNum;
+	protected static class RoadName {
+		private static final RoadName INVALID_ROAD = new RoadName( null, -1 );
 
-		public RoadName( String desc ) {
-			this.roadType = desc.startsWith( "A" ) ? RoadType.Avenue : RoadType.Street;
-			this.roadNum = Integer.parseInt( desc.substring( 1 ) );
+		private static RoadName[] streets;
+		private static RoadName[] aves;
+
+		static {
+			streets = new RoadName[ 50 ];
+			aves = new RoadName[ 50 ];
+
+			for ( int roadNumber = 0; roadNumber < 50; ++roadNumber ) {
+				streets[roadNumber] = new RoadName( RoadType.Street, roadNumber );
+				aves[roadNumber] = new RoadName( RoadType.Avenue, roadNumber );
+			}
+		}
+
+		private final RoadType roadType;
+		private final int roadNum;
+
+		public static RoadName fromArgs( RoadType type, int roadNum ) {
+			if ( roadNum > 49 || roadNum < 0 ) {
+				return INVALID_ROAD;
+			}
+
+			if ( type == RoadType.Avenue ) {
+				return aves[roadNum];
+			}
+
+			return streets[roadNum];
+		}
+
+		public static RoadName fromDesc( String desc ) {
+			int roadNum = Integer.parseInt( desc.substring( 1 ) );
+
+			if ( desc.startsWith( "A" ) ) {
+				return fromArgs( RoadType.Avenue, roadNum );
+			}
+
+			if ( desc.startsWith( "S" ) ) {
+				return fromArgs( RoadType.Street, roadNum );
+			}
+
+			return INVALID_ROAD;
+		}
+
+		public static RoadName next( RoadName current, Direction heading ) {
+			if ( current.roadType == RoadType.Street && ( heading == Direction.East || heading == Direction.West ) ) {
+				return current;
+			}
+
+			if ( current.roadType == RoadType.Avenue && ( heading == Direction.North || heading == Direction.South ) ) {
+				return current;
+			}
+
+			switch ( heading ) {
+				case North :
+					return fromArgs( RoadType.Street, current.getRoadNum() - 1 );
+				case South :
+					return fromArgs( RoadType.Street, current.getRoadNum() + 1 );
+				case East :
+					return fromArgs( RoadType.Avenue, current.getRoadNum() - 1 );
+				case West :
+					return fromArgs( RoadType.Avenue, current.getRoadNum() + 1 );
+			}
+
+			return current;
+		}
+
+		public RoadName( RoadType roadType, int roadNum ) {
+			this.roadType = roadType;
+			this.roadNum = roadNum;
+		}
+
+		public boolean isValid() {
+			return !this.equals( INVALID_ROAD );
+		}
+
+		public RoadType getRoadType() {
+			return roadType;
+		}
+
+		public int getRoadNum() {
+			return roadNum;
 		}
 
 		@Override
@@ -213,15 +462,15 @@ class Main {
 
 	}
 
-	private static enum RoadType {
+	protected static enum RoadType {
 		Street, Avenue
 	}
 
-	private static enum SideOfOddAddresses {
+	protected static enum SideOfOddAddresses {
 		Right, Left
 	}
 
-	private static enum Direction {
+	protected static enum Direction {
 		North( SideOfOddAddresses.Left ), South( SideOfOddAddresses.Right ), East( SideOfOddAddresses.Left ), West( SideOfOddAddresses.Right );
 
 		private SideOfOddAddresses oddSide;
