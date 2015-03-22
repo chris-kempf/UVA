@@ -46,7 +46,7 @@ class Main {
 		return false;
 	}
 
-	private static class Substitution {
+	protected static class Substitution {
 		private static final int I = 0;
 		private static final int V = 1;
 		private static final int X = 2;
@@ -82,6 +82,12 @@ class Main {
 			return unused;
 		}
 
+		public Set<Character> subbedChars() {
+			Set<Character> subbed = new HashSet<Character>();
+
+			return subbed;
+		}
+
 		public boolean haveSub( char roman ) {
 			return roman == 0 || subs[getSubIdx( roman )] != UNSET;
 		}
@@ -101,7 +107,7 @@ class Main {
 		private Set<Integer> initUnsubbed() {
 			Set<Integer> unused = new HashSet<Integer>();
 
-			for ( int i = 0; i < 9; ++i ) {
+			for ( int i = 0; i < 10; ++i ) {
 				unused.add( i );
 			}
 
@@ -130,31 +136,50 @@ class Main {
 
 	private static class SubstitutionHelper {
 
-		public List<Substitution> validSubs( Set<Character> leadingNumerals, Substitution current, Set<Character> numeralsToSub ) {
+		public List<Substitution> validSubs( Substitution current, char numeral ) {
 			List<Substitution> subs = new ArrayList<Substitution>();
 			Set<Integer> unused = current.unSubbed();
+
+			for ( int one : unused ) {
+				addSubIfValid( current, subs, numeral, one );
+			}
 
 			return subs;
 		}
 
+		private void addSubIfValid( Substitution current, List<Substitution> subs, char numeral, int subValue ) {
+			if ( numeral != 0 ) {
+				Substitution substitution = new Substitution( current );
+				substitution.addSub( numeral, subValue );
+				subs.add( substitution );
+			}
+		}
+
 	}
 
-	private static class SubstitutionManager {
+	protected static class SubstitutionManager {
 		private char[][] grid;
+		private int subIdx;
 
 		public SubstitutionManager( String addendOne, String addendTwo, String sum ) {
 			int max = Math.max( addendOne.length(), Math.max( addendTwo.length(), sum.length() ) );
 			initGrid( max + 1 );
 
+			subIdx = max;
 			init( addendOne, addendTwo, sum );
 		}
 
-		public void sub( Set<Character> leadingNumerals ) {
-			int idx = grid[0].length - 1;
+		public Set<Character> getNextNumeralsToSub() {
+			Set<Character> numerals = new HashSet<Character>();
 
-			for ( int i = idx; idx > 0; ++idx ) {
-
+			for ( int i = 0; i < grid.length; ++i ) {
+				if ( grid[i][subIdx] != 0 ) {
+					numerals.add( grid[i][subIdx] );
+				}
 			}
+
+			--subIdx;
+			return numerals;
 		}
 
 		public boolean validForSub( Substitution subs ) {
@@ -218,10 +243,11 @@ class Main {
 		public Result getResult( String addendOne, String addendTwo, String sum ) {
 			SubstitutionManager manager = new SubstitutionManager( addendOne, addendTwo, sum );
 			Set<Character> usedNumerals = getUsedNumerals( addendOne, addendTwo, sum );
+			Set<Character> leadingNumerals = getLeadingNumerals( addendOne, addendTwo, sum );
+
 			char[] one = addendOne.toCharArray();
 			char[] two = addendTwo.toCharArray();
 			char[] three = sum.toCharArray();
-			Set<Character> leadingNumerals = getLeadingNumerals( addendOne, addendTwo, sum );
 
 			int validSums = 0;
 

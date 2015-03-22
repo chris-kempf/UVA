@@ -28,7 +28,7 @@ class Main {
 				tokenizer.nextToken();
 				Variable variable = symbols.getVariable( tokenizer.nextToken() );
 
-				if ( variable.IsEvaluated() ) {
+				if ( variable.isEvaluated() ) {
 					System.out.println( variable.value );
 				} else {
 					System.out.println( UNDEF );
@@ -48,7 +48,7 @@ class Main {
 			Variable variable = symbolToVariable.get( variableName );
 
 			if ( variable != null ) {
-				return variable.IsEvaluated();
+				return variable.isEvaluated();
 			}
 
 			return false;
@@ -73,6 +73,10 @@ class Main {
 
 	}
 
+	private static class Expression {
+		
+	}
+	
 	private static class Variable {
 		private int value;
 		private boolean evaluated;
@@ -82,7 +86,7 @@ class Main {
 			evaluated = true;
 		}
 
-		public boolean IsEvaluated() {
+		public boolean isEvaluated() {
 			return evaluated;
 		}
 
