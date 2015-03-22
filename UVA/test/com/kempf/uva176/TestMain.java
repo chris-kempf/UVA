@@ -144,6 +144,29 @@ public class TestMain extends TestCase {
 		assertEquals( RoadName.fromArgs( RoadType.Avenue, 23 ), west.getAve() );
 	}
 
+	public void testAddressDistToIntersectionByDir() {
+		Address address = new Address( RoadName.fromArgs( RoadType.Street, 35 ), 2403 );
+		assertEquals( 1, address.distanceToIntersection( Direction.East ) );
+		assertEquals( 48, address.distanceToIntersection( Direction.West ) );
+
+		address = new Address( RoadName.fromArgs( RoadType.Avenue, 10 ), 1599 );
+		assertEquals( 0, address.distanceToIntersection( Direction.South ) );
+		assertEquals( 49, address.distanceToIntersection( Direction.North ) );
+	}
+
+	public void testAddressDistToIntersectionByInt() {
+		Address address = new Address( RoadName.fromArgs( RoadType.Street, 35 ), 2403 );
+		Intersection intersection = new Intersection( RoadName.fromArgs( RoadType.Street, 35 ), RoadName.fromArgs( RoadType.Avenue, 49 ) );
+		assertEquals( 2497, address.distanceToIntersection( intersection ) );
+
+		address = new Address( RoadName.fromArgs( RoadType.Avenue, 4 ), 2403 );
+		intersection = new Intersection( RoadName.fromArgs( RoadType.Street, 1 ), RoadName.fromArgs( RoadType.Avenue, 4 ) );
+		assertEquals( 2303, address.distanceToIntersection( intersection ) );
+
+		intersection = new Intersection( RoadName.fromArgs( RoadType.Street, 24 ), RoadName.fromArgs( RoadType.Avenue, 34 ) );
+		assertEquals( Address.NO_SIMPLE_PATH, address.distanceToIntersection( intersection ) );
+	}
+
 	private ObstacleManager loadManager() {
 		ObstacleManager manager = new ObstacleManager();
 

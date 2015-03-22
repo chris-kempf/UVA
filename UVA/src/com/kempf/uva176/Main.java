@@ -28,13 +28,67 @@ class Main {
 			data = new StringTokenizer( addresses );
 			Address start = new Address( RoadName.fromDesc( data.nextToken() ), Integer.parseInt( data.nextToken() ) );
 			Address end = new Address( RoadName.fromDesc( data.nextToken() ), Integer.parseInt( data.nextToken() ) );
-			move( start, end, manager );
+			System.out.println( getDistBetweenAddresses( start, end, manager ) );
 		}
 	}
 
-	private void move( Address start, Address end, ObstacleManager manager ) {
+	private int getDistBetweenAddresses( Address start, Address end, ObstacleManager manager ) {
 		int[][] bestDistsToIntersection = getDistGrid();
 		Stack<Move> moves = new Stack<Move>();
+		moves.add( getFirstMove( start, manager ) );
+		int shortestDistToTarget = Integer.MAX_VALUE;
+
+		while ( !moves.isEmpty() ) {
+			Move move = moves.pop();
+			Intersection intersection = move.getLocation().getIntersection();
+			int distFromIntersectionToEnd = end.distanceToIntersection( intersection );
+			if ( distFromIntersectionToEnd != Address.NO_SIMPLE_PATH && distFromIntersectionToEnd <= 100 ) {
+				int curDist = move.dist + distFromIntersectionToEnd / 2;
+
+				if ( curDist < shortestDistToTarget ) {
+					shortestDistToTarget = curDist;
+				}
+
+				continue;
+			}
+
+			int streetNumber = intersection.getStreet().getRoadNum();
+			int aveNumber = intersection.getAve().getRoadNum();
+
+			if ( move.getDist() < bestDistsToIntersection[streetNumber][aveNumber] ) {
+				bestDistsToIntersection[streetNumber][aveNumber] = move.getDist();
+
+				for ( Direction direction : Direction.values() ) {
+					Intersection nextIntersection = Intersection.nextInDirection( intersection, direction );
+
+					if ( nextIntersection.isValid() ) {
+						if ( manager.canReachIntersectionFromIntersection( intersection, nextIntersection ) ) {
+							int distToNext = move.getDist() + 50;
+
+							if ( distToNext < bestDistsToIntersection[nextIntersection.getStreet().getRoadNum()][nextIntersection.getAve()
+									.getRoadNum()] ) {
+								moves.add( new Move( new Location( nextIntersection ), move.getDist() + 50 ) );
+							}
+						}
+					}
+				}
+			}
+		}
+
+		return shortestDistToTarget;
+	}
+
+	private Move getFirstMove( Address start, ObstacleManager manager ) {
+		Direction initialDirection = getInitialDirection( start );
+		Intersection intersection = start.getIntersectionForHeading( initialDirection );
+
+		if ( manager.canReachIntersectionFromAddress( intersection, start ) ) {
+			return new Move( new Location( intersection ), start.distanceToIntersection( initialDirection ) );
+		} else {
+			initialDirection = Direction.getOpposite( initialDirection );
+
+			return new Move( new Location( start.getIntersectionForHeading( initialDirection ) ), 50 );
+		}
 	}
 
 	private int[][] getDistGrid() {
@@ -49,11 +103,7 @@ class Main {
 		return bestDistsToIntersection;
 	}
 
-	private int blockedAt( Direction heading, RoadName road, ObstacleManager manager ) {
-		return -1;
-	}
-
-	private Direction getDirection( Address start ) {
+	private Direction getInitialDirection( Address start ) {
 		if ( start.onAve() ) {
 			if ( start.address % 2 == 1 ) {
 				return Direction.South;
@@ -85,9 +135,22 @@ class Main {
 	}
 
 	protected static class Move {
-		private Direction heading;
-		private Intersection intersection;
+		private Location location;
 		private int dist;
+
+		public Move( Location location, int dist ) {
+			this.location = location;
+			this.dist = dist;
+		}
+
+		public Location getLocation() {
+			return location;
+		}
+
+		public int getDist() {
+			return dist;
+		}
+
 	}
 
 	protected static class Intersection {
@@ -324,12 +387,62 @@ class Main {
 	}
 
 	protected static class Address {
+		public static final int NO_SIMPLE_PATH = -1;
+
 		private final RoadName road;
 		private final int address;
 
 		public Address( RoadName road, int address ) {
 			this.road = road;
 			this.address = address;
+		}
+
+		public int distanceToIntersection( Intersection intersection ) {
+			if ( onStreet() ) {
+				if ( road.equals( intersection.getStreet() ) ) {
+					return Math.abs( address - intersection.getAve().getRoadNum() * 100 );
+				}
+			} else {
+				if ( road.equals( intersection.getAve() ) ) {
+					return Math.abs( address - intersection.getStreet().getRoadNum() * 100 );
+				}
+			}
+
+			return NO_SIMPLE_PATH;
+		}
+
+		public int distanceToIntersection( Direction heading ) {
+			if ( onStreet() ) {
+				if ( heading == Direction.East ) {
+					return address % 100 / 2;
+				} else {
+					return ( 100 - ( address % 100 ) ) / 2;
+				}
+			} else {
+				if ( heading == Direction.North ) {
+					return address % 100 / 2;
+				} else {
+					return ( 100 - ( address % 100 ) ) / 2;
+				}
+			}
+		}
+
+		public Intersection getIntersectionForHeading( Direction heading ) {
+			if ( onStreet() ) {
+				if ( heading == Direction.East ) {
+					return new Intersection( road, RoadName.fromArgs( RoadType.Avenue, address / 100 + 1 ) );
+				} else {
+					return new Intersection( road, RoadName.fromArgs( RoadType.Avenue, address / 100 ) );
+				}
+			} else {
+				if ( heading == Direction.North ) {
+					return new Intersection( RoadName.fromArgs( RoadType.Avenue, address / 100 ), road );
+				} else {
+					new Intersection( RoadName.fromArgs( RoadType.Avenue, address / 100 + 1 ), road );
+				}
+			}
+
+			return null;
 		}
 
 		public boolean onStreet() {
@@ -466,17 +579,22 @@ class Main {
 		Street, Avenue
 	}
 
-	protected static enum SideOfOddAddresses {
-		Right, Left
-	}
-
 	protected static enum Direction {
-		North( SideOfOddAddresses.Left ), South( SideOfOddAddresses.Right ), East( SideOfOddAddresses.Left ), West( SideOfOddAddresses.Right );
+		North, South, East, West;
 
-		private SideOfOddAddresses oddSide;
+		public static Direction getOpposite( Direction dir ) {
+			switch ( dir ) {
+				case North :
+					return South;
+				case East :
+					return West;
+				case South :
+					return North;
+				case West :
+					return East;
+			}
 
-		private Direction( SideOfOddAddresses oddSide ) {
-			this.oddSide = oddSide;
+			return dir;
 		}
 	}
 
