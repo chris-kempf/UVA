@@ -399,6 +399,8 @@ class Main {
 
 		public int distanceToIntersection( Intersection intersection ) {
 			if ( onStreet() ) {
+				int avenue = intersection.getAve().getRoadNum();
+				
 				if ( road.equals( intersection.getStreet() ) ) {
 					return Math.abs( address - intersection.getAve().getRoadNum() * 100 );
 				}
