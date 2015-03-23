@@ -47,6 +47,8 @@ class Main {
 	}
 
 	protected static class Substitution {
+		private static final char[] ROMANS = new char[] { 'I', 'V', 'X', 'L', 'C', 'D', 'M' };
+
 		private static final int I = 0;
 		private static final int V = 1;
 		private static final int X = 2;
@@ -70,7 +72,7 @@ class Main {
 			}
 		}
 
-		public Set<Integer> unSubbed() {
+		public Set<Integer> unSubbedNumbers() {
 			Set<Integer> unused = initUnsubbed();
 
 			for ( int i = 0; i < subs.length; ++i ) {
@@ -84,6 +86,12 @@ class Main {
 
 		public Set<Character> subbedChars() {
 			Set<Character> subbed = new HashSet<Character>();
+
+			for ( int i = 0; i < ROMANS.length; ++i ) {
+				if ( subs[i] != UNSET ) {
+					subbed.add( ROMANS[i] );
+				}
+			}
 
 			return subbed;
 		}
@@ -134,25 +142,112 @@ class Main {
 		}
 	}
 
-	private static class SubstitutionHelper {
+	protected static class SubstitutionHelper {
 
-		public List<Substitution> validSubs( Substitution current, char numeral ) {
+		public List<Substitution> getValidSubs( Substitution current, Set<Character> romansToSub, Set<Character> leadingRomans ) {
 			List<Substitution> subs = new ArrayList<Substitution>();
-			Set<Integer> unused = current.unSubbed();
+			Set<Integer> unused = current.unSubbedNumbers();
+			List<Character> unusedRomans = getUnsubbedRomans( current, romansToSub );
 
-			for ( int one : unused ) {
-				addSubIfValid( current, subs, numeral, one );
+			if ( unusedRomans.size() == 1 ) {
+				subOne( current, unusedRomans.get( 0 ), unused, leadingRomans, subs );
+			}
+
+			if ( unusedRomans.size() == 2 ) {
+				subTwo( current, unusedRomans.get( 0 ), unusedRomans.get( 0 ), unused, leadingRomans, subs );
+			}
+
+			if ( unusedRomans.size() == 3 ) {
+				subThree( current, unusedRomans.get( 0 ), unusedRomans.get( 0 ), unusedRomans.get( 0 ), unused, leadingRomans, subs );
 			}
 
 			return subs;
 		}
 
-		private void addSubIfValid( Substitution current, List<Substitution> subs, char numeral, int subValue ) {
-			if ( numeral != 0 ) {
+		private void subOne( Substitution current, char roman, Set<Integer> unused, Set<Character> leadingRomans, List<Substitution> subs ) {
+			for ( int arabic : unused ) {
+				if ( arabic == 0 && leadingRomans.contains( roman ) ) {
+					continue;
+				}
+
 				Substitution substitution = new Substitution( current );
-				substitution.addSub( numeral, subValue );
+				substitution.addSub( roman, arabic );
 				subs.add( substitution );
 			}
+		}
+
+		private void subTwo( Substitution current, char roman1, char roman2, Set<Integer> unused, Set<Character> leadingRomans,
+				List<Substitution> subs ) {
+
+			for ( int ar1 : unused ) {
+				if ( ar1 == 0 && leadingRomans.contains( roman1 ) ) {
+					continue;
+				}
+
+				for ( int ar2 : unused ) {
+					if ( ar2 == 0 && leadingRomans.contains( roman2 ) ) {
+						continue;
+					}
+
+					if ( ar2 == ar1 ) {
+						continue;
+					}
+
+					Substitution substitution = new Substitution( current );
+					substitution.addSub( roman1, ar1 );
+					substitution.addSub( roman2, ar2 );
+					subs.add( substitution );
+				}
+			}
+		}
+
+		private void subThree( Substitution current, char roman1, char roman2, char roman3, Set<Integer> unused, Set<Character> leadingRomans,
+				List<Substitution> subs ) {
+
+			for ( int ar1 : unused ) {
+				if ( ar1 == 0 && leadingRomans.contains( roman1 ) ) {
+					continue;
+				}
+
+				for ( int ar2 : unused ) {
+					if ( ar2 == 0 && leadingRomans.contains( roman2 ) ) {
+						continue;
+					}
+
+					if ( ar1 == ar2 ) {
+						continue;
+					}
+
+					for ( int ar3 : unused ) {
+						if ( ar3 == 0 && leadingRomans.contains( roman3 ) ) {
+							continue;
+						}
+
+						if ( ar2 == ar3 ) {
+							continue;
+						}
+
+						Substitution substitution = new Substitution( current );
+						substitution.addSub( roman1, ar1 );
+						substitution.addSub( roman2, ar2 );
+						substitution.addSub( roman3, ar3 );
+						subs.add( substitution );
+					}
+				}
+			}
+		}
+
+		private List<Character> getUnsubbedRomans( Substitution current, Set<Character> romansToSub ) {
+			List<Character> unusedRomansToSub = new ArrayList<Character>();
+			Set<Character> usedRomans = current.subbedChars();
+
+			for ( char sub : romansToSub ) {
+				if ( !usedRomans.contains( sub ) ) {
+					unusedRomansToSub.add( sub );
+				}
+			}
+
+			return unusedRomansToSub;
 		}
 
 	}
@@ -167,6 +262,10 @@ class Main {
 
 			subIdx = max;
 			init( addendOne, addendTwo, sum );
+		}
+
+		public boolean canMakeMoreSubs() {
+			return subIdx > 0;
 		}
 
 		public Set<Character> getNextNumeralsToSub() {
@@ -242,12 +341,18 @@ class Main {
 
 		public Result getResult( String addendOne, String addendTwo, String sum ) {
 			SubstitutionManager manager = new SubstitutionManager( addendOne, addendTwo, sum );
-			Set<Character> usedNumerals = getUsedNumerals( addendOne, addendTwo, sum );
 			Set<Character> leadingNumerals = getLeadingNumerals( addendOne, addendTwo, sum );
+			SubstitutionHelper helper = new SubstitutionHelper();
+			List<Substitution> subs = new ArrayList<Substitution>();
 
-			char[] one = addendOne.toCharArray();
-			char[] two = addendTwo.toCharArray();
-			char[] three = sum.toCharArray();
+			while ( manager.canMakeMoreSubs() ) {
+				List<Substitution> validSubs = new ArrayList<Substitution>();
+				Set<Character> romans = manager.getNextNumeralsToSub();
+
+				for ( Substitution sub : subs ) {
+					validSubs.addAll( helper.getValidSubs( sub, romans, leadingNumerals ) );
+				}
+			}
 
 			int validSums = 0;
 
@@ -258,22 +363,6 @@ class Main {
 			}
 
 			return Result.Ambiguous;
-		}
-
-		private Set<Character> getUsedNumerals( String addendOne, String addendTwo, String sum ) {
-			Set<Character> numerals = new HashSet<Character>();
-
-			addNumerals( addendOne, numerals );
-			addNumerals( addendTwo, numerals );
-			addNumerals( sum, numerals );
-
-			return numerals;
-		}
-
-		private void addNumerals( String num, Set<Character> numerals ) {
-			for ( char numeral : num.toCharArray() ) {
-				numerals.add( numeral );
-			}
 		}
 
 		private Set<Character> getLeadingNumerals( String addendOne, String addendTwo, String sum ) {
