@@ -96,5 +96,6 @@ public class TestMain extends TestCase {
 		assertSame( Result.Valid, sum.getResult( "XX", "XX", "MXC" ) );
 		assertSame( Result.Ambiguous, sum.getResult( "V", "V", "X" ) );
 		assertSame( Result.Impossible, sum.getResult( "X", "X", "XX" ) );
+		assertSame( Result.Impossible, sum.getResult( "MXMIII", "CCXCIX", "MCMXCIII" ) );
 	}
 }
