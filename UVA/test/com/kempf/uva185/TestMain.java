@@ -1,12 +1,13 @@
 package com.kempf.uva185;
 
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 import junit.framework.TestCase;
 
+import com.kempf.uva185.Main.ArabicSum;
+import com.kempf.uva185.Main.Result;
 import com.kempf.uva185.Main.Substitution;
 import com.kempf.uva185.Main.SubstitutionHelper;
 import com.kempf.uva185.Main.SubstitutionManager;
@@ -22,6 +23,26 @@ public class TestMain extends TestCase {
 		assertEquals( 2, sub.getSub( 'I' ) );
 	}
 
+	public void testSubstitutionEquality() {
+		Substitution sub1 = new Substitution();
+		sub1.addSub( 'M', 1 );
+		sub1.addSub( 'X', 9 );
+		sub1.addSub( 'C', 8 );
+
+		Substitution sub2 = new Substitution();
+		sub2.addSub( 'M', 1 );
+		sub2.addSub( 'X', 9 );
+		sub2.addSub( 'C', 8 );
+
+		assertEquals( sub2, sub1 );
+
+		Substitution sub3 = new Substitution();
+		sub3.addSub( 'M', 8 );
+		sub3.addSub( 'X', 9 );
+		sub3.addSub( 'C', 1 );
+		assertNotSame( sub2, sub3 );
+	}
+
 	public void testSubManager() {
 		SubstitutionManager manager = new SubstitutionManager( "XX", "XX", "MXC" );
 		Substitution sub = new Substitution();
@@ -30,6 +51,12 @@ public class TestMain extends TestCase {
 		sub.addSub( 'C', 8 );
 
 		assertTrue( manager.validForSub( sub ) );
+
+		sub = new Substitution();
+		sub.addSub( 'M', 8 );
+		sub.addSub( 'X', 9 );
+		sub.addSub( 'C', 1 );
+		assertFalse( manager.validForSub( sub ) );
 	}
 
 	public void testSubManagerTwo() {
@@ -61,6 +88,13 @@ public class TestMain extends TestCase {
 
 		leading.add( 'V' );
 		leading.add( 'I' );
-		System.out.println( helper.getValidSubs( sub, romans, leading ).size() );
+	}
+
+	public void testArabicSum() {
+		ArabicSum sum = new ArabicSum();
+
+		assertSame( Result.Valid, sum.getResult( "XX", "XX", "MXC" ) );
+		assertSame( Result.Ambiguous, sum.getResult( "V", "V", "X" ) );
+		assertSame( Result.Impossible, sum.getResult( "X", "X", "XX" ) );
 	}
 }

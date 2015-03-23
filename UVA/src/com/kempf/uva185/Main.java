@@ -2,6 +2,7 @@ package com.kempf.uva185;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -140,6 +141,29 @@ class Main {
 					return M;
 			}
 		}
+
+		@Override
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + Arrays.hashCode( subs );
+			return result;
+		}
+
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
+				return true;
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			Substitution other = (Substitution) obj;
+			if ( !Arrays.equals( subs, other.subs ) )
+				return false;
+			return true;
+		}
+
 	}
 
 	protected static class SubstitutionHelper {
@@ -337,7 +361,7 @@ class Main {
 		}
 	}
 
-	private static class ArabicSum {
+	protected static class ArabicSum {
 
 		public Result getResult( String addendOne, String addendTwo, String sum ) {
 			SubstitutionManager manager = new SubstitutionManager( addendOne, addendTwo, sum );
@@ -354,7 +378,7 @@ class Main {
 					validSubs.addAll( helper.getValidSubs( sub, romans, leadingNumerals ) );
 				}
 
-				subs = validSubs;
+				subs = filterInvalidSubs( validSubs, manager );
 			}
 
 			if ( subs.size() == 0 ) {
@@ -364,6 +388,18 @@ class Main {
 			}
 
 			return Result.Ambiguous;
+		}
+
+		private List<Substitution> filterInvalidSubs( List<Substitution> subs, SubstitutionManager manager ) {
+			Set<Substitution> filteredSet = new HashSet<Substitution>();
+
+			for ( Substitution sub : subs ) {
+				if ( manager.validForSub( sub ) ) {
+					filteredSet.add( sub );
+				}
+			}
+
+			return new ArrayList<Substitution>( filteredSet );
 		}
 
 		private Set<Character> getLeadingNumerals( String addendOne, String addendTwo, String sum ) {
@@ -377,7 +413,7 @@ class Main {
 		}
 	}
 
-	private static enum Result {
+	protected static enum Result {
 		Impossible( "impossible" ), Ambiguous( "ambiguous" ), Valid( "valid" ), Unset( "unset" );
 
 		private String description;
