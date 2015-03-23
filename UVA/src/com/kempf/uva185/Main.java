@@ -344,6 +344,7 @@ class Main {
 			Set<Character> leadingNumerals = getLeadingNumerals( addendOne, addendTwo, sum );
 			SubstitutionHelper helper = new SubstitutionHelper();
 			List<Substitution> subs = new ArrayList<Substitution>();
+			subs.add( new Substitution() );
 
 			while ( manager.canMakeMoreSubs() ) {
 				List<Substitution> validSubs = new ArrayList<Substitution>();
@@ -352,13 +353,13 @@ class Main {
 				for ( Substitution sub : subs ) {
 					validSubs.addAll( helper.getValidSubs( sub, romans, leadingNumerals ) );
 				}
+
+				subs = validSubs;
 			}
 
-			int validSums = 0;
-
-			if ( validSums == 0 ) {
+			if ( subs.size() == 0 ) {
 				return Result.Impossible;
-			} else if ( validSums == 1 ) {
+			} else if ( subs.size() == 1 ) {
 				return Result.Valid;
 			}
 
