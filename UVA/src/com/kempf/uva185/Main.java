@@ -85,6 +85,10 @@ class Main {
 			return unused;
 		}
 
+		public boolean isCompleteSub( int distinctChars ) {
+			return subbedChars().size() == distinctChars;
+		}
+
 		public Set<Character> subbedChars() {
 			Set<Character> subbed = new HashSet<Character>();
 
@@ -170,6 +174,7 @@ class Main {
 
 		public List<Substitution> getValidSubs( Substitution current, Set<Character> romansToSub, Set<Character> leadingRomans ) {
 			List<Substitution> subs = new ArrayList<Substitution>();
+			subs.add( current );
 			Set<Integer> unused = current.unSubbedNumbers();
 			List<Character> unusedRomans = getUnsubbedRomans( current, romansToSub );
 
@@ -178,11 +183,11 @@ class Main {
 			}
 
 			if ( unusedRomans.size() == 2 ) {
-				subTwo( current, unusedRomans.get( 0 ), unusedRomans.get( 0 ), unused, leadingRomans, subs );
+				subTwo( current, unusedRomans.get( 0 ), unusedRomans.get( 1 ), unused, leadingRomans, subs );
 			}
 
 			if ( unusedRomans.size() == 3 ) {
-				subThree( current, unusedRomans.get( 0 ), unusedRomans.get( 0 ), unusedRomans.get( 0 ), unused, leadingRomans, subs );
+				subThree( current, unusedRomans.get( 0 ), unusedRomans.get( 1 ), unusedRomans.get( 2 ), unused, leadingRomans, subs );
 			}
 
 			return subs;
@@ -247,7 +252,7 @@ class Main {
 							continue;
 						}
 
-						if ( ar2 == ar3 ) {
+						if ( ar2 == ar3 || ar1 == ar3 ) {
 							continue;
 						}
 
@@ -279,6 +284,7 @@ class Main {
 	protected static class SubstitutionManager {
 		private char[][] grid;
 		private int subIdx;
+		private Set<Character> uniqueSubsNeeded = new HashSet<Character>();
 
 		public SubstitutionManager( String addendOne, String addendTwo, String sum ) {
 			int max = Math.max( addendOne.length(), Math.max( addendTwo.length(), sum.length() ) );
@@ -290,6 +296,10 @@ class Main {
 
 		public boolean canMakeMoreSubs() {
 			return subIdx > 0;
+		}
+
+		public int getUniqueSubsNeeded() {
+			return uniqueSubsNeeded.size();
 		}
 
 		public Set<Character> getNextNumeralsToSub() {
@@ -355,6 +365,7 @@ class Main {
 
 			while ( processed < roman.length() ) {
 				grid[idx][loc] = roman.charAt( len - processed - 1 );
+				uniqueSubsNeeded.add( roman.charAt( len - processed - 1 ) );
 				--loc;
 				++processed;
 			}
@@ -381,6 +392,7 @@ class Main {
 				subs = filterInvalidSubs( validSubs, manager );
 			}
 
+			subs = completeSubs( subs, manager );
 			if ( subs.size() == 0 ) {
 				return Result.Impossible;
 			} else if ( subs.size() == 1 ) {
@@ -388,6 +400,19 @@ class Main {
 			}
 
 			return Result.Ambiguous;
+		}
+
+		private List<Substitution> completeSubs( List<Substitution> subs, SubstitutionManager manager ) {
+			Set<Substitution> complete = new HashSet<Substitution>();
+			int subsNeeded = manager.getUniqueSubsNeeded();
+
+			for ( Substitution sub : subs ) {
+				if ( sub.isCompleteSub( subsNeeded ) ) {
+					complete.add( sub );
+				}
+			}
+
+			return new ArrayList<Substitution>( complete );
 		}
 
 		private List<Substitution> filterInvalidSubs( List<Substitution> subs, SubstitutionManager manager ) {

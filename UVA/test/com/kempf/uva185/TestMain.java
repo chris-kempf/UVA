@@ -80,15 +80,15 @@ public class TestMain extends TestCase {
 		Set<Character> romans = new HashSet<Character>();
 		List<Substitution> subList = helper.getValidSubs( sub, romans, leading );
 
-		assertEquals( 0, subList.size() );
+		assertEquals( 1, subList.size() );
 
 		romans.add( 'I' );
 		romans.add( 'M' );
 		subList = helper.getValidSubs( sub, romans, leading );
-		assertEquals( 9, subList.size() );
+		assertEquals( 10, subList.size() );
 
 		romans.add( 'V' );
-		assertEquals( 72, helper.getValidSubs( sub, romans, leading ).size() );
+		assertEquals( 73, helper.getValidSubs( sub, romans, leading ).size() );
 
 		leading.add( 'V' );
 		leading.add( 'I' );
@@ -114,18 +114,15 @@ public class TestMain extends TestCase {
 	public void testRomanSums() {
 		List<RomanNumber> romans = getNumerals();
 
-		for ( int i = 100; i < 200; ++i ) {
+		for ( int i = 75; i < 80; ++i ) {
 			RomanNumber one = romans.get( i );
 
-			for ( int j = 100; j < 200; ++j ) {
+			for ( int j = 85; j < 90; ++j ) {
 				RomanNumber two = romans.get( j );
 
-				for ( int k = 200; k < 400; ++k ) {
+				for ( int k = 160; k < 170; ++k ) {
 					RomanNumber three = romans.get( k );
-					
-					if ( one.getNumber() + two.getNumber() == three.getNumber() ) {
-						System.out.println( one.getNumberString() + "+" + two.getNumberString() + "=" + three.getNumberString()  );
-					} 
+					System.out.println( one.getNumberString() + "+" + two.getNumberString() + "=" + three.getNumberString() );
 				}
 			}
 		}
