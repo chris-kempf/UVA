@@ -22,7 +22,7 @@ class Main {
 			}
 
 			if ( heightFirst == 1 && workers == 1 ) {
-				System.out.println( "0 1 " );
+				System.out.println( "0 1" );
 			} else {
 				CatKey key = new CatKey( heightFirst, workers );
 				CatResults results = catToResults.get( key );
@@ -35,7 +35,7 @@ class Main {
 		Map<CatKey, CatResults> catToN = new HashMap<CatKey, CatResults>();
 		int heightLim = (int) Math.sqrt( Integer.MAX_VALUE );
 
-		for ( int N = 2; N < heightLim; ++N ) {
+		for ( int N = 1; N < heightLim; ++N ) {
 			for ( int level = 1; level < 32; ++level ) {
 				long heightInitial = (long) Math.pow( ( N + 1 ), level );
 				long workers = (long) Math.pow( N, level );
@@ -43,10 +43,8 @@ class Main {
 				if ( heightInitial > Integer.MAX_VALUE ) {
 					break;
 				}
-				//				if ( N == 6 && level == 3 ) {
-				//
-				//				}
-				catToN.put( new CatKey( (int) heightInitial, (int) workers ), computeCatResults( level, (int) heightInitial, (int) workers ) );
+				
+				catToN.put( new CatKey( (int) heightInitial, (int) workers ), computeCatResults( N, (int) heightInitial, (int) workers ) );
 			}
 		}
 
@@ -71,26 +69,6 @@ class Main {
 		}
 
 		return new CatResults( totalCats, totalHeight );
-	}
-
-	private void computeResults( int N, int heightFirst, int workers ) {
-		long totalHeight = heightFirst;
-		long currentHeight = heightFirst;
-		long totalCats = 1;
-		long catsForRound = 1;
-
-		while ( currentHeight > 1 ) {
-			catsForRound *= N;
-
-			currentHeight /= ( N + 1 );
-			totalHeight += currentHeight * catsForRound;
-
-			if ( currentHeight != 1 ) {
-				totalCats += catsForRound;
-			}
-		}
-
-		System.out.println( totalCats + " " + totalHeight );
 	}
 
 	private static class CatResults {
