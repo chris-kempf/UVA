@@ -1,14 +1,16 @@
 package com.kempf.uva107;
 
 import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.StringTokenizer;
 
 class Main {
-	private static final double EPS = 0.000000001;
 
 	void solve() {
 		String input;
 		StringTokenizer data;
+		Map<CatKey, CatResults> catToResults = loadCatMap();
 
 		while ( ( input = Main.readln( 255 ) ) != null ) {
 			data = new StringTokenizer( input );
@@ -22,54 +24,53 @@ class Main {
 			if ( heightFirst == 1 && workers == 1 ) {
 				System.out.println( "0 1 " );
 			} else {
-				lastStandOfSuess2( heightFirst, workers );
+				CatKey key = new CatKey( heightFirst, workers );
+				CatResults results = catToResults.get( key );
+				System.out.println( results.totalCats + " " + results.totalHeight );
 			}
 		}
 	}
 
-	private void lastStandOfSuess2( int height, int workers ) {
-		int maxN = Math.max( height, workers );
+	private Map<CatKey, CatResults> loadCatMap() {
+		Map<CatKey, CatResults> catToN = new HashMap<CatKey, CatResults>();
+		int heightLim = (int) Math.sqrt( Integer.MAX_VALUE );
 
-		int left = 0;
-		int N = maxN / 2;
-		int right = maxN;
+		for ( int N = 2; N < heightLim; ++N ) {
+			for ( int level = 1; level < 32; ++level ) {
+				long heightInitial = (long) Math.pow( ( N + 1 ), level );
+				long workers = (long) Math.pow( N, level );
 
-		BinarySearchStep step = BinarySearchStep.Start;
-		while ( ( step = checkN( N, height, workers ) ) != BinarySearchStep.Middle ) {
-			if ( step == BinarySearchStep.Left ) {
-				right = N;
-				N = ( left + right ) / 2;
-			} else {
-				left = N;
-				N = ( right + N ) / 2;
+				if ( heightInitial > Integer.MAX_VALUE ) {
+					break;
+				}
+				//				if ( N == 6 && level == 3 ) {
+				//
+				//				}
+				catToN.put( new CatKey( (int) heightInitial, (int) workers ), computeCatResults( level, (int) heightInitial, (int) workers ) );
 			}
 		}
+
+		return catToN;
 	}
 
-	private BinarySearchStep checkN( int N, int height, int workers ) {
-		int nPlus1 = N + 1;
+	private CatResults computeCatResults( int N, int heightFirst, int workers ) {
+		long totalHeight = heightFirst;
+		long currentHeight = heightFirst;
+		long totalCats = 1;
+		long catsForRound = 1;
 
-		while ( height > 1 && workers > 1 ) {
-			height /= nPlus1;
-            workers /= N;
-		}
+		while ( currentHeight > 1 ) {
+			catsForRound *= N;
 
-		
-		return BinarySearchStep.Left;
-	}
+			currentHeight /= ( N + 1 );
+			totalHeight += currentHeight * catsForRound;
 
-	private void lastStandOfSuess( double height, double workers ) {
-		for ( double k = 1; k < 31; ++k ) {
-			double workerRoot = Math.pow( workers, 1.0 / k );
-			int NFromWorkers = Math.abs( Math.round( workerRoot ) - workerRoot ) < EPS ? (int) Math.round( workerRoot ) : (int) workerRoot;
-			double heightRoot = Math.pow( height, 1.0 / k );
-			int NFromHeight = Math.abs( Math.round( heightRoot ) - heightRoot ) < EPS ? (int) Math.round( heightRoot ) - 1 : (int) heightRoot - 1;
-
-			if ( NFromWorkers == NFromHeight ) {
-				computeResults( NFromWorkers, (int) height, (int) workers );
-				return;
+			if ( currentHeight != 1 ) {
+				totalCats += catsForRound;
 			}
 		}
+
+		return new CatResults( totalCats, totalHeight );
 	}
 
 	private void computeResults( int N, int heightFirst, int workers ) {
@@ -92,8 +93,51 @@ class Main {
 		System.out.println( totalCats + " " + totalHeight );
 	}
 
-	private static enum BinarySearchStep {
-		Left, Middle, Right, Start
+	private static class CatResults {
+		private long totalCats;
+		private long totalHeight;
+
+		public CatResults( long totalCats, long totalHeight ) {
+			this.totalCats = totalCats;
+			this.totalHeight = totalHeight;
+		}
+
+	}
+
+	private static class CatKey {
+		private int heightFirst;
+		private int numWorkers;
+
+		public CatKey( int heightFirst, int numWorkers ) {
+			this.heightFirst = heightFirst;
+			this.numWorkers = numWorkers;
+		}
+
+		@Override
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + heightFirst;
+			result = prime * result + numWorkers;
+			return result;
+		}
+
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
+				return true;
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			CatKey other = (CatKey) obj;
+			if ( heightFirst != other.heightFirst )
+				return false;
+			if ( numWorkers != other.numWorkers )
+				return false;
+			return true;
+		}
+
 	}
 
 	static String readln( int maxLg ) {

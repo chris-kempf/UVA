@@ -34,10 +34,10 @@ class Main {
 
 			if ( addendOne.getNumber() + addendTwo.getNumber() == sum.getNumber() ) {
 				System.out.println( CORRECT + " "
-						+ arabicSum.getResult( addendOne.getNumberString(), addendTwo.getNumberString(), sum.getNumberString() ) );
+						+ arabicSum.getResult( addendOne.getNumberString(), addendTwo.getNumberString(), sum.getNumberString() ).getDescription() );
 			} else {
 				System.out.println( INCORRECT + " "
-						+ arabicSum.getResult( addendOne.getNumberString(), addendTwo.getNumberString(), sum.getNumberString() ) );
+						+ arabicSum.getResult( addendOne.getNumberString(), addendTwo.getNumberString(), sum.getNumberString() ).getDescription() );
 			}
 		}
 	}
@@ -428,7 +428,7 @@ class Main {
 
 	}
 
-	private static class RomanNumber {
+	protected static class RomanNumber {
 		private static Map<Character, NumeralValue> numeralToValue = new HashMap<Character, NumeralValue>();
 
 		static {
@@ -473,7 +473,21 @@ class Main {
 		}
 
 		private void calcWithSubtraction() {
+			asSubtractedRoman = 0;
+			NumeralValue prev = null;
 
+			for ( int i = 0; i < number.length(); ++i ) {
+				if ( i > 0 ) {
+					prev = numeralToValue.get( number.charAt( i - 1 ) );
+				}
+
+				NumeralValue next = numeralToValue.get( number.charAt( i ) );
+				if ( prev != null && prev.value < next.value ) {
+					asSubtractedRoman -= 2 * prev.value;
+				}
+
+				asSubtractedRoman += next.value;
+			}
 		}
 
 		private void calcNormal() {
@@ -494,6 +508,8 @@ class Main {
 				if ( next.value > current.value ) {
 					return false;
 				}
+
+				current = next;
 			}
 
 			return true;

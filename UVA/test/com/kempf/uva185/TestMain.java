@@ -8,6 +8,7 @@ import junit.framework.TestCase;
 
 import com.kempf.uva185.Main.ArabicSum;
 import com.kempf.uva185.Main.Result;
+import com.kempf.uva185.Main.RomanNumber;
 import com.kempf.uva185.Main.Substitution;
 import com.kempf.uva185.Main.SubstitutionHelper;
 import com.kempf.uva185.Main.SubstitutionManager;
@@ -88,6 +89,14 @@ public class TestMain extends TestCase {
 
 		leading.add( 'V' );
 		leading.add( 'I' );
+	}
+
+	public void testRomanNumber() {
+		assertEquals( 1993, new RomanNumber( "MDCCCCLXXXXIII" ).getNumber() );
+		assertEquals( 1993, new RomanNumber( "MXMIII" ).getNumber() );
+		assertEquals( 294, new RomanNumber( "CCXCIV" ).getNumber() );
+		assertEquals( 299, new RomanNumber( "CCXCIX" ).getNumber() );
+		assertEquals( 299, new RomanNumber( "CCIC" ).getNumber() );
 	}
 
 	public void testArabicSum() {
