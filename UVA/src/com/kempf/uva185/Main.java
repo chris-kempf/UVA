@@ -42,11 +42,6 @@ class Main {
 		}
 	}
 
-	public boolean isNormalRomanSum() {
-
-		return false;
-	}
-
 	protected static class Substitution {
 		private static final char[] ROMANS = new char[] { 'I', 'V', 'X', 'L', 'C', 'D', 'M' };
 
@@ -546,6 +541,7 @@ class Main {
 
 		private static class NumeralValue {
 			private int value;
+			@SuppressWarnings("unused")
 			private Column column;
 
 			public NumeralValue( int value, Column column ) {
@@ -577,8 +573,8 @@ class Main {
 	}
 
 	public static void main( String args[] ) {
-		Main myWork = new Main();
-		myWork.solve();
+		Main solver = new Main();
+		solver.solve();
 	}
 
 }
