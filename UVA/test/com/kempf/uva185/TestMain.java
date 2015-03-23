@@ -1,5 +1,8 @@
 package com.kempf.uva185;
 
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -107,4 +110,50 @@ public class TestMain extends TestCase {
 		assertSame( Result.Impossible, sum.getResult( "X", "X", "XX" ) );
 		assertSame( Result.Impossible, sum.getResult( "MXMIII", "CCXCIX", "MCMXCIII" ) );
 	}
+
+	public void testRomanSums() {
+		List<RomanNumber> romans = getNumerals();
+
+		for ( int i = 100; i < 200; ++i ) {
+			RomanNumber one = romans.get( i );
+
+			for ( int j = 100; j < 200; ++j ) {
+				RomanNumber two = romans.get( j );
+
+				for ( int k = 200; k < 400; ++k ) {
+					RomanNumber three = romans.get( k );
+					
+					if ( one.getNumber() + two.getNumber() == three.getNumber() ) {
+						System.out.println( one.getNumberString() + "+" + two.getNumberString() + "=" + three.getNumberString()  );
+					} 
+				}
+			}
+		}
+	}
+
+	private List<RomanNumber> getNumerals() {
+		List<RomanNumber> numbers = new ArrayList<RomanNumber>();
+		try {
+			BufferedReader reader = new BufferedReader( new FileReader( "rsc/roms.txt" ) );
+			String line = null;
+
+			while ( ( line = reader.readLine() ) != null ) {
+				line = line.trim();
+
+				if ( line.isEmpty() ) {
+					continue;
+				}
+
+				String[] numChunks = line.split( " " );
+				numbers.add( new RomanNumber( numChunks[1] ) );
+			}
+
+			reader.close();
+		} catch ( Throwable t ) {
+			t.printStackTrace();
+		}
+
+		return numbers;
+	}
+
 }
