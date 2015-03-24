@@ -144,6 +144,10 @@ class Main {
 					if ( one.key.equals( two.key ) ) {
 						continue;
 					}
+					
+					if ( one.text.equals( "jdy" ) ) {
+						System.out.println( "" );
+					}
 					for ( WordLocation locOne : this.getLocationsForKey( one.key ) ) {
 						for ( WordLocation locTwo : this.getLocationsForKey( two.key ) ) {
 							if ( locOne.overlaps( locTwo ) ) {
