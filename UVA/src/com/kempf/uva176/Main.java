@@ -69,6 +69,8 @@ class Main {
 									.getRoadNum()] ) {
 								moves.add( new Move( new Location( nextIntersection ), move.getDist() + 50 ) );
 							}
+						} else {
+							
 						}
 					}
 				}
@@ -413,6 +415,7 @@ class Main {
 			return NO_SIMPLE_PATH;
 		}
 
+		
 		public int distanceToIntersection( Direction heading ) {
 			if ( onStreet() ) {
 				if ( heading == Direction.East ) {
