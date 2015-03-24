@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -16,12 +17,20 @@ class Main {
 	void solve() throws IOException {
 		String message;
 		AlienInterpreter interpreter = new AlienInterpreter();
-
-		while ( ( message = readNextNonEmptyLine() ) != null ) {
-			if ( message.startsWith( "#" ) ) {
+		boolean expectingCont = false;
+		
+		while ( ( message = Main.readln() ) != null ) {
+			message = message.trim();
+			
+			if ( message.startsWith( "#" ) && message.length() == 1 && !expectingCont ) {
 				break;
 			}
 
+			if ( message.endsWith( "-" ) ) {
+				expectingCont = true;	
+			} else {
+				expectingCont = false;
+			}
 			interpreter.addMessagePiece( message );
 
 			if ( interpreter.isComplete() ) {
@@ -35,6 +44,8 @@ class Main {
 		for ( String word : words ) {
 			System.out.println( word );
 		}
+
+		System.out.println( "*" );
 	}
 
 	private static class AlienInterpreter {
@@ -43,7 +54,7 @@ class Main {
 		private StringBuilder buffer = new StringBuilder( 256 );
 		private boolean complete;
 		private List<String> alienWords;
-		private Map<WordKey, Set<WordLocation>> possibleWords;
+		private Map<WordKey, Set<WordLocation>> possibleWords = new HashMap<WordKey, Set<WordLocation>>();
 
 		public void addMessagePiece( String piece ) {
 			buffer.append( piece );
@@ -55,7 +66,7 @@ class Main {
 
 		public void reset() {
 			complete = false;
-			possibleWords = null;
+			possibleWords = new HashMap<WordKey, Set<WordLocation>>();
 			alienWords = null;
 			buffer.setLength( 0 );
 		}
@@ -74,19 +85,8 @@ class Main {
 
 		private void processWords() {
 			String message = cleanMessage();
-			buildAllPossibleWordKeys( message );
-			alienWords = processWords( extractPossibilities( message ) );
-		}
-
-		private void buildAllPossibleWordKeys( String message ) {
-			possibleWords = new HashMap<WordKey, Set<WordLocation>>();
-			int messLen = message.length();
-
-			for ( int len = 2; len <= 250; ++len ) {
-				for ( int i = 0; i <= messLen - len; ++i ) {
-					getLocationsForKey( new WordKey( message.substring( i, i + len ) ) ).add( new WordLocation( i, i + len - 1 ) );
-				}
-			}
+			List<AlienWord> uniqueWords = extractUniqueWords( message );
+			alienWords = processWords( uniqueWords );
 		}
 
 		private Set<WordLocation> getLocationsForKey( WordKey key ) {
@@ -100,10 +100,9 @@ class Main {
 			return locationSet;
 		}
 
-		private List<AlienWord> extractPossibilities( String message ) {
-			List<AlienWord> pos = new ArrayList<AlienWord>();
-			pos.addAll( fromFront( message ) );
-			pos.addAll( fromBack( message ) );
+		private List<AlienWord> extractUniqueWords( String message ) {
+			List<AlienWord> uniqueWords = new ArrayList<AlienWord>();
+			addFromList( fromFront( message ), uniqueWords );
 
 			for ( char wildcard : LETTERS ) {
 				int idx = message.indexOf( wildcard );
@@ -115,8 +114,8 @@ class Main {
 						if ( nextIdx - idx > 2 ) {
 							String word = message.substring( idx + 1, nextIdx );
 
-							if ( word.length() >= 2 ) {
-								pos.add( new AlienWord( idx + 1, nextIdx - 1, word ) );
+							if ( word.length() >= 2 && word.length() <= 250 ) {
+								addWords( new AlienWord( idx + 1, nextIdx - 1, word ), uniqueWords );
 							}
 						}
 					}
@@ -125,12 +124,49 @@ class Main {
 				} while ( idx != -1 );
 			}
 
-			return pos;
+			addFromList( fromBack( message ), uniqueWords );
+			return uniqueWords;
 		}
 
-		private List<String> processWords( List<AlienWord> pos ) {
-			List<String> alienWords = new ArrayList<String>();
-			List<AlienWord> occursTwice = getWordsThatOccurAtLeastTwice( pos );
+		private void addFromList( List<AlienWord> words, List<AlienWord> uniqueWords ) {
+			for ( AlienWord word : words ) {
+				addWords( word, uniqueWords );
+			}
+		}
+
+		private void addWords( AlienWord word, List<AlienWord> unique ) {
+			if ( unique.contains( word ) ) {
+				AlienWord existing = unique.get( unique.indexOf( word ) );
+
+				if ( word.location.start < existing.location.start ) {
+					unique.remove( existing );
+					unique.add( word );
+				}
+			} else {
+				unique.add( word );
+			}
+			
+			addLocationForDistinctWord( word );
+		}
+
+		private void addLocationForDistinctWord( AlienWord word ) {
+			WordLocation currentLocation = word.location;
+			boolean overlaps = false;
+			Set<WordLocation> locations = getLocationsForKey( word.key );
+
+			for ( WordLocation location : locations ) {
+				if ( currentLocation.overlaps( location ) ) {
+					overlaps = true;
+				}
+			}
+
+			if ( !overlaps ) {
+				locations.add( currentLocation );
+			}
+		}
+
+		private List<String> processWords( List<AlienWord> uniqueWords ) {
+			List<AlienWord> occursTwice = getWordsThatOccurAtLeastTwice( uniqueWords );
 
 			Set<AlienWord> wordSet = new HashSet<AlienWord>();
 			int count = occursTwice.size();
@@ -141,13 +177,6 @@ class Main {
 				for ( int j = i + 1; j < count; ++j ) {
 					AlienWord two = occursTwice.get( j );
 
-					if ( one.key.equals( two.key ) ) {
-						continue;
-					}
-					
-					if ( one.text.equals( "jdy" ) ) {
-						System.out.println( "" );
-					}
 					for ( WordLocation locOne : this.getLocationsForKey( one.key ) ) {
 						for ( WordLocation locTwo : this.getLocationsForKey( two.key ) ) {
 							if ( locOne.overlaps( locTwo ) ) {
@@ -159,8 +188,20 @@ class Main {
 				}
 			}
 
+			return getSortedWords( wordSet );
+		}
+
+		private List<String> getSortedWords( Set<AlienWord> wordSet ) {
+			List<String> alienWords = new ArrayList<String>();
+			List<SortableWord> sortable = new ArrayList<SortableWord>();
+
 			for ( AlienWord word : wordSet ) {
-				System.out.println( word );
+				sortable.add( new SortableWord( word ) );
+			}
+
+			Collections.sort( sortable );
+			for ( SortableWord sorted : sortable ) {
+				alienWords.add( sorted.alien.text );
 			}
 
 			return alienWords;
@@ -173,17 +214,8 @@ class Main {
 			for ( int i = 0; i < count; ++i ) {
 				AlienWord current = pos.get( i );
 
-				Set<WordLocation> location = getLocationsForKey( current.key );
-				List<WordLocation> locationList = new ArrayList<WordLocation>( location );
-
-				boolean added = false;
-				for ( int j = 0; j < locationList.size() && !added; ++j ) {
-					for ( int k = j + 1; k < locationList.size() && !added; ++k ) {
-						if ( !locationList.get( j ).overlaps( locationList.get( k ) ) ) {
-							occursTwice.add( current );
-							added = true;
-						}
-					}
+				if ( getLocationsForKey( current.key ).size() > 1 ) {
+					occursTwice.add( current );
 				}
 			}
 
@@ -192,14 +224,26 @@ class Main {
 
 		private List<AlienWord> fromBack( String message ) {
 			List<AlienWord> words = new ArrayList<AlienWord>();
-			int len = 2;
-			int startIdx = message.length() - 2;
-			int end = message.length() - 1;
-			int endIdx = message.length() > 250 ? message.length() - 250 : 0;
 
-			for ( ; startIdx >= endIdx; --startIdx ) {
-				words.add( new AlienWord( startIdx, end, message.substring( startIdx, startIdx + len ) ) );
-				++len;
+			int len = message.length();
+			for ( char wildcard : LETTERS ) {
+				int lastOcc = -1;
+
+				for ( int idx = 0; idx < len; ++idx ) {
+					int next = message.indexOf( wildcard, idx );
+
+					if ( next != -1 ) {
+						lastOcc = next;
+					}
+				}
+
+				if ( lastOcc != -1 ) {
+					String text = message.substring( lastOcc + 1, len );
+
+					if ( text.length() >= 2 && text.length() <= 250 ) {
+						words.add( new AlienWord( lastOcc + 1, len - 1, text ) );
+					}
+				}
 			}
 
 			return words;
@@ -207,12 +251,19 @@ class Main {
 
 		private List<AlienWord> fromFront( String message ) {
 			List<AlienWord> words = new ArrayList<AlienWord>();
-			int messageLen = message.length();
 
-			for ( int i = 2; i <= 250 && i <= messageLen; ++i ) {
-				words.add( new AlienWord( 0, i - 1, message.substring( 0, i ) ) );
+			for ( char wildcard : LETTERS ) {
+				int nextDelimitedByWC = message.indexOf( wildcard );
+
+				if ( nextDelimitedByWC != -1 && nextDelimitedByWC >= 2 ) {
+					String text = message.substring( 0, nextDelimitedByWC );
+
+					if ( text.length() >= 2 && text.length() <= 250 ) {
+						words.add( new AlienWord( 0, nextDelimitedByWC - 1, text ) );
+					}
+				}
 			}
-
+			
 			return words;
 		}
 
@@ -310,6 +361,20 @@ class Main {
 
 	}
 
+	private static class SortableWord implements Comparable<SortableWord> {
+		private AlienWord alien;
+
+		public SortableWord( AlienWord alien ) {
+			this.alien = alien;
+		}
+
+		@Override
+		public int compareTo( SortableWord o ) {
+			return this.alien.location.end - o.alien.location.end;
+		}
+
+	}
+
 	private static class AlienWord {
 		private String text;
 		private WordKey key;
@@ -325,6 +390,31 @@ class Main {
 		@Override
 		public String toString() {
 			return text;
+		}
+
+		@Override
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + ( ( key == null ) ? 0 : key.hashCode() );
+			return result;
+		}
+
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
+				return true;
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			AlienWord other = (AlienWord) obj;
+			if ( key == null ) {
+				if ( other.key != null )
+					return false;
+			} else if ( !key.equals( other.key ) )
+				return false;
+			return true;
 		}
 
 	}
