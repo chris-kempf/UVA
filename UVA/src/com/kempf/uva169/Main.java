@@ -141,6 +141,9 @@ class Main {
 				for ( int j = i + 1; j < count; ++j ) {
 					AlienWord two = occursTwice.get( j );
 
+					if ( one.key.equals( two.key ) ) {
+						continue;
+					}
 					for ( WordLocation locOne : this.getLocationsForKey( one.key ) ) {
 						for ( WordLocation locTwo : this.getLocationsForKey( two.key ) ) {
 							if ( locOne.overlaps( locTwo ) ) {
