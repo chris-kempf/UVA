@@ -10,8 +10,8 @@ import java.util.Map;
 import java.util.Set;
 
 class Main {
-	private static final String CORRECT = "Correct";
-	private static final String INCORRECT = "Incorrect";
+	public static final String CORRECT = "Correct";
+	public static final String INCORRECT = "Incorrect";
 
 	void solve() {
 		String input;

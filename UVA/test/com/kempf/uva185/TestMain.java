@@ -2,6 +2,8 @@ package com.kempf.uva185;
 
 import java.io.BufferedReader;
 import java.io.FileReader;
+import java.io.FileWriter;
+import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -109,6 +111,57 @@ public class TestMain extends TestCase {
 		assertSame( Result.Ambiguous, sum.getResult( "V", "V", "X" ) );
 		assertSame( Result.Impossible, sum.getResult( "X", "X", "XX" ) );
 		assertSame( Result.Impossible, sum.getResult( "MXMIII", "CCXCIX", "MCMXCIII" ) );
+	}
+
+	public void testGenerateTestFile() {
+		try {
+			List<RomanNumber> romans = getNumerals();
+			PrintWriter input = new PrintWriter( new FileWriter( "rsc/input.txt" ) );
+
+			ArabicSum sum = new ArabicSum();
+			int romSum = 0;
+			int ambigArabic = 0;
+			int impossibleArabic = 0;
+			int validArabic = 0;
+			for ( int i = 0; i < 100; ++i ) {
+				RomanNumber one = romans.get( i );
+           
+				for ( int j = 0; j < 100; ++j ) {
+					RomanNumber two = romans.get( j );
+
+					for ( int k = 0; k < 100; ++k ) {
+						RomanNumber three = romans.get( k );
+
+						if ( one.getNumber() + two.getNumber() == three.getNumber() && romSum < 100 ) {
+							++romSum;
+							input.println( one.getNumberString() + "+" + two.getNumberString() + "=" + three.getNumberString() );
+							continue;
+						}
+
+						Result res = sum.getResult( one.getNumberString(), two.getNumberString(), three.getNumberString() );
+
+						if ( res == Result.Ambiguous && ambigArabic < 100 ) {
+							input.println( one.getNumberString() + "+" + two.getNumberString() + "=" + three.getNumberString() );
+							++ambigArabic;
+						}
+
+						if ( res == Result.Impossible && impossibleArabic < 100 ) {
+							input.println( one.getNumberString() + "+" + two.getNumberString() + "=" + three.getNumberString() );
+							++impossibleArabic;
+						}
+
+						if ( res == Result.Valid && validArabic < 100 ) {
+							input.println( one.getNumberString() + "+" + two.getNumberString() + "=" + three.getNumberString() );
+							++validArabic;
+						}
+					}
+				}
+			}
+
+			input.close();
+		} catch ( Throwable t ) {
+			t.printStackTrace();
+		}
 	}
 
 	public void testRomanSums() {
