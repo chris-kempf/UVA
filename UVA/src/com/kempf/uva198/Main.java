@@ -3,7 +3,9 @@ package com.kempf.uva198;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.StringTokenizer;
 
@@ -28,36 +30,36 @@ class Main {
 				tokenizer.nextToken();
 				Variable variable = symbols.getVariable( tokenizer.nextToken() );
 
-				if ( variable.isEvaluated() ) {
-					System.out.println( variable.value );
+				if ( variable.canEvaluate() ) {
+					System.out.println( variable.getValue() );
 				} else {
 					System.out.println( UNDEF );
 				}
+			} else {
+
 			}
 		}
 	}
 
-	private static class SymbolTable {
-		private static Map<String, Variable> symbolToVariable = new HashMap<String, Variable>();
+	protected static class SymbolTable {
+		private Map<String, Variable> symbolToVariable = new HashMap<String, Variable>();
 
-		public void assign( String name, int value ) {
-			getVariable( name ).setValue( value );
+		public void assign( String name, Expression expression ) {
+			getVariable( name ).setExpression( expression );
 		}
 
 		public boolean isEvaluated( String variableName ) {
 			Variable variable = symbolToVariable.get( variableName );
 
 			if ( variable != null ) {
-				return variable.isEvaluated();
+				return variable.canEvaluate();
 			}
 
 			return false;
 		}
 
 		public void reset() {
-			for ( Variable variable : symbolToVariable.values() ) {
-				variable.reset();
-			}
+			symbolToVariable.clear();
 		}
 
 		public Variable getVariable( String name ) {
@@ -73,26 +75,92 @@ class Main {
 
 	}
 
-	private static class Expression {
-		
+	protected static interface Expression {
+
+		public boolean canEvaluate();
+
+		public int getValue();
+
+		public List<String> getDependencies();
+
 	}
-	
-	private static class Variable {
+
+	protected static class ConstantExpression implements Expression {
+		private static final List<String> EMPTY = new ArrayList<String>();
+
 		private int value;
-		private boolean evaluated;
 
-		public void setValue( int value ) {
+		public ConstantExpression( int value ) {
 			this.value = value;
-			evaluated = true;
 		}
 
-		public boolean isEvaluated() {
-			return evaluated;
+		@Override
+		public boolean canEvaluate() {
+			return true;
 		}
 
-		public void reset() {
-			evaluated = false;
+		@Override
+		public int getValue() {
+			return value;
 		}
+
+		@Override
+		public List<String> getDependencies() {
+			return EMPTY;
+		}
+
+	}
+
+	protected static class CompositeExpression implements Expression {
+		private SymbolTable symbols;
+
+		public CompositeExpression( SymbolTable symbols ) {
+			this.symbols = symbols;
+		}
+
+		@Override
+		public boolean canEvaluate() {
+			// TODO Auto-generated method stub
+			return false;
+		}
+
+		@Override
+		public int getValue() {
+			// TODO Auto-generated method stub
+			return 0;
+		}
+
+		@Override
+		public List<String> getDependencies() {
+			// TODO Auto-generated method stub
+			return null;
+		}
+
+	}
+
+	protected static class Variable {
+		private Expression expression;
+
+		public void setExpression( Expression expression ) {
+			this.expression = expression;
+		}
+
+		public boolean canEvaluate() {
+			return expression.canEvaluate();
+		}
+
+		public int getValue() {
+			return expression.getValue();
+		}
+
+	}
+
+	protected static class ExpressionParseResult {
+		private String variableName;
+
+	}
+
+	protected static class ExpressionParser {
 
 	}
 
