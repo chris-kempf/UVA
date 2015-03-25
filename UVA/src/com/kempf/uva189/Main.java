@@ -50,18 +50,28 @@ class Main {
 		}
 
 		public int countTokens() {
-
-			return 0;
+			return new PascalLexer().lex( lines );
 		}
 
 	}
 
-	private static class PascalLexer {
+	protected static class PascalLexer {
 
-		public int count( List<String> lines ) {
+		public int lex( List<String> lines ) {
 			String program = getProgram( lines );
 
-			return 0;
+			int units = 0;
+			int idx = 0;
+			int len = program.length();
+
+			while ( idx < len ) {
+				LexResult res = PascalUnit.lexNext( program, idx );
+
+				units += res.getUnitCount();
+				idx = res.getIdx();
+			}
+
+			return units;
 		}
 
 		private String getProgram( List<String> lines ) {
@@ -76,18 +86,26 @@ class Main {
 
 	}
 
-	private static class LexResult {
-		private int unit;
-		private int idx;
+	public static class LexResult {
+		private final int unitCount;
+		private final int idx;
 
-		public LexResult( int unit, int idx ) {
-			this.unit = unit;
+		public LexResult( int unitCount, int idx ) {
+			this.unitCount = unitCount;
 			this.idx = idx;
+		}
+
+		public int getUnitCount() {
+			return unitCount;
+		}
+
+		public int getIdx() {
+			return idx;
 		}
 
 	}
 
-	private static enum PascalUnit {
+	protected static enum PascalUnit {
 		ReservedWord,
 		Identifier,
 		LeftParen,
@@ -109,7 +127,9 @@ class Main {
 		NumericConstant,
 		StringLiteral;
 
-		public LexResult lexNext( String program, int idx ) {
+		private static final char HEX[] = "abcdefABCDEF".toCharArray();
+
+		public static LexResult lexNext( String program, int idx ) {
 			char cur = charAt( idx, program );
 
 			if ( cur == 0 ) {
@@ -120,13 +140,31 @@ class Main {
 				++idx;
 				char lookAhead = charAt( idx, program );
 
+				if ( Character.isAlphabetic( cur ) || cur == '_' ) {
+					return new LexResult( 1, parseIdentifierOrReserved( idx, program ) );
+				}
+
+				if ( Character.isDigit( cur ) ) {
+					return new LexResult( 1, parseNumber( idx, program ) );
+				}
+
+				if ( cur == '$' ) {
+					return new LexResult( 1, parseHex( idx, program ) );
+				}
+
+				if ( cur == '\'' ) {
+					return new LexResult( 1, parseString( idx, program ) );
+				}
+
 				switch ( cur ) {
+					case ' ' :
+						break;
 					case ':' :
 						if ( lookAhead == '=' ) {
 							return new LexResult( 1, idx + 1 );
 						}
+						break;
 					case '(' :
-					case '[' :
 					case '+' :
 					case '-' :
 					case '*' :
@@ -149,13 +187,113 @@ class Main {
 						}
 					case '{' :
 						idx = lexComment( idx, program );
+						return new LexResult( 0, idx );
+					case '[' :
+						idx = readToNextBrace( idx, program );
 				}
 			}
 
 			return new LexResult( 0, idx );
 		}
 
-		private int lexComment( int idx, String program ) {
+		private static int readToNextBrace( int idx, String program ) {
+			while ( charAt( idx, program ) != ']' ) {
+				++idx;
+			}
+
+			return idx + 1;
+		}
+
+		private static int parseString( int idx, String program ) {
+			while ( true ) {
+				char next = charAt( idx, program );
+
+				if ( next == '\'' ) {
+					if ( charAt( idx + 1, program ) == '\'' ) {
+						++idx;
+					} else {
+						break;
+					}
+				}
+
+				++idx;
+			}
+
+			return idx + 1;
+		}
+
+		private static int parseHex( int idx, String program ) {
+			while ( idx < program.length() ) {
+				char cur = program.charAt( idx );
+
+				if ( !Character.isDigit( cur ) && !isHexChar( cur ) ) {
+					break;
+				}
+
+				++idx;
+			}
+
+			return idx;
+		}
+
+		private static boolean isHexChar( char cur ) {
+			for ( char h : HEX ) {
+				if ( cur == h ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		private static int parseNumber( int idx, String program ) {
+			while ( idx < program.length() ) {
+				char cur = program.charAt( idx );
+
+				if ( cur == 'E' || cur == 'e' ) {
+					if ( charAt( idx + 1, program ) == '-' || charAt( idx + 1, program ) == '+' ) {
+						idx += 2;
+					} else {
+						++idx;
+					}
+					continue;
+				}
+
+				if ( cur == '.' && charAt( idx + 1, program ) == '.' ) {
+					return idx;
+				}
+				if ( !Character.isDigit( cur ) && !( cur == '.' ) ) {
+					break;
+				}
+
+				++idx;
+
+				if ( idx == program.length() ) {
+					return idx;
+				}
+			}
+
+			return idx;
+		}
+
+		private static int parseIdentifierOrReserved( int idx, String program ) {
+			while ( true ) {
+				++idx;
+
+				if ( idx >= program.length() ) {
+					return idx;
+				}
+				char cur = program.charAt( idx );
+
+				if ( !Character.isAlphabetic( cur ) && !Character.isDigit( cur ) && cur != '_' ) {
+					break;
+				}
+			}
+
+			return idx;
+		}
+
+		private static int lexComment( int idx, String program ) {
 			while ( charAt( idx, program ) != '}' ) {
 				++idx;
 			}
@@ -163,7 +301,7 @@ class Main {
 			return idx + 1;
 		}
 
-		private char charAt( int idx, String program ) {
+		private static char charAt( int idx, String program ) {
 			if ( idx < program.length() ) {
 				return program.charAt( idx );
 			}
