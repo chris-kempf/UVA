@@ -29,7 +29,7 @@ class Main {
 
 		public void addLine( String line ) {
 			if ( line.startsWith( "~~" ) ) {
-				author = line.substring( 2 ).trim();
+				author = line.substring( 2 );
 				completeProgram = true;
 			} else {
 				lines.add( line );
@@ -157,13 +157,20 @@ class Main {
 				}
 
 				switch ( cur ) {
+					case '.' :
+						if ( lookAhead == '.' ) {
+							return new LexResult( 0, idx + 1 );
+						}
 					case ' ' :
 						break;
 					case ':' :
 						if ( lookAhead == '=' ) {
 							return new LexResult( 1, idx + 1 );
+						} else if ( Character.isDigit( charAt( idx - 2, program ) ) && Character.isDigit( lookAhead ) ) {
+							return new LexResult( 0, idx + 1 );
 						}
 						break;
+					case '[' :
 					case '(' :
 					case '+' :
 					case '-' :
@@ -188,20 +195,10 @@ class Main {
 					case '{' :
 						idx = lexComment( idx, program );
 						return new LexResult( 0, idx );
-					case '[' :
-						idx = readToNextBrace( idx, program );
 				}
 			}
 
 			return new LexResult( 0, idx );
-		}
-
-		private static int readToNextBrace( int idx, String program ) {
-			while ( charAt( idx, program ) != ']' ) {
-				++idx;
-			}
-
-			return idx + 1;
 		}
 
 		private static int parseString( int idx, String program ) {
@@ -278,8 +275,6 @@ class Main {
 
 		private static int parseIdentifierOrReserved( int idx, String program ) {
 			while ( true ) {
-				++idx;
-
 				if ( idx >= program.length() ) {
 					return idx;
 				}
@@ -288,6 +283,8 @@ class Main {
 				if ( !Character.isAlphabetic( cur ) && !Character.isDigit( cur ) && cur != '_' ) {
 					break;
 				}
+				
+				++idx;
 			}
 
 			return idx;

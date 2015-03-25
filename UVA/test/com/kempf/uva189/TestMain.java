@@ -18,7 +18,7 @@ public class TestMain extends TestCase {
 
 	public void testCommentAndPlus() {
 		LexResult result = PascalUnit.lexNext( "   { fuck off } +    ", 0 );
-		assertEquals( 1, result.getUnitCount() );
+		assertEquals( 0, result.getUnitCount() );
 	}
 
 	public void testParsePast() {
@@ -79,27 +79,21 @@ public class TestMain extends TestCase {
 
 		prog.clear();
 		prog.add( "ch : array [1..20] of Char;" );
-		assertEquals( 4, lex.lex( prog ) );
+		assertEquals( 7, lex.lex( prog ) );
 
 		prog.clear();
 		prog.add( "TEMP.FIRST := 5.0E-2;" );
 		assertEquals( 4, lex.lex( prog ) );
-	
+
 		prog.clear();
 		prog.add( "TEMP.FIRST :={djdkdk} 5.0E-2;" );
-		assertEquals( 5, lex.lex( prog ) );
-		
+		assertEquals( 4, lex.lex( prog ) );
+
 		prog.clear();
 		prog.add( "x := -3" );
 		assertEquals( 4, lex.lex( prog ) );
 	}
 
-	/*
-
-	WRITELN ('THE ANSWER IS', TEMP.FIRST * TEMP.SECOND : 7 : 3)
-	END.
-	~~A. N. Onymous
-	 */
 	public void testSample() {
 		PascalLexer lex = new PascalLexer();
 		List<String> prog = new ArrayList<String>();
@@ -112,7 +106,7 @@ public class TestMain extends TestCase {
 
 		prog.clear();
 		prog.add( "BEGIN {Ignore this }" );
-		assertEquals( 2, lex.lex( prog ) );
+		assertEquals( 1, lex.lex( prog ) );
 
 		prog.clear();
 		prog.add( "TEMP.FIRST := 5.0E-2;" );
@@ -138,5 +132,60 @@ public class TestMain extends TestCase {
 
 		result = PascalUnit.lexNext( "''", 0 );
 		assertEquals( 1, result.getUnitCount() );
+	}
+
+	public void testAdHoc() {
+		PascalLexer lex = new PascalLexer();
+		List<String> prog = new ArrayList<String>();
+		prog.add( "A := 'FKLDJ''FDJDL' + 67;" );
+		assertEquals( 5, lex.lex( prog ) );
+
+		prog.clear();
+		prog.add( "'3''45''' + READY / 2.0E3" );
+		assertEquals( 5, lex.lex( prog ) );
+
+		prog.clear();
+		prog.add( "ch:array['a' .. 'z'] of Char;" );
+		assertEquals( 7, lex.lex( prog ) );
+
+		prog.clear();
+		prog.add( "WRITELN ('''a is b''s', TEMP.FIRST <> TEMP.SECOND : 7 : 3);" );
+		assertEquals( 10, lex.lex( prog ) );
+
+		prog.clear();
+		prog.add( "iden:=($abFe90+1e-90)*2;" );
+		assertEquals( 8, lex.lex( prog ) );
+
+		prog.clear();
+		prog.add( "@iden:=($abFe90+1e-90)*2;" );
+		assertEquals( 9, lex.lex( prog ) );
+
+		prog.clear();
+		prog.add( "_ + 2^5 / _;" );
+		assertEquals( 7, lex.lex( prog ) );
+
+		prog.clear();
+		prog.add( "Boolean array sieve[2:1000];" );
+		assertEquals( 6, lex.lex( prog ) );
+		
+		prog.clear();
+		prog.add( "sieve[i] := false");
+		assertEquals( 5, lex.lex( prog ) );
+		
+		prog.clear();
+		prog.add( "procedure eliminate(p);");
+		assertEquals( 4, lex.lex( prog ) );
+		
+		prog.clear();
+		prog.add( " Boolean array sieve[i];");
+		assertEquals( 5, lex.lex( prog ) );
+		
+		prog.clear();
+		prog.add( "p step p");
+		assertEquals( 3, lex.lex( prog ) );
+		
+		prog.clear();
+		prog.add( " for i := 2*p step p until 1000 do");
+		assertEquals( 11, lex.lex( prog ) );
 	}
 }
