@@ -45,6 +45,8 @@ class Main {
 	private String solve( int cols, int rows, List<CrosswordEntry> entries ) {
 		char[][] crossword = new char[ rows ][ cols ];
 
+		int lastUsedRow = -1;
+		int lastUsedCol = -1;
 		for ( CrosswordEntry entry : entries ) {
 			int c = entry.col;
 			int r = entry.row;
@@ -55,6 +57,14 @@ class Main {
 				int col = c + idx * entry.dir.dc;
 				int row = r + idx * entry.dir.dr;
 
+				if ( row > lastUsedRow ) {
+					lastUsedRow = row;
+				}
+
+				if ( col > lastUsedCol ) {
+					lastUsedCol = col;
+				}
+
 				if ( row >= crossword.length || row < 0 || col >= crossword[0].length || col < 0 ) {
 					return INCORRECT;
 				}
@@ -63,7 +73,11 @@ class Main {
 			}
 		}
 
-		return cleanSolution( crossword );
+		if ( lastUsedRow != ( rows - 1 ) || lastUsedCol != ( cols - 1 ) ) {
+			crossword[rows - 1][cols - 1] = '#';
+		}
+
+		return cleanSolution( crossword, rows, cols );
 	}
 
 	private String getSolution( String chars ) {
@@ -78,13 +92,17 @@ class Main {
 		return buffer.toString();
 	}
 
-	private String cleanSolution( char[][] cross ) {
-		StringBuilder buffer = new StringBuilder( cross.length * cross[0].length );
+	private String cleanSolution( char[][] crossword, int rows, int cols ) {
+		StringBuilder buffer = new StringBuilder( rows * cols );
 
-		for ( int r = 0; r < cross.length; ++r ) {
-			for ( int c = 0; c < cross[0].length; ++c ) {
-				if ( cross[r][c] != ' ' && cross[r][c] != 0 ) {
-					buffer.append( cross[r][c] );
+		if ( crossword[rows - 1][cols - 1] == '#' ) {
+			return INCORRECT;
+		}
+
+		for ( int r = 0; r < rows; ++r ) {
+			for ( int c = 0; c < cols; ++c ) {
+				if ( crossword[r][c] != ' ' && crossword[r][c] != 0 ) {
+					buffer.append( crossword[r][c] );
 				}
 			}
 		}
