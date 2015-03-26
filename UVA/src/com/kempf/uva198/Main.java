@@ -7,7 +7,10 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.Stack;
 import java.util.StringTokenizer;
+
+import com.kempf.uva198.ArithmeticEvaluation.Parentheses;
 
 class Main {
 
@@ -103,6 +106,16 @@ class Main {
 	}
 
 	protected static enum BinaryOperator {
+		RIGHT( ')', 3 ) {
+			public int eval( int leftValue, int rightValue ) {
+				return 0;
+			}
+		},
+		LEFT( '(', 3 ) {
+			public int eval( int leftValue, int rightValue ) {
+				return 0;
+			}
+		},
 		ADD( '+', 1 ) {
 			public int eval( int leftValue, int rightValue ) {
 				return leftValue + rightValue;
@@ -138,7 +151,7 @@ class Main {
 		public VariableExpression( SymbolTable symbols, String variableName ) {
 			this.symbols = symbols;
 			this.variableName = variableName;
-			
+
 			dependencies.add( variableName );
 		}
 
@@ -221,6 +234,80 @@ class Main {
 			dependencies.addAll( leftOperand.getDependencies() );
 			dependencies.addAll( rightOperand.getDependencies() );
 		}
+	}
+
+	private void createNewOperand( BinaryOperator operator, Stack<Expression> operands ) {
+		Expression rightOperand = operands.pop();
+		operands.push( new BinaryExpression( operands.pop(), operator, rightOperand ) );
+		return;
+	}
+
+	protected Expression parseExpression( String inputString ) {
+		int curIndex = 0;
+		boolean afterOperand = false;
+		Stack<Expression> operands = new Stack<Expression>();
+		Stack<BinaryOperator> operators = new Stack<BinaryOperator>();
+		inputStringLoop: while ( curIndex < inputString.length() ) {
+			int startIndex = curIndex;
+			char c = inputString.charAt( curIndex++ );
+
+			if ( Character.isWhitespace( c ) ) {
+				continue;
+			}
+
+			if ( afterOperand ) {
+				if ( c == ')' ) {
+					BinaryOperator operator = null;
+					while ( !operators.isEmpty() && ( ( operator = operators.pop() ) != BinaryOperator.LEFT ) )
+						createNewOperand( operator, operands );
+					continue;
+				}
+
+				afterOperand = false;
+				for ( BinaryOperator operator : BinaryOperator.values() ) {
+					if ( c == operator.symbol ) {
+						while ( !operators.isEmpty() && ( operators.peek() != BinaryOperator.LEFT )
+								&& ( operators.peek() ).precedence >= operator.precedence ) {
+							createNewOperand( operators.pop(), operands );
+						}
+
+						operators.push( operator );
+						continue inputStringLoop;
+					}
+				}
+				throw new IllegalArgumentException();
+			}
+
+			if ( c == '(' ) {
+				operators.push( BinaryOperator.LEFT );
+				continue;
+			}
+
+			afterOperand = true;
+			while ( curIndex < inputString.length() ) {
+				c = inputString.charAt( curIndex );
+
+				if ( ( ( c < '0' ) || ( c > '9' ) ) && ( c != '.' ) )
+					break;
+				curIndex++;
+			}
+
+			operands.push( new ConstantExpression( Integer.parseInt( inputString.substring( startIndex, curIndex ) ) ) );
+		}
+
+		while ( !operators.isEmpty() ) {
+			Object operator = operators.pop();
+			if ( operator == Parentheses.LEFT )
+				throw new IllegalArgumentException();
+			createNewOperand( (BinaryOperator) operator, operands );
+		}
+		
+		Expression expression = operands.pop();
+		if ( !operands.isEmpty() ) {
+			throw new IllegalArgumentException();
+		}
+
+		return expression;
 	}
 
 	private String readNextNonEmptyLine() throws IOException {
