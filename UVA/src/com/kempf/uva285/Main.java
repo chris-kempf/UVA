@@ -33,14 +33,14 @@ class Main {
 
 	private void process( char[][] crossword, List<CrosswordEntry> entries ) {
 		for ( CrosswordEntry entry : entries ) {
-			int x = entry.x;
-			int y = entry.y;
+			int c = entry.col;
+			int r = entry.row;
 
 			for ( int idx = 0; idx < entry.word.length(); ++idx ) {
 				char next = entry.word.charAt( idx );
 
-				int row = x + idx * entry.dir.dx;
-				int col = y + idx * entry.dir.dy;
+				int col = c + idx * entry.dir.dc;
+				int row = r + idx * entry.dir.dr;
 
 				if ( row >= crossword.length || row < 0 || col >= crossword[0].length || col < 0 ) {
 					System.out.println( INCORRECT );
@@ -59,10 +59,15 @@ class Main {
 
 	private char[][] buildCrossword( int cols, int rows, String chars ) {
 		char[][] cross = new char[ rows ][ cols ];
+		int idx = 0;
 
 		for ( int r = 0; r < rows; ++r ) {
 			for ( int c = 0; c < cols; ++c ) {
-				cross[r][c] = chars.charAt( r * c + c );
+				if ( idx >= chars.length() ) {
+					break;
+				}
+				cross[r][c] = chars.charAt( idx );
+				++idx;
 			}
 		}
 
@@ -70,28 +75,28 @@ class Main {
 	}
 
 	private static enum Direction {
-		u( -1, 0 ), r( 0, 1 ), d( 1, 0 ), l( 0, -1 );
+		u( 0, -1 ), r( 1, 0 ), d( 0, 1 ), l( -1, 0 );
 
-		private int dx;
-		private int dy;
+		private int dc;
+		private int dr;
 
-		private Direction( int dx, int dy ) {
-			this.dx = dx;
-			this.dy = dy;
+		private Direction( int dc, int dr ) {
+			this.dc = dc;
+			this.dr = dr;
 		}
 
 	}
 
 	private static class CrosswordEntry {
 		private String word;
-		private int x;
-		private int y;
+		private int col;
+		private int row;
 		private Direction dir;
 
-		public CrosswordEntry( String word, int x, int y, Direction dir ) {
+		public CrosswordEntry( String word, int col, int row, Direction dir ) {
 			this.word = word;
-			this.x = x;
-			this.y = y;
+			this.col = col;
+			this.row = row;
 			this.dir = dir;
 		}
 
