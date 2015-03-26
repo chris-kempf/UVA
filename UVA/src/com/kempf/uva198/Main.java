@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.StringTokenizer;
 
+import com.kempf.uva198.ArithmeticEvaluation.BinaryExpression;
+import com.kempf.uva198.ArithmeticEvaluation.BinaryOperator;
+
 class Main {
 
 	private static final String RESET = "RESET";
@@ -155,13 +158,76 @@ class Main {
 
 	}
 
-	protected static class ExpressionParseResult {
-		private String variableName;
+	protected static class AST {
 
 	}
 
-	protected static class ExpressionParser {
+	protected static enum BinaryOperator {
+		ADD( '+', 1 ) {
+			public int eval( int leftValue, int rightValue ) {
+				return leftValue + rightValue;
+			}
+		},
+		SUB( '-', 1 ) {
+			public int eval( int leftValue, int rightValue ) {
+				return leftValue - rightValue;
+			}
+		},
+		MUL( '*', 2 ) {
+			public int eval( int leftValue, int rightValue ) {
+				return leftValue * rightValue;
+			}
+		},
+		DIV( '/', 2 ) {
+			public int eval( int leftValue, int rightValue ) {
+				return leftValue / rightValue;
+			}
+		};
 
+		public final char symbol;
+		public final int precedence;
+
+		private BinaryOperator( char symbol, int precedence ) {
+			this.symbol = symbol;
+			this.precedence = precedence;
+		}
+
+		public abstract int eval( int leftValue, int rightValue );
+	}
+
+	protected static interface Evaluable {
+
+		public int eval();
+
+	}
+
+	protected static class UnaryEvaluation implements Evaluable {
+
+		@Override
+		public int eval() {
+			return 0;
+		}
+
+	}
+
+	protected static class BinaryEvaluation implements Evaluable {
+		public final Evaluable leftOperand;
+		public final BinaryOperator operator;
+		public final Evaluable rightOperand;
+
+		public BinaryEvaluation( Evaluable leftOperand, BinaryOperator operator, Evaluable rightOperand ) {
+			this.leftOperand = leftOperand;
+			this.operator = operator;
+			this.rightOperand = rightOperand;
+		}
+
+		public int eval() {
+			return operator.eval( leftOperand.eval(), rightOperand.eval() );
+		}
+
+		public String toString() {
+			return "(" + leftOperand + " " + operator.symbol + " " + rightOperand + ")";
+		}
 	}
 
 	private String readNextNonEmptyLine() throws IOException {
