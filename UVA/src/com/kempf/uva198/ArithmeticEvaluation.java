@@ -132,7 +132,7 @@ public class ArithmeticEvaluation {
 	}
 
 	public static void main( String[] args ) {
-		String[] testExpressions = { "2+3", "2+3/4", "2*3-4", "2*(3+4)+5/6", "2 * (3 + (4 * 5 + (6 * 7) * 8) - 9) * 10", "2*-3--4+-.25" };
+		String[] testExpressions = { "3", "2+3", "2+3/4", "2*3-4", "2*(3+4)+5/6", "2 * (3 + (4 * 5 + (6 * 7) * 8) - 9) * 10", "2*-3--4+-.25" };
 		for ( String testExpression : testExpressions ) {
 			Object expression = createExpression( testExpression );
 			System.out.println( "Input: \"" + testExpression + "\", AST: \"" + expression + "\", eval="

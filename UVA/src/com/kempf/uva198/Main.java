@@ -3,14 +3,11 @@ package com.kempf.uva198;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringTokenizer;
-
-import com.kempf.uva198.ArithmeticEvaluation.BinaryExpression;
-import com.kempf.uva198.ArithmeticEvaluation.BinaryOperator;
 
 class Main {
 
@@ -84,60 +81,7 @@ class Main {
 
 		public int getValue();
 
-		public List<String> getDependencies();
-
-	}
-
-	protected static class ConstantExpression implements Expression {
-		private static final List<String> EMPTY = new ArrayList<String>();
-
-		private int value;
-
-		public ConstantExpression( int value ) {
-			this.value = value;
-		}
-
-		@Override
-		public boolean canEvaluate() {
-			return true;
-		}
-
-		@Override
-		public int getValue() {
-			return value;
-		}
-
-		@Override
-		public List<String> getDependencies() {
-			return EMPTY;
-		}
-
-	}
-
-	protected static class CompositeExpression implements Expression {
-		private SymbolTable symbols;
-
-		public CompositeExpression( SymbolTable symbols ) {
-			this.symbols = symbols;
-		}
-
-		@Override
-		public boolean canEvaluate() {
-			// TODO Auto-generated method stub
-			return false;
-		}
-
-		@Override
-		public int getValue() {
-			// TODO Auto-generated method stub
-			return 0;
-		}
-
-		@Override
-		public List<String> getDependencies() {
-			// TODO Auto-generated method stub
-			return null;
-		}
+		public Set<String> getDependencies();
 
 	}
 
@@ -158,10 +102,6 @@ class Main {
 
 	}
 
-	protected static class AST {
-
-	}
-
 	protected static enum BinaryOperator {
 		ADD( '+', 1 ) {
 			public int eval( int leftValue, int rightValue ) {
@@ -177,11 +117,6 @@ class Main {
 			public int eval( int leftValue, int rightValue ) {
 				return leftValue * rightValue;
 			}
-		},
-		DIV( '/', 2 ) {
-			public int eval( int leftValue, int rightValue ) {
-				return leftValue / rightValue;
-			}
 		};
 
 		public final char symbol;
@@ -195,38 +130,96 @@ class Main {
 		public abstract int eval( int leftValue, int rightValue );
 	}
 
-	protected static interface Evaluable {
+	protected static class VariableExpression implements Expression {
+		private final SymbolTable symbols;
+		private final String variableName;
+		private final Set<String> dependencies = new HashSet<String>();
 
-		public int eval();
-
-	}
-
-	protected static class UnaryEvaluation implements Evaluable {
+		public VariableExpression( SymbolTable symbols, String variableName ) {
+			this.symbols = symbols;
+			this.variableName = variableName;
+			
+			dependencies.add( variableName );
+		}
 
 		@Override
-		public int eval() {
-			return 0;
+		public boolean canEvaluate() {
+			return symbols.getVariable( variableName ).canEvaluate();
+		}
+
+		@Override
+		public int getValue() {
+			return symbols.getVariable( variableName ).getValue();
+		}
+
+		@Override
+		public Set<String> getDependencies() {
+			return dependencies;
 		}
 
 	}
 
-	protected static class BinaryEvaluation implements Evaluable {
-		public final Evaluable leftOperand;
-		public final BinaryOperator operator;
-		public final Evaluable rightOperand;
+	protected static class ConstantExpression implements Expression {
+		private static final Set<String> NO_DEPENDENCIES = new HashSet<String>();
+		private final int value;
 
-		public BinaryEvaluation( Evaluable leftOperand, BinaryOperator operator, Evaluable rightOperand ) {
+		public ConstantExpression( int value ) {
+			this.value = value;
+		}
+
+		@Override
+		public boolean canEvaluate() {
+			return true;
+		}
+
+		@Override
+		public int getValue() {
+			return value;
+		}
+
+		@Override
+		public Set<String> getDependencies() {
+			return NO_DEPENDENCIES;
+		}
+
+	}
+
+	protected static class BinaryExpression implements Expression {
+		private final Expression leftOperand;
+		private final BinaryOperator operator;
+		private final Expression rightOperand;
+		private final Set<String> dependencies = new HashSet<String>();
+
+		public BinaryExpression( Expression leftOperand, BinaryOperator operator, Expression rightOperand ) {
 			this.leftOperand = leftOperand;
 			this.operator = operator;
 			this.rightOperand = rightOperand;
-		}
 
-		public int eval() {
-			return operator.eval( leftOperand.eval(), rightOperand.eval() );
+			buildDependencyList();
 		}
 
 		public String toString() {
 			return "(" + leftOperand + " " + operator.symbol + " " + rightOperand + ")";
+		}
+
+		@Override
+		public boolean canEvaluate() {
+			return leftOperand.canEvaluate() && rightOperand.canEvaluate();
+		}
+
+		@Override
+		public int getValue() {
+			return operator.eval( leftOperand.getValue(), rightOperand.getValue() );
+		}
+
+		@Override
+		public Set<String> getDependencies() {
+			return dependencies;
+		}
+
+		private void buildDependencyList() {
+			dependencies.addAll( leftOperand.getDependencies() );
+			dependencies.addAll( rightOperand.getDependencies() );
 		}
 	}
 
