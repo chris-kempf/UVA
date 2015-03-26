@@ -21,7 +21,7 @@ class Main {
 				int cols = Integer.parseInt( Main.readln().trim() );
 				int rows = Integer.parseInt( Main.readln().trim() );
 
-				process( buildCrossword( cols, rows, Main.readln() ), words );
+				process( cols, rows, Main.readln(), words );
 				words.clear();
 			} else {
 				data = new StringTokenizer( input );
@@ -31,7 +31,20 @@ class Main {
 		}
 	}
 
-	private void process( char[][] crossword, List<CrosswordEntry> entries ) {
+	private void process( int cols, int rows, String chars, List<CrosswordEntry> entries ) {
+		String givenSolution = getSolution( chars );
+		String validSolution = solve( cols, rows, entries );
+
+		if ( validSolution.equals( INCORRECT ) || !givenSolution.equals( validSolution ) ) {
+			System.out.println( INCORRECT );
+		} else {
+			System.out.println( CORRECT );
+		}
+	}
+
+	private String solve( int cols, int rows, List<CrosswordEntry> entries ) {
+		char[][] crossword = new char[ rows ][ cols ];
+
 		for ( CrosswordEntry entry : entries ) {
 			int c = entry.col;
 			int r = entry.row;
@@ -43,35 +56,40 @@ class Main {
 				int row = r + idx * entry.dir.dr;
 
 				if ( row >= crossword.length || row < 0 || col >= crossword[0].length || col < 0 ) {
-					System.out.println( INCORRECT );
-					return;
+					return INCORRECT;
 				}
 
-				if ( crossword[row][col] != next ) {
-					System.out.println( INCORRECT );
-					return;
-				}
+				crossword[row][col] = next;
 			}
 		}
 
-		System.out.println( CORRECT );
+		return cleanSolution( crossword );
 	}
 
-	private char[][] buildCrossword( int cols, int rows, String chars ) {
-		char[][] cross = new char[ rows ][ cols ];
-		int idx = 0;
+	private String getSolution( String chars ) {
+		StringBuilder buffer = new StringBuilder( chars.length() );
 
-		for ( int r = 0; r < rows; ++r ) {
-			for ( int c = 0; c < cols; ++c ) {
-				if ( idx >= chars.length() ) {
-					break;
-				}
-				cross[r][c] = chars.charAt( idx );
-				++idx;
+		for ( char c : chars.toCharArray() ) {
+			if ( c != ' ' && c != '$' ) {
+				buffer.append( c );
 			}
 		}
 
-		return cross;
+		return buffer.toString();
+	}
+
+	private String cleanSolution( char[][] cross ) {
+		StringBuilder buffer = new StringBuilder( cross.length * cross[0].length );
+
+		for ( int r = 0; r < cross.length; ++r ) {
+			for ( int c = 0; c < cross[0].length; ++c ) {
+				if ( cross[r][c] != ' ' && cross[r][c] != 0 ) {
+					buffer.append( cross[r][c] );
+				}
+			}
+		}
+
+		return buffer.toString();
 	}
 
 	private static enum Direction {
