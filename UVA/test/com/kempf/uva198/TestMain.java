@@ -123,22 +123,25 @@ public class TestMain extends TestCase {
 		symbols.assign( "Ramshackle", main.parseExpression( "-3", symbols ) );
 
 		assertEquals( 0, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
-		
+
 		symbols.assign( "Ramshackle", main.parseExpression( "A", symbols ) );
 		assertEquals( 1, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
 		symbols.assign( "Ramshackle", main.parseExpression( "A+A+A", symbols ) );
 		assertEquals( 1, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
-		
+
 		symbols.assign( "Ramshackle", main.parseExpression( "A+B", symbols ) );
 		assertEquals( 2, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
 		symbols.assign( "B", main.parseExpression( "1", symbols ) );
 		assertEquals( 2, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
-		
+
 		symbols.assign( "B", main.parseExpression( "C+D", symbols ) );
 		assertEquals( 4, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
-		
+
 		symbols.assign( "A", main.parseExpression( "ten+ram", symbols ) );
 		assertEquals( 6, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
+
+		symbols.assign( "A", main.parseExpression( "2293", symbols ) );
+		assertEquals( 4, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
 	}
 
 	public void testCycles() {
@@ -151,5 +154,33 @@ public class TestMain extends TestCase {
 
 		symbols.assign( "Ramshackle", main.parseExpression( "A+B", symbols ) );
 		assertFalse( cycleCheck.hasCycle( "Ramshackle" ) );
+
+		symbols.assign( "Ramshackle", main.parseExpression( "Ramshackle+B", symbols ) );
+		assertTrue( cycleCheck.hasCycle( "Ramshackle" ) );
+		
+		symbols.assign( "W", main.parseExpression( "X+Y", symbols ) );
+		symbols.assign( "X", main.parseExpression( "A+B", symbols ) );
+		symbols.assign( "Y", main.parseExpression( "A+B", symbols ) );
+		assertFalse( cycleCheck.hasCycle( "W" ) );
+		
+		symbols.assign( "Y", main.parseExpression( "W+C*E", symbols ) );
+		assertTrue( cycleCheck.hasCycle( "W" ) );
+		
+		symbols.reset();
+		symbols.assign( "A", main.parseExpression( "B", symbols ) );
+		symbols.assign( "B", main.parseExpression( "C", symbols ) );
+		symbols.assign( "C", main.parseExpression( "D", symbols ) );
+		symbols.assign( "D", main.parseExpression( "F", symbols ) );
+		assertFalse( cycleCheck.hasCycle( "A" ) );
+		
+		symbols.assign( "F", main.parseExpression( "A", symbols ) );
+		assertTrue( cycleCheck.hasCycle( "A" ) );
+		assertTrue( cycleCheck.hasCycle( "B" ) );
+		assertTrue( cycleCheck.hasCycle( "F" ) );
+		
+		symbols.reset();
+		symbols.assign( "a", main.parseExpression( "b-b", symbols ) );
+		symbols.assign( "b", main.parseExpression( "a", symbols ) );
+		assertTrue( cycleCheck.hasCycle( "a" ) );
 	}
 }

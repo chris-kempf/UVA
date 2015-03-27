@@ -29,9 +29,10 @@ class Main {
 			} else if ( input.startsWith( PRINT ) ) {
 				tokenizer = new StringTokenizer( input );
 				tokenizer.nextToken();
-				Variable variable = symbols.getVariable( tokenizer.nextToken() );
+				String varName = tokenizer.nextToken();
+				Variable variable = symbols.getVariable( varName );
 
-				if ( variable.canEvaluate() ) {
+				if ( symbols.canEvaluate( varName ) ) {
 					System.out.println( variable.getValue() );
 				} else {
 					System.out.println( UNDEF );
@@ -46,7 +47,6 @@ class Main {
 	}
 
 	protected static class CycleDetector {
-		private static final Set<String> EMPTY = new HashSet<String>();
 		private SymbolTable symbols;
 
 		public CycleDetector( SymbolTable symbols ) {
@@ -54,6 +54,31 @@ class Main {
 		}
 
 		public boolean hasCycle( String startVariable ) {
+			Set<String> referencedVariables = getTransitiveClosure( startVariable );
+
+			for ( String dfsStartNode : referencedVariables ) {
+				Stack<String> dfsStack = new Stack<String>();
+				dfsStack.push( dfsStartNode );
+				Set<String> visited = new HashSet<String>();
+
+				while ( !dfsStack.isEmpty() ) {
+					String currentStartNode = dfsStack.pop();
+					visited.add( currentStartNode );
+					Set<String> reachableFromCurrentNode = symbols.getVariable( currentStartNode ).getExpression().getDependencies();
+
+					for ( String nextNode : reachableFromCurrentNode ) {
+						if ( nextNode.equals( dfsStartNode ) ) {
+							return true;
+						}
+
+						if ( !visited.contains( nextNode ) ) {
+							dfsStack.push( currentStartNode );
+							dfsStack.push( nextNode );
+							continue;
+						}
+					}
+				}
+			}
 			return false;
 		}
 
@@ -92,18 +117,22 @@ class Main {
 
 	protected static class SymbolTable {
 		private Map<String, Variable> symbolToVariable = new HashMap<String, Variable>();
+		private CycleDetector cycleCheck = new CycleDetector( this );
 
 		public void assign( String name, Expression expression ) {
 			getVariable( name ).setExpression( expression );
 		}
 
 		public boolean canEvaluate( String variableName ) {
+			if ( hasCycle( variableName ) ) {
+				return false;
+			}
+
 			return getVariable( variableName ).canEvaluate();
 		}
 
 		private boolean hasCycle( String variableName ) {
-
-			return false;
+			return cycleCheck.hasCycle( variableName );
 		}
 
 		public void reset() {
@@ -134,7 +163,7 @@ class Main {
 	}
 
 	protected static class Variable {
-		private Expression expression;
+		private Expression expression = new EmptyExpression();
 
 		public void setExpression( Expression expression ) {
 			this.expression = expression;
@@ -190,6 +219,26 @@ class Main {
 		}
 
 		public abstract int eval( int leftValue, int rightValue );
+	}
+
+	protected static class EmptyExpression implements Expression {
+		private static final Set<String> NO_DEPENDENCIES = new HashSet<String>();
+
+		@Override
+		public boolean canEvaluate() {
+			return false;
+		}
+
+		@Override
+		public int getValue() {
+			return 0;
+		}
+
+		@Override
+		public Set<String> getDependencies() {
+			return NO_DEPENDENCIES;
+		}
+
 	}
 
 	protected static class VariableExpression implements Expression {
