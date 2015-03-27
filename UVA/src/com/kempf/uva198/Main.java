@@ -45,6 +45,29 @@ class Main {
 		}
 	}
 
+	protected static class CycleDetector {
+		private static final Set<String> EMPTY = new HashSet<String>();
+		private SymbolTable symbols;
+
+		public CycleDetector( SymbolTable symbols ) {
+			this.symbols = symbols;
+		}
+
+		public boolean hasCycle( String startVariable ) {
+			return false;
+		}
+
+		private Set<String> getDependencyForVariable( String variable ) {
+			Expression expression = symbols.getVariable( variable ).getExpression();
+
+			if ( expression != null ) {
+				return expression.getDependencies();
+			}
+
+			return EMPTY;
+		}
+	}
+
 	protected static class SymbolTable {
 		private Map<String, Variable> symbolToVariable = new HashMap<String, Variable>();
 
@@ -52,8 +75,13 @@ class Main {
 			getVariable( name ).setExpression( expression );
 		}
 
-		public boolean isEvaluated( String variableName ) {
+		public boolean canEvaluate( String variableName ) {
 			return getVariable( variableName ).canEvaluate();
+		}
+
+		private boolean hasCycle( String variableName ) {
+
+			return false;
 		}
 
 		public void reset() {
@@ -88,6 +116,10 @@ class Main {
 
 		public void setExpression( Expression expression ) {
 			this.expression = expression;
+		}
+
+		public Expression getExpression() {
+			return expression;
 		}
 
 		public boolean canEvaluate() {

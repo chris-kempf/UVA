@@ -2,9 +2,9 @@ package com.kempf.uva198;
 
 import junit.framework.TestCase;
 
+import com.kempf.uva198.Main.CycleDetector;
 import com.kempf.uva198.Main.Expression;
 import com.kempf.uva198.Main.SymbolTable;
-import com.kempf.uva198.Main.Variable;
 
 /**
  * @author a140368 
@@ -97,12 +97,34 @@ public class TestMain extends TestCase {
 		SymbolTable symbols = new SymbolTable();
 		Expression expression = main.parseExpression( "Ramshackle*A123456789101112131415", symbols );
 		assertFalse( expression.canEvaluate() );
-		
+
 		symbols.assign( "Ramshackle", main.parseExpression( "-3", symbols ) );
-		assertFalse( expression.canEvaluate() );	
+		assertFalse( expression.canEvaluate() );
 		symbols.assign( "A123456789101112131415", main.parseExpression( "17", symbols ) );
 		assertTrue( expression.canEvaluate() );
 		assertEquals( -51, expression.getValue() );
 	}
-	
+
+	public void testDependencies() {
+		Main main = new Main();
+		SymbolTable symbols = new SymbolTable();
+		symbols.assign( "Ramshackle", main.parseExpression( "-3", symbols ) );
+
+		assertEquals( 0, symbols.getVariable( "Ramshackle" ).getExpression().getDependencies().size() );
+
+		symbols.assign( "Ramshackle", main.parseExpression( "A+B*C", symbols ) );
+		assertEquals( 3, symbols.getVariable( "Ramshackle" ).getExpression().getDependencies().size() );
+	}
+
+	public void testCycles() {
+		Main main = new Main();
+		SymbolTable symbols = new SymbolTable();
+		CycleDetector cycleCheck = new CycleDetector( symbols );
+		symbols.assign( "Ramshackle", main.parseExpression( "-3", symbols ) );
+
+		assertFalse( cycleCheck.hasCycle( "Ramshackle" ) );
+		
+		symbols.assign( "Ramshackle", main.parseExpression( "A+B", symbols ) );
+		assertFalse( cycleCheck.hasCycle( "Ramshackle" ) );
+	}
 }
