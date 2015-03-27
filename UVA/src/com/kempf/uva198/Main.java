@@ -10,8 +10,6 @@ import java.util.Set;
 import java.util.Stack;
 import java.util.StringTokenizer;
 
-import com.kempf.uva198.ArithmeticEvaluation.Parentheses;
-
 class Main {
 
 	private static final String RESET = "RESET";
@@ -39,6 +37,9 @@ class Main {
 					System.out.println( UNDEF );
 				}
 			} else {
+				String[] assignment = input.split( "=:" );
+				String varName = assignment[0].trim();
+				String exp = assignment[1].trim();
 
 			}
 		}
@@ -52,13 +53,7 @@ class Main {
 		}
 
 		public boolean isEvaluated( String variableName ) {
-			Variable variable = symbolToVariable.get( variableName );
-
-			if ( variable != null ) {
-				return variable.canEvaluate();
-			}
-
-			return false;
+			return getVariable( variableName ).canEvaluate();
 		}
 
 		public void reset() {
@@ -96,7 +91,7 @@ class Main {
 		}
 
 		public boolean canEvaluate() {
-			return expression.canEvaluate();
+			return expression == null ? false : expression.canEvaluate();
 		}
 
 		public int getValue() {
@@ -157,7 +152,13 @@ class Main {
 
 		@Override
 		public boolean canEvaluate() {
-			return symbols.getVariable( variableName ).canEvaluate();
+			Variable variable = symbols.getVariable( variableName );
+
+			if ( variable == null ) {
+				return false;
+			}
+
+			return variable.canEvaluate();
 		}
 
 		@Override
@@ -242,14 +243,15 @@ class Main {
 		return;
 	}
 
-	protected Expression parseExpression( String inputString ) {
+	protected Expression parseExpression( String expressionString, SymbolTable symbols ) {
 		int curIndex = 0;
 		boolean afterOperand = false;
 		Stack<Expression> operands = new Stack<Expression>();
 		Stack<BinaryOperator> operators = new Stack<BinaryOperator>();
-		inputStringLoop: while ( curIndex < inputString.length() ) {
+
+		inputStringLoop: while ( curIndex < expressionString.length() ) {
 			int startIndex = curIndex;
-			char c = inputString.charAt( curIndex++ );
+			char c = expressionString.charAt( curIndex++ );
 
 			if ( Character.isWhitespace( c ) ) {
 				continue;
@@ -284,30 +286,109 @@ class Main {
 			}
 
 			afterOperand = true;
-			while ( curIndex < inputString.length() ) {
-				c = inputString.charAt( curIndex );
+			if ( curIndex < expressionString.length() ) {
+				c = expressionString.charAt( startIndex );
 
-				if ( ( ( c < '0' ) || ( c > '9' ) ) && ( c != '.' ) )
-					break;
-				curIndex++;
+				ParseResult parseResult = null;
+
+				if ( c == '-' || Character.isDigit( c ) ) {
+					parseResult = parseNumber( startIndex, expressionString );
+				} else {
+					parseResult = parseIdentifier( startIndex, expressionString, symbols );
+				}
+
+				operands.push( parseResult.expression );
+				curIndex = parseResult.idx;
+			} else {
+				c = expressionString.charAt( startIndex );
+				ParseResult parseResult = null;
+
+				if ( Character.isDigit( c ) ) {
+					parseResult = parseNumber( startIndex, expressionString );
+				} else {
+					parseResult = parseIdentifier( startIndex, expressionString, symbols );
+				}
+
+				operands.push( parseResult.expression );
+				curIndex = parseResult.idx;
 			}
-
-			operands.push( new ConstantExpression( Integer.parseInt( inputString.substring( startIndex, curIndex ) ) ) );
 		}
 
 		while ( !operators.isEmpty() ) {
-			Object operator = operators.pop();
-			if ( operator == Parentheses.LEFT )
+			BinaryOperator operator = operators.pop();
+
+			if ( operator == BinaryOperator.LEFT ) {
 				throw new IllegalArgumentException();
-			createNewOperand( (BinaryOperator) operator, operands );
+			}
+
+			createNewOperand( operator, operands );
 		}
-		
+
 		Expression expression = operands.pop();
 		if ( !operands.isEmpty() ) {
 			throw new IllegalArgumentException();
 		}
 
 		return expression;
+	}
+
+	private ParseResult parseIdentifier( int idx, String exp, SymbolTable symbols ) {
+		String varName = "";
+		char cur;
+		int len = exp.length();
+
+		while ( idx < len ) {
+			cur = exp.charAt( idx );
+
+			if ( Character.isDigit( cur ) || Character.isAlphabetic( cur ) ) {
+				varName += cur;
+			} else {
+				return new ParseResult( idx, new VariableExpression( symbols, varName ) );
+			}
+
+			++idx;
+		}
+
+		return new ParseResult( idx + 1, new VariableExpression( symbols, varName ) );
+	}
+
+	private ParseResult parseNumber( int idx, String exp ) {
+		String num = "";
+		char cur;
+		int len = exp.length();
+		boolean first = true;
+
+		while ( idx < len ) {
+			cur = exp.charAt( idx );
+
+			if ( cur == '-' ) {
+				if ( first ) {
+					num += cur;
+				} else {
+					return new ParseResult( idx, new ConstantExpression( Integer.parseInt( num ) ) );
+				}
+			} else if ( Character.isDigit( cur ) ) {
+				num += cur;
+			} else {
+				return new ParseResult( idx, new ConstantExpression( Integer.parseInt( num ) ) );
+			}
+
+			first = false;
+			++idx;
+		}
+
+		return new ParseResult( idx + 1, new ConstantExpression( Integer.parseInt( num ) ) );
+	}
+
+	private static class ParseResult {
+		private final int idx;
+		private final Expression expression;
+
+		public ParseResult( int idx, Expression expression ) {
+			this.idx = idx;
+			this.expression = expression;
+		}
+
 	}
 
 	private String readNextNonEmptyLine() throws IOException {
