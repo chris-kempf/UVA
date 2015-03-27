@@ -37,10 +37,10 @@ class Main {
 					System.out.println( UNDEF );
 				}
 			} else {
-				String[] assignment = input.split( "=:" );
-				String varName = assignment[0].trim();
-				String exp = assignment[1].trim();
-
+				String[] assignment = input.split( ":=" );
+				String variableName = assignment[0].trim();
+				String expression = assignment[1].trim();
+				symbols.assign( variableName, parseExpression( expression, symbols ) );
 			}
 		}
 	}
