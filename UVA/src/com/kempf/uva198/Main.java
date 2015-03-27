@@ -57,14 +57,36 @@ class Main {
 			return false;
 		}
 
-		private Set<String> getDependencyForVariable( String variable ) {
-			Expression expression = symbols.getVariable( variable ).getExpression();
+		protected Set<String> getTransitiveClosure( String variable ) {
+			Set<String> transitiveClosure = new HashSet<String>();
+			Set<String> needDependencyFor = new HashSet<String>();
+			needDependencyFor.add( variable );
+			Set<String> seen = new HashSet<String>();
 
-			if ( expression != null ) {
-				return expression.getDependencies();
+			while ( !needDependencyFor.isEmpty() ) {
+				Set<String> nextDependencyBatch = new HashSet<String>();
+
+				for ( String currentVar : needDependencyFor ) {
+					if ( seen.contains( currentVar ) ) {
+						continue;
+					}
+
+					Expression expression = symbols.getVariable( currentVar ).getExpression();
+
+					if ( expression != null ) {
+						nextDependencyBatch.addAll( expression.getDependencies() );
+						transitiveClosure.addAll( expression.getDependencies() );
+					} else {
+						transitiveClosure.add( currentVar );
+					}
+
+					seen.add( currentVar );
+				}
+
+				needDependencyFor = nextDependencyBatch;
 			}
 
-			return EMPTY;
+			return transitiveClosure;
 		}
 	}
 

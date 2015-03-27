@@ -116,6 +116,31 @@ public class TestMain extends TestCase {
 		assertEquals( 3, symbols.getVariable( "Ramshackle" ).getExpression().getDependencies().size() );
 	}
 
+	public void testTransitiveClosure() {
+		Main main = new Main();
+		SymbolTable symbols = new SymbolTable();
+		CycleDetector cycleCheck = new CycleDetector( symbols );
+		symbols.assign( "Ramshackle", main.parseExpression( "-3", symbols ) );
+
+		assertEquals( 0, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
+		
+		symbols.assign( "Ramshackle", main.parseExpression( "A", symbols ) );
+		assertEquals( 1, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
+		symbols.assign( "Ramshackle", main.parseExpression( "A+A+A", symbols ) );
+		assertEquals( 1, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
+		
+		symbols.assign( "Ramshackle", main.parseExpression( "A+B", symbols ) );
+		assertEquals( 2, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
+		symbols.assign( "B", main.parseExpression( "1", symbols ) );
+		assertEquals( 2, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
+		
+		symbols.assign( "B", main.parseExpression( "C+D", symbols ) );
+		assertEquals( 4, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
+		
+		symbols.assign( "A", main.parseExpression( "ten+ram", symbols ) );
+		assertEquals( 6, cycleCheck.getTransitiveClosure( "Ramshackle" ).size() );
+	}
+
 	public void testCycles() {
 		Main main = new Main();
 		SymbolTable symbols = new SymbolTable();
@@ -123,7 +148,7 @@ public class TestMain extends TestCase {
 		symbols.assign( "Ramshackle", main.parseExpression( "-3", symbols ) );
 
 		assertFalse( cycleCheck.hasCycle( "Ramshackle" ) );
-		
+
 		symbols.assign( "Ramshackle", main.parseExpression( "A+B", symbols ) );
 		assertFalse( cycleCheck.hasCycle( "Ramshackle" ) );
 	}
