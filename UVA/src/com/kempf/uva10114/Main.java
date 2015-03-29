@@ -23,7 +23,7 @@ class Main {
 			double principal = Double.parseDouble( data.nextToken() );
 			int depreciationRecords = Integer.parseInt( data.nextToken() );
 
-			double[] dep = new double[ duration ];
+			double[] dep = new double[ duration + 1 ];
 			for ( int i = 0; i < depreciationRecords; ++i ) {
 				data = new StringTokenizer( Main.readln() );
 
@@ -35,11 +35,16 @@ class Main {
 		}
 	}
 
-	private void processLoan( int duration, double payment, double principal, double[] deps ) {
-		principal -= payment;
-		double carValue = principal - principal * deps[0];
-		double depRate = deps[0];
+	private void processLoan( int duration, double downPayment, double principal, double[] deps ) {
+		double payment = principal / duration;
+		double carValue = principal + downPayment;
+		carValue -= carValue * deps[0];
+		if ( carValue > principal ) {
+			System.out.println( "0 months" );
+			return;
+		}
 
+		double depRate = deps[0];
 		for ( int i = 1; i <= duration; ++i ) {
 			principal -= payment;
 
@@ -50,7 +55,8 @@ class Main {
 			carValue -= carValue * depRate;
 
 			if ( carValue > principal ) {
-				System.out.println( i );
+				String monthStr = i == 1 ? " month" : " months";
+				System.out.println( i + monthStr );
 				return;
 			}
 		}
