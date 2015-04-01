@@ -4,9 +4,10 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 class Main {
 
@@ -14,47 +15,53 @@ class Main {
 		int testCases = Integer.parseInt( Main.readln().trim() );
 		Main.readln();
 
-		List<Paly> pals = new ArrayList<Paly>();
+		String next = null;
+		List<PossibleAnagram> possibleAnagrams = new ArrayList<PossibleAnagram>();
 		for ( int i = 0; i < testCases; ++i ) {
-			while ( true ) {
-				String next = Main.readln();
+			if ( i > 0 ) {
+				System.out.println();
+			}
 
-				if ( next.isEmpty() ) {
+			while ( true ) {
+				if ( ( next = Main.readln() ) == null ) {
 					break;
 				}
 
-				pals.add( new Paly( next ) );
+				if ( next.trim().isEmpty() ) {
+					break;
+				}
+
+				possibleAnagrams.add( new PossibleAnagram( next ) );
 			}
 
-			processPals( pals );
-			pals.clear();
-			System.out.println();
+			findAnagrams( possibleAnagrams );
+			possibleAnagrams.clear();
 		}
 	}
 
-	private void processPals( List<Paly> paly ) {
-		List<PalPair> pairs = new ArrayList<PalPair>();
+	private void findAnagrams( List<PossibleAnagram> possibleAnagrams ) {
+		List<AnagramPair> pairs = new ArrayList<AnagramPair>();
 
-		for ( int i = 0; i < paly.size(); ++i ) {
-			for ( int j = i + 1; j < paly.size(); ++j ) {
-				if ( paly.get( i ).equals( paly.get( j ) ) ) {
-					pairs.add( new PalPair( paly.get( i ).pal, paly.get( j ).pal ) );
+		for ( int i = 0; i < possibleAnagrams.size(); ++i ) {
+			for ( int j = i + 1; j < possibleAnagrams.size(); ++j ) {
+				if ( possibleAnagrams.get( i ).equals( possibleAnagrams.get( j ) ) ) {
+					pairs.add( new AnagramPair( possibleAnagrams.get( i ).anagram, possibleAnagrams.get( j ).anagram ) );
 				}
 			}
 		}
 
 		Collections.sort( pairs );
 
-		for ( PalPair pair : pairs ) {
+		for ( AnagramPair pair : pairs ) {
 			System.out.println( pair.one + " = " + pair.two );
 		}
 	}
 
-	private static class PalPair implements Comparable<PalPair> {
+	private static class AnagramPair implements Comparable<AnagramPair> {
 		private String one;
 		private String two;
 
-		public PalPair( String one, String two ) {
+		public AnagramPair( String one, String two ) {
 			this.one = one;
 			this.two = two;
 
@@ -65,7 +72,7 @@ class Main {
 		}
 
 		@Override
-		public int compareTo( PalPair o ) {
+		public int compareTo( AnagramPair o ) {
 			int dFirst = one.compareTo( o.one );
 
 			if ( dFirst != 0 ) {
@@ -92,7 +99,7 @@ class Main {
 				return false;
 			if ( getClass() != obj.getClass() )
 				return false;
-			PalPair other = (PalPair) obj;
+			AnagramPair other = (AnagramPair) obj;
 			if ( one == null ) {
 				if ( other.one != null )
 					return false;
@@ -108,20 +115,26 @@ class Main {
 
 	}
 
-	private static class Paly {
-		private String pal;
-		private int[] count;
+	private static class PossibleAnagram {
+		private String anagram;
+		private Map<Character, Integer> count = new HashMap<Character, Integer>();
 
-		public Paly( String pal ) {
-			this.pal = pal;
-			count = new int[ 26 ];
+		public PossibleAnagram( String pal ) {
+			this.anagram = pal;
 
-			for ( char c : pal.toLowerCase().toCharArray() ) {
+			for ( char c : pal.toCharArray() ) {
 				if ( c == ' ' ) {
 					continue;
 				}
 
-				++count[c - 'a'];
+				Integer cur = count.get( c );
+
+				if ( cur == null ) {
+					cur = 0;
+				}
+
+				++cur;
+				count.put( c, cur );
 			}
 		}
 
@@ -129,7 +142,7 @@ class Main {
 		public int hashCode() {
 			final int prime = 31;
 			int result = 1;
-			result = prime * result + Arrays.hashCode( count );
+			result = prime * result + ( ( count == null ) ? 0 : count.hashCode() );
 			return result;
 		}
 
@@ -141,22 +154,15 @@ class Main {
 				return false;
 			if ( getClass() != obj.getClass() )
 				return false;
-			Paly other = (Paly) obj;
-			if ( !Arrays.equals( count, other.count ) )
+			PossibleAnagram other = (PossibleAnagram) obj;
+			if ( count == null ) {
+				if ( other.count != null )
+					return false;
+			} else if ( !count.equals( other.count ) )
 				return false;
 			return true;
 		}
 
-	}
-
-	private String readNextNonEmptyLine() throws IOException {
-		String input = Main.readln();
-
-		while ( input.trim().isEmpty() ) {
-			input = Main.readln();
-		}
-
-		return input;
 	}
 
 	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
