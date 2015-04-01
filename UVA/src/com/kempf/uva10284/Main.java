@@ -91,7 +91,7 @@ class Main {
 			public Set<Square> getAttackedSquares( int row, int col, ChessBoard board ) {
 				Set<Square> squares = new HashSet<Square>();
 
-				int rowDel = board.isWhite( row, col ) ? 1 : -1;
+				int rowDel = board.isWhite( row, col ) ? -1 : 1;
 				int nr = row + rowDel;
 				int nc1 = col - 1;
 
@@ -112,8 +112,9 @@ class Main {
 			public Set<Square> getAttackedSquares( int row, int col, ChessBoard board ) {
 				Set<Square> squares = new HashSet<Square>();
 
-				squares.addAll( getAllSquaresInRow( row, col ) );
-				squares.addAll( getAllSquaresInCol( col, row ) );
+				for ( int idx = 0; idx < DIAG_DR.length; ++idx ) {
+					squares.addAll( onDiagonalUntilBlocked( row, col, board, DIAG_DR[idx], DIAG_DC[idx] ) );
+				}
 
 				return squares;
 			}
@@ -122,8 +123,7 @@ class Main {
 			public Set<Square> getAttackedSquares( int row, int col, ChessBoard board ) {
 				Set<Square> squares = new HashSet<Square>();
 
-				squares.addAll( getAllSquaresInRow( row, col ) );
-				squares.addAll( getAllSquaresInCol( col, row ) );
+				squares.addAll( onHorizontalUntilBlocked( row, col, board ) );
 
 				return squares;
 			}
@@ -136,8 +136,8 @@ class Main {
 					int r = row + KNIGHT_ROW_DELS[idx];
 					int c = col + KNIGHT_COL_DELS[idx];
 
-					if ( row >= 0 && row < 8 && col >= 0 && col < 8 ) {
-						squares.add( new Square( row, col ) );
+					if ( isOnBoardAndOpen( r, c, board ) ) {
+						squares.add( new Square( r, c ) );
 					}
 				}
 
@@ -147,22 +147,10 @@ class Main {
 		Queen {
 			public Set<Square> getAttackedSquares( int row, int col, ChessBoard board ) {
 				Set<Square> squares = new HashSet<Square>();
+				squares.addAll( onHorizontalUntilBlocked( row, col, board ) );
 
-				squares.addAll( getAllSquaresInRow( row, col ) );
-				squares.addAll( getAllSquaresInCol( col, row ) );
-
-				for ( int dist = 1; dist < 8; ++dist ) {
-					int[] rowSigns = new int[] { 1, 1, -1, -1 };
-					int[] colSigns = new int[] { 1, -1, 1, -1 };
-
-					for ( int sIdx = 0; sIdx < rowSigns.length; ++sIdx ) {
-						int r = row + rowSigns[sIdx] * dist;
-						int c = col + colSigns[sIdx] * dist;
-
-						if ( row >= 0 && row < 8 && col >= 0 && col < 8 ) {
-							squares.add( new Square( row, col ) );
-						}
-					}
+				for ( int idx = 0; idx < DIAG_DR.length; ++idx ) {
+					squares.addAll( onDiagonalUntilBlocked( row, col, board, DIAG_DR[idx], DIAG_DC[idx] ) );
 				}
 
 				return squares;
@@ -172,15 +160,12 @@ class Main {
 			public Set<Square> getAttackedSquares( int row, int col, ChessBoard board ) {
 				Set<Square> squares = new HashSet<Square>();
 
-				int[] rowSigns = new int[] { 1, 1, -1, -1, 0, 0, 1, -1 };
-				int[] colSigns = new int[] { 1, -1, 1, -1, 1, -1, 0, 0 };
+				for ( int sIdx = 0; sIdx < KING_ROW.length; ++sIdx ) {
+					int r = row + KING_ROW[sIdx];
+					int c = col + KING_COL[sIdx];
 
-				for ( int sIdx = 0; sIdx < rowSigns.length; ++sIdx ) {
-					int r = row + rowSigns[sIdx];
-					int c = col + colSigns[sIdx];
-
-					if ( row >= 0 && row < 8 && col >= 0 && col < 8 ) {
-						squares.add( new Square( row, col ) );
+					if ( isOnBoardAndOpen( r, c, board ) ) {
+						squares.add( new Square( r, c ) );
 					}
 				}
 
@@ -222,26 +207,58 @@ class Main {
 			return row >= 0 && row < 8 && col >= 0 && col < 8 && !board.isOccupied( row, col );
 		}
 
-		private static Set<Square> getAllSquaresInCol( int col, int rows ) {
+		private static Set<Square> onDiagonalUntilBlocked( int row, int col, ChessBoard board, int dr, int dc ) {
 			Set<Square> squares = new HashSet<Square>();
 
-			for ( int row = 1; row <= rows; ++row ) {
-				squares.add( new Square( row, col ) );
+			for ( int dist = 1; dist < 8; ++dist ) {
+				int r = row + dist * dr;
+				int c = col + dist * dc;
+
+				if ( isOnBoardAndOpen( r, c, board ) ) {
+					squares.add( new Square( r, c ) );
+				} else {
+					break;
+				}
 			}
 
 			return squares;
 		}
 
-		private static Set<Square> getAllSquaresInRow( int row, int cols ) {
+		private static Set<Square> onHorizontalUntilBlocked( int row, int col, ChessBoard board ) {
 			Set<Square> squares = new HashSet<Square>();
 
-			for ( int col = 1; col <= cols; ++col ) {
-				squares.add( new Square( row, col ) );
+			for ( int hIdx = 0; hIdx < HORIZ.length; ++hIdx ) {
+				for ( int del = 1; del < 8; ++del ) {
+					if ( hIdx >= 2 ) {
+						int r = row + del * HORIZ[hIdx];
+
+						if ( isOnBoardAndOpen( r, col, board ) ) {
+							squares.add( new Square( r, col ) );
+						} else {
+							break;
+						}
+					} else {
+						int c = col + del * HORIZ[hIdx];
+
+						if ( isOnBoardAndOpen( row, c, board ) ) {
+							squares.add( new Square( row, c ) );
+						} else {
+							break;
+						}
+					}
+
+					squares.add( new Square( row, col ) );
+				}
 			}
 
 			return squares;
 		}
 
+		private static final int[] KING_ROW = new int[] { 1, 1, -1, -1, 0, 0, 1, -1 };
+		private static final int[] KING_COL = new int[] { 1, -1, 1, -1, 1, -1, 0, 0 };
+		private static final int[] HORIZ = new int[] { -1, 1, -1, 1 };
+		private static final int[] DIAG_DR = new int[] { -1, 1, 1, -1 };
+		private static final int[] DIAG_DC = new int[] { -1, -1, 1, 1 };
 		private static final int[] KNIGHT_ROW_DELS = new int[] { -2, -1, 1, 2, 2, 1, -1, -2 };
 		private static final int[] KNIGHT_COL_DELS = new int[] { 1, 2, 2, 1, -1, -2, -2, -1 };
 
