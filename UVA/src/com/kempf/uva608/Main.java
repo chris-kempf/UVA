@@ -18,58 +18,49 @@ class Main {
 			Weighing two = new Weighing( Main.readln() );
 			Weighing three = new Weighing( Main.readln() );
 
-			Set<Character> allCoins = getCoinSet();
-			allCoins.removeAll( one.getProper() );
-			allCoins.removeAll( two.getProper() );
-			allCoins.removeAll( three.getProper() );
+			char counterfeit = '0';
+			int maxOccCount = 0;
+			CounterfeitType counterfeitType = CounterfeitType.unset;
+			Set<Character> evens = new HashSet<Character>();
 
-			char counterfeit = 'A';
-			for ( char rem : allCoins ) {
-				counterfeit = rem;
-			}
-
-			CounterfeitType type = CounterfeitType.unset;
 			for ( Weighing weighing : new Weighing[] { one, two, three } ) {
-				CounterfeitType cur = getType( weighing, counterfeit );
+				evens.addAll( weighing.getEvens() );
+			}
 
-				if ( cur != CounterfeitType.unset ) {
-					type = cur;
-					break;
+			for ( char currentCounterfeit : ALL ) {
+				if ( evens.contains( currentCounterfeit ) ) {
+					continue;
+				}
+
+				int currentOccCount = 0;
+				CounterfeitType currentType = CounterfeitType.unset;
+
+				for ( Weighing weighing : new Weighing[] { one, two, three } ) {
+					if ( weighing.contains( currentCounterfeit ) && weighing.isUnEven() ) {
+						CounterfeitType current = weighing.getType( currentCounterfeit );
+
+						if ( current != CounterfeitType.unset ) {
+							if ( currentType == CounterfeitType.unset ) {
+								currentType = current;
+							} else if ( current != currentType ) {
+								currentOccCount = 0;
+								break;
+							}
+
+							++currentOccCount;
+						}
+					}
+				}
+
+				if ( currentOccCount > maxOccCount ) {
+					counterfeit = currentCounterfeit;
+					maxOccCount = currentOccCount;
+					counterfeitType = currentType;
 				}
 			}
 
-			System.out.println( counterfeit + " is the counterfeit coin and it is " + type + "." );
+			System.out.println( counterfeit + " is the counterfeit coin and it is " + counterfeitType + "." );
 		}
-	}
-
-	private Set<Character> getCoinSet() {
-		Set<Character> coins = new HashSet<Character>();
-
-		for ( char c : ALL ) {
-			coins.add( c );
-		}
-
-		return coins;
-	}
-
-	private CounterfeitType getType( Weighing weigh, char counterfeit ) {
-		if ( weigh.isUnEven() ) {
-			if ( weigh.isOnLeft( counterfeit ) ) {
-				if ( weigh.result == WeighResult.up ) {
-					return CounterfeitType.heavy;
-				} else {
-					return CounterfeitType.light;
-				}
-			} else {
-				if ( weigh.result == WeighResult.up ) {
-					return CounterfeitType.light;
-				} else {
-					return CounterfeitType.heavy;
-				}
-			}
-		}
-
-		return CounterfeitType.unset;
 	}
 
 	private static enum CounterfeitType {
@@ -77,7 +68,7 @@ class Main {
 	}
 
 	private static class Weighing {
-		private Set<Character> proper = new HashSet<Character>();
+		private Set<Character> evens = new HashSet<Character>();
 		private String left;
 		private String right;
 		private WeighResult result;
@@ -86,23 +77,43 @@ class Main {
 			init( desc );
 		}
 
+		public Set<Character> getEvens() {
+			return evens;
+		}
+
 		public boolean isUnEven() {
 			return result == WeighResult.down || result == WeighResult.up;
 		}
 
-		public WeighResult getResult() {
-			return result;
+		public boolean contains( char c ) {
+			return ( left + right ).indexOf( c ) != -1;
 		}
 
-		public Set<Character> getProper() {
-			return proper;
+		private CounterfeitType getType( char counterfeit ) {
+			if ( isUnEven() ) {
+				if ( isOnLeft( counterfeit ) ) {
+					if ( result == WeighResult.up ) {
+						return CounterfeitType.heavy;
+					} else {
+						return CounterfeitType.light;
+					}
+				} else {
+					if ( result == WeighResult.up ) {
+						return CounterfeitType.light;
+					} else {
+						return CounterfeitType.heavy;
+					}
+				}
+			}
+
+			return CounterfeitType.unset;
 		}
 
-		public boolean isOnLeft( char targ ) {
+		private boolean isOnLeft( char targ ) {
 			return left.indexOf( targ ) != -1;
 		}
 
-		public boolean isOnRight( char targ ) {
+		private boolean isOnRight( char targ ) {
 			return right.indexOf( targ ) != -1;
 		}
 
@@ -115,7 +126,7 @@ class Main {
 
 			if ( result == WeighResult.even ) {
 				for ( char c : ( left + right ).toCharArray() ) {
-					proper.add( c );
+					evens.add( c );
 				}
 			}
 		}
