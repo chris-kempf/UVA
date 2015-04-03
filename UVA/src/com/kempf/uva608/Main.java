@@ -8,11 +8,9 @@ import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
+	private static final char[] ALL = "ABCDEFGHIJKL".toCharArray();
 
 	void solve() throws IOException {
-		String input;
-		StringTokenizer data;
-
 		int n = Integer.parseInt( Main.readln() );
 
 		for ( int i = 0; i < n; ++i ) {
@@ -25,43 +23,71 @@ class Main {
 			allCoins.removeAll( two.getProper() );
 			allCoins.removeAll( three.getProper() );
 
-			WeighResult nonEven;
-			if ( one.getResult() != WeighResult.even ) {
-				nonEven = one.getResult();
-			} else if ( two.getResult() != WeighResult.even ) {
-				nonEven = two.getResult();
-			} else {
-				nonEven = three.getResult();
-			}
-
 			char counterfeit = 'A';
 			for ( char rem : allCoins ) {
 				counterfeit = rem;
 			}
 
-			if ( nonEven == WeighResult.down ) {
-				
+			CounterfeitType type = CounterfeitType.unset;
+			for ( Weighing weighing : new Weighing[] { one, two, three } ) {
+				CounterfeitType cur = getType( weighing, counterfeit );
+
+				if ( cur != CounterfeitType.unset ) {
+					type = cur;
+					break;
+				}
 			}
-			System.out.println( counterfeit + " is the counterfeit coin and it is light." );
+
+			System.out.println( counterfeit + " is the counterfeit coin and it is " + type + "." );
 		}
 	}
 
 	private Set<Character> getCoinSet() {
 		Set<Character> coins = new HashSet<Character>();
 
-		for ( char c : "ABCDEFGHIJKL".toCharArray() ) {
+		for ( char c : ALL ) {
 			coins.add( c );
 		}
 
 		return coins;
 	}
 
+	private CounterfeitType getType( Weighing weigh, char counterfeit ) {
+		if ( weigh.isUnEven() ) {
+			if ( weigh.isOnLeft( counterfeit ) ) {
+				if ( weigh.result == WeighResult.up ) {
+					return CounterfeitType.heavy;
+				} else {
+					return CounterfeitType.light;
+				}
+			} else {
+				if ( weigh.result == WeighResult.up ) {
+					return CounterfeitType.light;
+				} else {
+					return CounterfeitType.heavy;
+				}
+			}
+		}
+
+		return CounterfeitType.unset;
+	}
+
+	private static enum CounterfeitType {
+		heavy, light, unset;
+	}
+
 	private static class Weighing {
 		private Set<Character> proper = new HashSet<Character>();
+		private String left;
+		private String right;
 		private WeighResult result;
 
 		public Weighing( String desc ) {
 			init( desc );
+		}
+
+		public boolean isUnEven() {
+			return result == WeighResult.down || result == WeighResult.up;
 		}
 
 		public WeighResult getResult() {
@@ -72,13 +98,21 @@ class Main {
 			return proper;
 		}
 
+		public boolean isOnLeft( char targ ) {
+			return left.indexOf( targ ) != -1;
+		}
+
+		public boolean isOnRight( char targ ) {
+			return right.indexOf( targ ) != -1;
+		}
+
 		private void init( String desc ) {
 			StringTokenizer toke = new StringTokenizer( desc );
 
-			String left = toke.nextToken();
-			String right = toke.nextToken();
-
+			left = toke.nextToken();
+			right = toke.nextToken();
 			result = WeighResult.valueOf( toke.nextToken() );
+
 			if ( result == WeighResult.even ) {
 				for ( char c : ( left + right ).toCharArray() ) {
 					proper.add( c );
