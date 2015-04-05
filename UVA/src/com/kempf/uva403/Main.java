@@ -74,7 +74,7 @@ class Main {
 		for ( int i = messageLength - 1; i >= 0; --i ) {
 			if ( command.font == Font.C1 ) {
 				placeC1( row, col, command.message.charAt( i ), sheet );
-				++col;
+				--col;
 			} else {
 				placeC5( row, col - 5, command.message.charAt( i ), sheet );
 				col -= 6;
@@ -84,7 +84,7 @@ class Main {
 
 	private void placeC1( int row, int col, char ch, char[][] sheet ) {
 		if ( ch == ' ' ) {
-			ch = '.';
+			return;
 		}
 
 		if ( row >= 0 && row < 60 && col >= 0 && col < 60 ) {
@@ -93,6 +93,9 @@ class Main {
 	}
 
 	private void placeC5( int row, int col, char ch, char[][] sheet ) {
+		if ( ch == ' ' ) {
+			return;
+		}
 		Courier5Letter c5 = Courier5Letter.blank;
 
 		if ( ch != ' ' ) {
@@ -101,7 +104,11 @@ class Main {
 
 		for ( int c5r = 0; c5r < 5; ++c5r ) {
 			for ( int c5c = 0; c5c < 6; ++c5c ) {
-				placeC1( row + c5r, col + c5c, c5.letterGrid[c5r][c5c], sheet );
+				char cur = c5.letterGrid[c5r][c5c];
+
+				if ( cur != '.' ) {
+					placeC1( row + c5r, col + c5c, cur, sheet );
+				}
 			}
 		}
 	}
@@ -111,9 +118,9 @@ class Main {
 			System.out.println( new String( sheet[r] ) );
 		}
 
-		System.out.println( get60( ' ' ) );
+		System.out.println();
 		System.out.println( get60( '-' ) );
-		System.out.println( get60( ' ' ) );
+		System.out.println();
 	}
 
 	private char[][] getSheet() {
@@ -216,15 +223,14 @@ class Main {
 				SINGLE_L, ONE_2, CORNERS, BAR_3 } ), H( new char[][] { CORNERS, CORNERS, BAR, CORNERS, CORNERS } ), I( new char[][] { BAR, SINGLE_M,
 				SINGLE_M, SINGLE_M, BAR } ), J( new char[][] { BAR_3R, SINGLE_R, SINGLE_R, SPACED_2, BAR_2L } ), K( new char[][] { CORNERS, SPACED_2,
 				BAR_3L, SPACED_2, CORNERS } ), L( new char[][] { SINGLE_L, SINGLE_L, SINGLE_L, SINGLE_L, BAR } ), M( new char[][] { CORNERS,
-				FOUR_SPLIT, SPLIT_3, CORNERS, CORNERS } ), N( new char[][] { CORNERS, FOUR_SPLIT, SPLIT_3, CORNERS, CORNERS } ), O( new char[][] {
-				BAR_3, CORNERS, CORNERS, CORNERS, BAR_3 } ), P( new char[][] { BAR_4L, CORNERS, BAR_4L, SINGLE_L, SINGLE_L } ), Q( new char[][] {
-				BAR_3, CORNERS, CORNERS, "*..**.".toCharArray(), BAR_4M } ), R( new char[][] { BAR_4L, CORNERS, BAR_4L, SPACED_2, CORNERS } ), S(
-				new char[][] { BAR_4M, SINGLE_L, BAR_3, "....*.".toCharArray(), BAR_4L } ), T(
-				new char[][] { BAR, SPLIT_3, SINGLE_M, SINGLE_M, BAR_3 } ), U( new char[][] { CORNERS, CORNERS, CORNERS, CORNERS, BAR_3 } ), V(
-				new char[][] { CORNERS, CORNERS, OFF_2, OFF_2, SINGLE_M } ), W( new char[][] { CORNERS, CORNERS, SPLIT_3, FOUR_SPLIT, CORNERS } ), X(
-				new char[][] { CORNERS, OFF_2, SINGLE_M, OFF_2, CORNERS } ), Y( new char[][] { CORNERS, OFF_2, SINGLE_M, SINGLE_M, SINGLE_M } ), Z(
-				new char[][] { BAR, "...*..".toCharArray(), SINGLE_M, ".*....".toCharArray(), BAR } ), blank( new char[][] { NONE, NONE, NONE, NONE,
-				NONE } );
+				FOUR_SPLIT, SPLIT_3, CORNERS, CORNERS } ), N( new char[][] { CORNERS, "**..*.".toCharArray(), SPLIT_3, ONE_2, CORNERS } ), O(
+				new char[][] { BAR_3, CORNERS, CORNERS, CORNERS, BAR_3 } ), P( new char[][] { BAR_4L, CORNERS, BAR_4L, SINGLE_L, SINGLE_L } ), Q(
+				new char[][] { BAR_3, CORNERS, CORNERS, "*..**.".toCharArray(), BAR_4M } ), R( new char[][] { BAR_4L, CORNERS, BAR_4L, SPACED_2,
+				CORNERS } ), S( new char[][] { BAR_4M, SINGLE_L, BAR_3, "....*.".toCharArray(), BAR_4L } ), T( new char[][] { BAR, SPLIT_3, SINGLE_M,
+				SINGLE_M, BAR_3 } ), U( new char[][] { CORNERS, CORNERS, CORNERS, CORNERS, BAR_3 } ), V( new char[][] { CORNERS, CORNERS, OFF_2,
+				OFF_2, SINGLE_M } ), W( new char[][] { CORNERS, CORNERS, SPLIT_3, FOUR_SPLIT, CORNERS } ), X( new char[][] { CORNERS, OFF_2,
+				SINGLE_M, OFF_2, CORNERS } ), Y( new char[][] { CORNERS, OFF_2, SINGLE_M, SINGLE_M, SINGLE_M } ), Z( new char[][] { BAR,
+				"...*..".toCharArray(), SINGLE_M, ".*....".toCharArray(), BAR } ), blank( new char[][] { NONE, NONE, NONE, NONE, NONE } );
 
 		private char[][] letterGrid;
 
@@ -232,16 +238,6 @@ class Main {
 			this.letterGrid = letterGrid;
 		}
 
-	}
-
-	private String readNextNonEmptyLine() throws IOException {
-		String input = Main.readln();
-
-		while ( input.trim().isEmpty() ) {
-			input = Main.readln();
-		}
-
-		return input;
 	}
 
 	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
