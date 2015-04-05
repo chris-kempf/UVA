@@ -37,7 +37,71 @@ class Main {
 				flush( sheet );
 				sheet = getSheet();
 			} else {
-				
+				process( PrintCommand.create( commandTok, data, input ), sheet );
+			}
+		}
+	}
+
+	private void process( PrintCommand command, char[][] sheet ) {
+		if ( command.command == Command.Right ) {
+			processFromRight( command, sheet );
+		} else {
+			processFromLeft( command, sheet );
+		}
+	}
+
+	private void processFromLeft( PrintCommand command, char[][] sheet ) {
+		int row = command.row;
+		int col = command.getStartCol();
+		int messageLength = command.message.length();
+
+		for ( int i = 0; i < messageLength; ++i ) {
+			if ( command.font == Font.C1 ) {
+				placeC1( row, col, command.message.charAt( i ), sheet );
+				++col;
+			} else {
+				placeC5( row, col, command.message.charAt( i ), sheet );
+				col += 6;
+			}
+		}
+	}
+
+	private void processFromRight( PrintCommand command, char[][] sheet ) {
+		int row = command.row;
+		int col = command.getStartCol();
+		int messageLength = command.message.length();
+
+		for ( int i = messageLength - 1; i >= 0; --i ) {
+			if ( command.font == Font.C1 ) {
+				placeC1( row, col, command.message.charAt( i ), sheet );
+				++col;
+			} else {
+				placeC5( row, col - 5, command.message.charAt( i ), sheet );
+				col -= 6;
+			}
+		}
+	}
+
+	private void placeC1( int row, int col, char ch, char[][] sheet ) {
+		if ( ch == ' ' ) {
+			ch = '.';
+		}
+
+		if ( row >= 0 && row < 60 && col >= 0 && col < 60 ) {
+			sheet[row][col] = ch;
+		}
+	}
+
+	private void placeC5( int row, int col, char ch, char[][] sheet ) {
+		Courier5Letter c5 = Courier5Letter.blank;
+
+		if ( ch != ' ' ) {
+			c5 = Courier5Letter.valueOf( "" + ch );
+		}
+
+		for ( int c5r = 0; c5r < 5; ++c5r ) {
+			for ( int c5c = 0; c5c < 6; ++c5c ) {
+				placeC1( row + c5r, col + c5c, c5.letterGrid[c5r][c5c], sheet );
 			}
 		}
 	}
@@ -71,6 +135,78 @@ class Main {
 		}
 
 		return buffer.toString();
+	}
+
+	private static class PrintCommand {
+		private Command command;
+		private Font font;
+		private int row;
+		private int col;
+		private String message;
+
+		public static PrintCommand create( String commandTok, StringTokenizer data, String rawCommand ) {
+			Command command = Command.fromStr( commandTok );
+			Font font = Font.valueOf( data.nextToken() );
+			int row = Integer.parseInt( data.nextToken() );
+			int col = -1;
+
+			if ( command == Command.Position ) {
+				col = Integer.parseInt( data.nextToken() );
+			}
+
+			String[] message = rawCommand.split( "\\|" );
+			return new PrintCommand( command, font, row, col, message[1] );
+		}
+
+		public PrintCommand( Command command, Font font, int row, int col, String message ) {
+			this.command = command;
+			this.font = font;
+			this.row = row - 1;
+			this.col = col;
+			this.message = message;
+		}
+
+		public int getStartCol() {
+			switch ( command ) {
+				case Position :
+					return col - 1;
+				case Center :
+					return getStartColForCenter();
+				case Left :
+					return 0;
+				case Right :
+					return 59;
+				default:
+					return 0;
+			}
+		}
+
+		private int getStartColForCenter() {
+			int len = font == Font.C1 ? message.length() : message.length() * 6;
+			int leftCol = 30 - len / 2;
+			return leftCol;
+		}
+
+	}
+
+	private static enum Font {
+		C1, C5
+	}
+
+	private static enum Command {
+		Position, Left, Right, Center;
+
+		public static Command fromStr( String command ) {
+			if ( ".P".equals( command ) ) {
+				return Position;
+			} else if ( ".L".equals( command ) ) {
+				return Left;
+			} else if ( ".R".equals( command ) ) {
+				return Right;
+			} else {
+				return Center;
+			}
+		}
 	}
 
 	private static enum Courier5Letter {
