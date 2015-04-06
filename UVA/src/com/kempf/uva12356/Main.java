@@ -66,10 +66,12 @@ class Main {
 
 	private int aliveRight( int[][] sArray, int start, int soldiers ) {
 		int aliveRight = start;
+		Set<Integer> indices = new HashSet<Integer>();
+		indices.add( start );
 
 		while ( aliveRight < sArray[RIGHT_IDX].length ) {
 			if ( sArray[RIGHT_IDX][aliveRight] == -1 ) {
-				return -1;
+				aliveRight = -1;
 			}
 
 			if ( sArray[RIGHT_IDX][aliveRight] == 0 ) {
@@ -78,35 +80,52 @@ class Main {
 
 			aliveRight = sArray[RIGHT_IDX][aliveRight];
 
+			if ( aliveRight <= soldiers ) {
+				indices.add( aliveRight );
+			}
+
 			if ( aliveRight > soldiers ) {
-				return -1;
+				aliveRight = -1;
+				break;
 			}
 		}
 
+		fillInVals( sArray[RIGHT_IDX], aliveRight, indices );
 		return aliveRight;
 	}
 
 	private int aliveLeft( int[][] sArray, int start ) {
 		int aliveLeft = start;
-        Set<Integer> indices = new HashSet<Integer>();
-        
+		Set<Integer> indices = new HashSet<Integer>();
+		indices.add( start );
+
 		while ( aliveLeft > 0 ) {
 			if ( sArray[LEFT_IDX][aliveLeft] == -1 ) {
-				return -1;
+				aliveLeft = -1;
+				break;
 			}
 
 			if ( sArray[LEFT_IDX][aliveLeft] == 0 ) {
 				break;
 			}
 
-			aliveLeft = sArray[LEFT_IDX][aliveLeft];
+			if ( aliveLeft != -1 ) {
+				aliveLeft = sArray[LEFT_IDX][aliveLeft];
+			}
 
-			if ( aliveLeft == -1 ) {
-				return -1;
+			if ( aliveLeft != -1 ) {
+				indices.add( aliveLeft );
 			}
 		}
 
+		fillInVals( sArray[LEFT_IDX], aliveLeft, indices );
 		return aliveLeft;
+	}
+
+	private void fillInVals( int[] sArray, int val, Set<Integer> indices ) {
+		for ( int idx : indices ) {
+			sArray[idx] = val;
+		}
 	}
 
 	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 256 );
