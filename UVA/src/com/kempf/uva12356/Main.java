@@ -3,16 +3,21 @@ package com.kempf.uva12356;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.StringTokenizer;
 
 class Main {
 	private static final int LEFT_IDX = 0;
 	private static final int RIGHT_IDX = 1;
 
-	//	private static final int[] EMPTY = new int[ 100001 ];
+	private static final int[] EMPTY = new int[ 100001 ];
 
 	void solve() throws IOException {
-		//		int[][] sArray = new int[ 2 ][ 100001 ];
+		int[][] sArray = new int[ 2 ][ 100001 ];
 		String input = null;
+		StringTokenizer tokenizer;
+
 		while ( ( input = Main.readln() ) != null ) {
 			String[] nextCase = input.trim().split( " " );
 			int soldiers = Integer.parseInt( nextCase[0] );
@@ -22,15 +27,14 @@ class Main {
 				break;
 			}
 
-			int[][] sArray = new int[ 2 ][ soldiers + 1 ];
-			//			System.arraycopy( EMPTY, 0, sArray[LEFT_IDX], 0, soldiers + 1 );
-			//			System.arraycopy( EMPTY, 0, sArray[RIGHT_IDX], 0, soldiers + 1 );
+			System.arraycopy( EMPTY, 0, sArray[LEFT_IDX], 0, soldiers + 1 );
+			System.arraycopy( EMPTY, 0, sArray[RIGHT_IDX], 0, soldiers + 1 );
 
 			StringBuilder buffer = new StringBuilder( 1024 );
 			for ( int bIdx = 0; bIdx < battleReports; ++bIdx ) {
-				String[] nextReport = Main.readln().trim().split( " " );
-				int left = Integer.parseInt( nextReport[0] );
-				int right = Integer.parseInt( nextReport[1] );
+				tokenizer = new StringTokenizer( Main.readln() );
+				int left = Integer.parseInt( tokenizer.nextToken() );
+				int right = Integer.parseInt( tokenizer.nextToken() );
 
 				if ( left > right ) {
 					int temp = left;
@@ -47,9 +51,7 @@ class Main {
 				sArray[RIGHT_IDX][left] = right + 1;
 
 				int aliveLeft = aliveLeft( sArray, right );
-				sArray[LEFT_IDX][right] = aliveLeft;
 				int aliveRight = aliveRight( sArray, left, soldiers );
-				sArray[RIGHT_IDX][left] = aliveRight;
 
 				String leftStr = aliveLeft == -1 ? "*" : String.valueOf( aliveLeft );
 				String rightStr = aliveRight == -1 ? "*" : String.valueOf( aliveRight );
@@ -58,7 +60,7 @@ class Main {
 			}
 
 			buffer.append( '-' ).append( '\n' );
-			System.out.println( buffer.toString() );
+			System.out.print( buffer.toString() );
 		}
 	}
 
@@ -86,7 +88,8 @@ class Main {
 
 	private int aliveLeft( int[][] sArray, int start ) {
 		int aliveLeft = start;
-
+        Set<Integer> indices = new HashSet<Integer>();
+        
 		while ( aliveLeft > 0 ) {
 			if ( sArray[LEFT_IDX][aliveLeft] == -1 ) {
 				return -1;
