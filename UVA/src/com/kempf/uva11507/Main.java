@@ -17,49 +17,17 @@ class Main {
 				break;
 			}
 
-			Bend cur = Bend.start();
 			Bend[] bends = getBends( numBends - 1 );
-			for ( int j = numBends - 2; j >= 0; --j ) {
-				if ( bends[j] != Bend.No ) {
-					Bend next = bends[j];
+			Bend currentDirection = Bend.PlusX;
 
-					if ( next == Bend.pz ) {
-						if ( cur == Bend.pz ) {
-							cur = Bend.mx;
-						} else if ( cur == Bend.mz ) {
-							cur = Bend.px;
-						} else {
-							cur = next;
-						}
-					} else if ( next == Bend.mz ) {
-						if ( cur == Bend.mz ) {
-							cur = Bend.mx;
-						} else if ( cur == Bend.pz ) {
-							cur = Bend.px;
-						} else {
-							cur = next;
-						}
-					} else if ( next == Bend.py ) {
-						if ( cur == Bend.py ) {
-							cur = Bend.mx;
-						} else if ( cur == Bend.my ) {
-							cur = Bend.px;
-						} else {
-							cur = next;
-						}
-					} else {
-						if ( cur == Bend.py ) {
-							cur = Bend.px;
-						} else if ( cur == Bend.my ) {
-							cur = Bend.py;
-						} else {
-							cur = next;
-						}
-					}
+			for ( int j = 0; j < bends.length; ++j ) {
+				if ( bends[j] != Bend.No ) {
+					Bend nextBend = bends[j];
+					currentDirection = Bend.next( currentDirection, nextBend );
 				}
 			}
 
-			System.out.println( cur.bendName );
+			System.out.println( currentDirection.bendName );
 		}
 	}
 
@@ -77,23 +45,23 @@ class Main {
 	}
 
 	private static enum Bend {
-		pz( "+z" ), mz( "-1" ), py( "+y" ), my( "-y" ), px( "+x" ), mx( "-x" ), No( "No" );
+		PlusZ( "+z" ), MinusZ( "-z" ), PlusY( "+y" ), MinusY( "-y" ), PlusX( "+x" ), MinusX( "-x" ), No( "No" );
 
 		private String bendName;
 
 		public static Bend fromBend( String str ) {
 			if ( "+z".equals( str ) ) {
-				return pz;
+				return PlusZ;
 			} else if ( "-z".equals( str ) ) {
-				return mz;
+				return MinusZ;
 			} else if ( "+y".equals( str ) ) {
-				return py;
+				return PlusY;
 			} else if ( "-y".equals( str ) ) {
-				return my;
+				return MinusY;
 			} else if ( "+x".equals( str ) ) {
-				return px;
+				return PlusX;
 			} else if ( "-x".equals( str ) ) {
-				return mx;
+				return MinusX;
 			} else {
 				return No;
 			}
@@ -101,91 +69,87 @@ class Main {
 
 		public static Bend next( Bend current, Bend dir ) {
 			switch ( current ) {
-				case pz :
-					return fromPz( dir );
-				case mz :
-					return fromMz( dir );
-				case mx :
-					return fromMx( dir );
-				case px :
-					return fromPx( dir );
-				case my :
-					return fromMy( dir );
-				case py :
-					return fromPy( dir );
+				case PlusZ :
+					return fromPlusZ( dir );
+				case MinusZ :
+					return fromMinusZ( dir );
+				case MinusX :
+					return fromMinusX( dir );
+				case PlusX :
+					return fromPlusX( dir );
+				case MinusY :
+					return fromMinusY( dir );
+				case PlusY :
+					return fromPlusY( dir );
 				default:
 					return current;
 			}
 		}
 
-		private static Bend fromPy( Bend dir ) {
+		//checked
+		private static Bend fromPlusY( Bend dir ) {
 			switch ( dir ) {
-				case py :
-					return mx;
-				case my :
-					return px;
+				case PlusY :
+					return MinusX;
+				case MinusY :
+					return PlusX;
 				default:
-					return dir;
+					return PlusY;
 			}
 		}
 
-		private static Bend fromMy( Bend dir ) {
+		//checked
+		private static Bend fromMinusY( Bend dir ) {
 			switch ( dir ) {
-				case py :
-					return px;
-				case my :
-					return mx;
+				case PlusY :
+					return PlusX;
+				case MinusY :
+					return MinusX;
 				default:
-					return dir;
+					return MinusY;
 			}
 		}
 
-		private static Bend fromPx( Bend dir ) {
+		//checked
+		private static Bend fromPlusX( Bend dir ) {
+			return dir;
+		}
+
+		private static Bend fromMinusX( Bend dir ) {
 			switch ( dir ) {
-				case px :
-					return pz;
-				case mx :
-					return mz;
+				case PlusZ :
+					return MinusZ;
+				case MinusZ :
+					return PlusZ;
+				case PlusY :
+					return MinusY;
+				case MinusY :
+					return PlusY;
+			}
+			return dir;
+		}
+
+		//checked
+		private static Bend fromMinusZ( Bend dir ) {
+			switch ( dir ) {
+				case PlusZ :
+					return PlusX;
+				case MinusZ :
+					return MinusX;
 				default:
-					return dir;
+					return MinusZ;
 			}
 		}
 
-		private static Bend fromMx( Bend dir ) {
+		private static Bend fromPlusZ( Bend dir ) {
 			switch ( dir ) {
-				case px :
-					return mz;
-				case mx :
-					return pz;
+				case PlusZ :
+					return MinusX;
+				case MinusZ :
+					return PlusX;
 				default:
-					return dir;
+					return PlusZ;
 			}
-		}
-
-		private static Bend fromMz( Bend dir ) {
-			switch ( dir ) {
-				case pz :
-					return px;
-				case mz :
-					return mx;
-				default:
-					return mz;
-			}
-		}
-
-		private static Bend fromPz( Bend dir ) {
-			switch ( dir ) {
-				case mz :
-					return px;
-				case pz :
-					return mx;
-				default:
-					return pz;
-			}
-		}
-
-		public static Bend start() {
-			return px;
 		}
 
 		private Bend( String bendName ) {
