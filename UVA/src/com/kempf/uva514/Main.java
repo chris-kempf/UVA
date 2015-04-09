@@ -21,46 +21,73 @@ class Main {
 			}
 
 			while ( true ) {
-				Stack<Integer> desired = desired( Main.readln(), N );
+				List<Integer> originalCarOrder = getInitialCarList( N );
+				List<Integer> desiredCarOrder = desired( Main.readln(), N );
 
-				if ( desired == null ) {
+				if ( desiredCarOrder == null ) {
+					System.out.println();
 					break;
 				}
 
-				Stack<Integer> incoming = getNStack( N );
+				Stack<Integer> station = new Stack<Integer>();
+				boolean failed = false;
 
-				while ( !desired.isEmpty() ) {
-					int nextNeeded = desired.pop();
+				int originalCarIdx = 0;
+				int desiredCardIdx = 0;
+				while ( desiredCardIdx < N ) {
+					int nextDesired = desiredCarOrder.get( desiredCardIdx );
+
+					if ( !station.isEmpty() && station.peek() == nextDesired ) {
+						station.pop();
+					} else {
+						while ( originalCarIdx < N && nextDesired != originalCarOrder.get( originalCarIdx ) ) {
+							station.push( originalCarOrder.get( originalCarIdx++ ) );
+						}
+
+						if ( originalCarIdx < N ) {
+							station.push( originalCarOrder.get( originalCarIdx++ ) );
+						}
+
+						if ( station.peek() != nextDesired ) {
+							failed = true;
+							break;
+						}
+
+						station.pop();
+					}
+
+					++desiredCardIdx;
+				}
+
+				if ( failed ) {
+					System.out.println( "No" );
+				} else {
+					System.out.println( "Yes" );
 				}
 			}
 		}
 	}
 
-	private Stack<Integer> desired( String s, int N ) {
-		Stack<Integer> cars = new Stack<Integer>();
+	private List<Integer> desired( String s, int N ) {
+		List<Integer> cars = new ArrayList<Integer>();
 		StringTokenizer data = new StringTokenizer( s );
-		List<Integer> list = new ArrayList<Integer>( N );
 
 		while ( data.hasMoreTokens() ) {
-			list.add( Integer.parseInt( data.nextToken() ) );
+			cars.add( Integer.parseInt( data.nextToken() ) );
 		}
 
-		if ( list.size() == 1 && list.get( 0 ) == 0 ) {
+		if ( cars.size() == 1 && cars.get( 0 ) == 0 ) {
 			return null;
-		}
-
-		for ( int j = N - 1; j >= 0; --j ) {
-			cars.push( list.get( j ) );
 		}
 
 		return cars;
 	}
 
-	private Stack<Integer> getNStack( int N ) {
-		Stack<Integer> cars = new Stack<Integer>();
+	private List<Integer> getInitialCarList( int N ) {
+		List<Integer> cars = new ArrayList<Integer>();
 
-		for ( int i = N; i > 0; --N ) {
-			cars.push( i );
+		for ( int i = 1; i <= N; ++i ) {
+			cars.add( i );
 		}
 
 		return cars;

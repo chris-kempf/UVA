@@ -2,136 +2,110 @@ package com.kempf.uva12356;
 
 import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.HashSet;
-import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
-	private static final int LEFT_IDX = 0;
-	private static final int RIGHT_IDX = 1;
+	private static int[] rights;
+	private static int[] lefts;
 
-	private static final int[] EMPTY = new int[ 100001 ];
+	static {
+		rights = new int[ 100002 ];
+		lefts = new int[ 100002 ];
+
+		for ( int i = 1; i < 100001; ++i ) {
+			lefts[i] = i - 1;
+			rights[i] = i + 1;
+		}
+	}
 
 	void solve() throws IOException {
-		int[][] sArray = new int[ 2 ][ 100001 ];
-		String input = null;
-		StringTokenizer tokenizer;
+		InputReader reader = new InputReader( System.in );
+		int[] right = new int[ 100002 ];
+		int[] left = new int[ 100002 ];
+		StringBuilder buffer = new StringBuilder( 8096 );
 
-		while ( ( input = Main.readln() ) != null ) {
-			String[] nextCase = input.trim().split( " " );
-			int soldiers = Integer.parseInt( nextCase[0] );
-			int battleReports = Integer.parseInt( nextCase[1] );
+		while ( true ) {
+			buffer.setLength( 0 );
+			int S = reader.nextInt();
+			int lossReports = reader.nextInt();
 
-			if ( soldiers == 0 && battleReports == 0 ) {
+			if ( S == 0 && lossReports == 0 ) {
 				break;
 			}
 
-			System.arraycopy( EMPTY, 0, sArray[LEFT_IDX], 0, soldiers + 1 );
-			System.arraycopy( EMPTY, 0, sArray[RIGHT_IDX], 0, soldiers + 1 );
+			System.arraycopy( lefts, 0, left, 0, S + 1 );
+			System.arraycopy( rights, 0, right, 0, S + 1 );
 
-			StringBuilder buffer = new StringBuilder( 1024 );
-			for ( int bIdx = 0; bIdx < battleReports; ++bIdx ) {
-				tokenizer = new StringTokenizer( Main.readln() );
-				int left = Integer.parseInt( tokenizer.nextToken() );
-				int right = Integer.parseInt( tokenizer.nextToken() );
+			for ( int i = 0; i < lossReports; ++i ) {
+				int leftSoldier = reader.nextInt();
+				int rightSoldier = reader.nextInt();
 
-				if ( left > right ) {
-					int temp = left;
-					left = right;
-					right = temp;
+				if ( rightSoldier < leftSoldier ) {
+					int temp = leftSoldier;
+					leftSoldier = rightSoldier;
+					rightSoldier = temp;
 				}
 
-				if ( left - 1 == 0 ) {
-					sArray[LEFT_IDX][right] = -1;
+				String lefty = null;
+				String righty = null;
+
+				int aliveLeft = left[leftSoldier];
+				if ( aliveLeft == 0 ) {
+					lefty = "*";
 				} else {
-					sArray[LEFT_IDX][right] = left - 1;
+					lefty = String.valueOf( aliveLeft );
 				}
 
-				sArray[RIGHT_IDX][left] = right + 1;
+				int aliveRight = right[rightSoldier];
+				if ( aliveRight > S ) {
+					righty = "*";
+				} else {
+					righty = String.valueOf( aliveRight );
+				}
 
-				int aliveLeft = aliveLeft( sArray, right );
-				int aliveRight = aliveRight( sArray, left, soldiers );
-
-				String leftStr = aliveLeft == -1 ? "*" : String.valueOf( aliveLeft );
-				String rightStr = aliveRight == -1 ? "*" : String.valueOf( aliveRight );
-
-				buffer.append( leftStr ).append( " " ).append( rightStr ).append( '\n' );
+				buffer.append( lefty ).append( ' ' ).append( righty ).append( '\n' );
+				left[right[rightSoldier]] = left[leftSoldier];
+				right[left[leftSoldier]] = right[rightSoldier];
 			}
 
 			buffer.append( '-' ).append( '\n' );
 			System.out.print( buffer.toString() );
 		}
+
 	}
 
-	private int aliveRight( int[][] sArray, int start, int soldiers ) {
-		int aliveRight = start;
-		Set<Integer> indices = new HashSet<Integer>();
-		indices.add( start );
+	private static class InputReader {
+		private BufferedReader reader;
+		private StringTokenizer tokenizer;
 
-		while ( aliveRight < sArray[RIGHT_IDX].length ) {
-			if ( sArray[RIGHT_IDX][aliveRight] == -1 ) {
-				aliveRight = -1;
-			}
-
-			if ( sArray[RIGHT_IDX][aliveRight] == 0 ) {
-				break;
-			}
-
-			aliveRight = sArray[RIGHT_IDX][aliveRight];
-
-			if ( aliveRight <= soldiers ) {
-				indices.add( aliveRight );
-			}
-
-			if ( aliveRight > soldiers ) {
-				aliveRight = -1;
-				break;
-			}
+		public InputReader( InputStream stream ) {
+			reader = new BufferedReader( new InputStreamReader( stream ) );
+			tokenizer = null;
 		}
 
-		fillInVals( sArray[RIGHT_IDX], aliveRight, indices );
-		return aliveRight;
-	}
+		public String next() {
+			while ( tokenizer == null || !tokenizer.hasMoreTokens() ) {
+				try {
+					String line = reader.readLine();
 
-	private int aliveLeft( int[][] sArray, int start ) {
-		int aliveLeft = start;
-		Set<Integer> indices = new HashSet<Integer>();
-		indices.add( start );
-
-		while ( aliveLeft > 0 ) {
-			if ( sArray[LEFT_IDX][aliveLeft] == -1 ) {
-				aliveLeft = -1;
-				break;
+					if ( line != null ) {
+						tokenizer = new StringTokenizer( line );
+					} else {
+						return null;
+					}
+				} catch ( IOException e ) {
+					throw new RuntimeException( e );
+				}
 			}
 
-			if ( sArray[LEFT_IDX][aliveLeft] == 0 ) {
-				break;
-			}
-
-			if ( aliveLeft != -1 ) {
-				aliveLeft = sArray[LEFT_IDX][aliveLeft];
-			}
-
-			if ( aliveLeft != -1 ) {
-				indices.add( aliveLeft );
-			}
+			return tokenizer.nextToken();
 		}
 
-		fillInVals( sArray[LEFT_IDX], aliveLeft, indices );
-		return aliveLeft;
-	}
-
-	private void fillInVals( int[] sArray, int val, Set<Integer> indices ) {
-		for ( int idx : indices ) {
-			sArray[idx] = val;
+		public int nextInt() {
+			return Integer.parseInt( next() );
 		}
-	}
-
-	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 256 );
-
-	static String readln() throws IOException {
-		return br.readLine();
 	}
 
 	public static void main( String args[] ) {
