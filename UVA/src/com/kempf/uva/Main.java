@@ -9,10 +9,10 @@ class Main {
 
 	void solve() throws IOException {
 		String input;
-		StringTokenizer data;
+//		StringTokenizer data;
 
 		while ( ( input = Main.readln() ) != null ) {
-			data = new StringTokenizer( input );
+//			data = new StringTokenizer( input );
 
 		}
 	}
