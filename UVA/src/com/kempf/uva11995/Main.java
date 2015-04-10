@@ -20,6 +20,7 @@ class Main {
 	void solve() throws IOException {
 		String input;
 		StringTokenizer data;
+		StringBuilder buffer = new StringBuilder( 65556 );
 
 		while ( ( input = Main.readln() ) != null ) {
 			N = Integer.parseInt( input.trim() );
@@ -35,8 +36,10 @@ class Main {
 				}
 			}
 
-			System.out.println( bagIt().desc );
+			buffer.append( bagIt().desc ).append( '\n' );
 		}
+
+		System.out.print( buffer );
 	}
 
 	private BagType bagIt() {
@@ -51,6 +54,10 @@ class Main {
 		if ( passForQ( queue ) ) {
 			bag = BagType.Queue;
 			++typesPassed;
+		}
+
+		if ( typesPassed == 2 ) {
+			return BagType.Unsure;
 		}
 
 		if ( passForQ( pq ) ) {
