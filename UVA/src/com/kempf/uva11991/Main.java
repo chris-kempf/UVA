@@ -1,135 +1,68 @@
 package com.kempf.uva11991;
 
 import java.io.BufferedReader;
-import java.io.IOException;
 import java.io.InputStreamReader;
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.StringTokenizer;
+import java.io.PrintWriter;
+import java.util.ArrayList;
+import java.util.List;
 
 class Main {
 
-	void solve() throws IOException {
-		String input;
-		StringTokenizer data;
-
-		while ( ( input = Main.readln() ) != null ) {
-			data = new StringTokenizer( input );
-
-			int els = Integer.parseInt( data.nextToken() );
-			int qs = Integer.parseInt( data.nextToken() );
-			NumAndLoc[] nums = new NumAndLoc[ els ];
-			data = new StringTokenizer( Main.readln() );
-
-			for ( int i = 0; i < els; ++i ) {
-				NumAndLoc numAndLoc = new NumAndLoc( Integer.parseInt( data.nextToken() ), i + 1 );
-				nums[i] = numAndLoc;
-			}
-
-			Arrays.sort( nums );
-			int cur = -1;
-			Map<Integer, Integer> intToStartIdx = new HashMap<Integer, Integer>();
-			for ( int i = 0; i < nums.length; ++i ) {
-				int next = nums[i].num;
-
-				if ( next != cur ) {
-					intToStartIdx.put( next, i );
-					cur = next;
-				}
-			}
-
-			StringBuilder buffer = new StringBuilder( 16000 );
-			for ( int i = 0; i < qs; ++i ) {
-				data = new StringTokenizer( Main.readln() );
-				int occ = Integer.parseInt( data.nextToken() );
-				int num = Integer.parseInt( data.nextToken() );
-
-				Integer loc = intToStartIdx.get( num );
-				if ( loc == null ) {
-					buffer.append( 0 );
-				} else {
-					int idx = loc + occ - 1;
-
-					if ( idx < nums.length && nums[idx].num == num ) {
-						buffer.append( ( nums[idx].loc ) );
-					} else {
-						buffer.append( 0 );
+	public static void main( String[] args ) throws Exception {
+		BufferedReader br = new BufferedReader( new InputStreamReader( System.in ) );
+		PrintWriter pw = new PrintWriter( System.out );
+		String line;
+		String[] temp;
+		int N, M;
+		List[] map = new ArrayList[ 1000001 ];
+		for ( int i = 0; i < 1000001; i++ ) {
+			map[i] = new ArrayList();
+		}
+		while ( ( line = br.readLine() ) != null ) {
+			temp = line.split( " " );
+			N = Integer.parseInt( temp[0] );
+			M = Integer.parseInt( temp[1] );
+			for ( int i = 1; i <= N; i++ ) {
+				int A = 0, x;
+				while ( true ) {
+					x = br.read();
+					if ( x == 10 || x == 32 ) {
+						break;
 					}
+					A *= 10;
+					A += ( x - 48 );
 				}
-
-				buffer.append( '\n' );
+				map[A].add( i );
 			}
-
-			System.out.println( buffer.toString() );
-		}
-	}
-
-	private static class IntKey {
-		private int key;
-
-		public IntKey( int key ) {
-			this.key = key;
-		}
-
-		@Override
-		public int hashCode() {
-			final int prime = 31;
-			int result = 1;
-			result = prime * result + key;
-			return result;
-		}
-
-		@Override
-		public boolean equals( Object obj ) {
-			if ( this == obj )
-				return true;
-			if ( obj == null )
-				return false;
-			if ( getClass() != obj.getClass() )
-				return false;
-			IntKey other = (IntKey) obj;
-			if ( key != other.key )
-				return false;
-			return true;
-		}
-
-	}
-
-	private static class NumAndLoc implements Comparable<NumAndLoc> {
-		private int num;
-		private int loc;
-
-		public NumAndLoc( int num, int loc ) {
-			this.num = num;
-			this.loc = loc;
-		}
-
-		@Override
-		public int compareTo( NumAndLoc o ) {
-			if ( num != o.num ) {
-				return num - o.num;
+			for ( int i = 0; i < M; i++ ) {
+				int x;
+				int K = 0;
+				int V = 0;
+				while ( true ) {
+					x = br.read();
+					if ( x == 10 || x == 32 ) {
+						break;
+					}
+					K *= 10;
+					K += ( x - 48 );
+				}
+				while ( true ) {
+					x = br.read();
+					if ( x == 10 || x == 32 ) {
+						break;
+					}
+					V *= 10;
+					V += ( x - 48 );
+				}
+				if ( map[V].size() >= K ) {
+					pw.write( map[V].get( K - 1 ) + "\n" );
+				} else {
+					pw.write( "0\n" );
+				}
 			}
-
-			return loc - o.loc;
+			pw.flush();
 		}
-
-	}
-
-	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
-
-	static String readln() throws IOException {
-		return br.readLine();
-	}
-
-	public static void main( String args[] ) {
-		Main solver = new Main();
-
-		try {
-			solver.solve();
-		} catch ( Throwable t ) {
-			t.printStackTrace();
-		}
+		pw.close();
 	}
 
 }
