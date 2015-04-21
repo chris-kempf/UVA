@@ -16,10 +16,8 @@ class Main {
 				break;
 			}
 
-			double csq = cuts * cuts;
-			double halfx = 0.5 * cuts;
-			long slices = (long) Math.ceil( 0.5 * csq + halfx + 1.0 );
-			System.out.println( slices );
+			long slices = cuts * ( cuts + 1 ) / 2;
+			System.out.println( slices + 1 );
 		}
 	}
 
