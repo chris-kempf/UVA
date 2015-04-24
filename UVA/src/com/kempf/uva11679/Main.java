@@ -39,7 +39,7 @@ class Main {
 					liquid = false;
 				}
 			}
-			
+
 			if ( liquid ) {
 				System.out.println( 'S' );
 			} else {
