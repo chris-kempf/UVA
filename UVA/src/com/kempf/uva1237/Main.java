@@ -5,59 +5,72 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.StringTokenizer;
-import java.util.TreeMap;
 
 class Main {
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
+		Car[] cars = new Car[ 10000 ];
 
 		for ( int i = 0; i < cases; ++i ) {
-			int dbSz = reader.nextInt();
-			TreeMap<Integer, String> priceToMake = new TreeMap<Integer, String>();
+			if ( i > 0 ) {
+				System.out.println();
+			}
+			
+			int D = reader.nextInt();
 
-			for ( int j = 0; j < dbSz; ++j ) {
-				String make = reader.next();
+			for ( int j = 0; j < D; ++j ) {
+				String model = reader.next();
 				int low = reader.nextInt();
 				int high = reader.nextInt();
-
-				Integer currentLow = priceToMake.floorKey( low );
-				if ( currentLow != null && currentLow == low ) {
-					priceToMake.put( low, "UNDETERMINED " );
-				} else {
-					priceToMake.put( low, make );
-				}
-
-				Integer currentHigh = priceToMake.ceilingKey( high );
-				if ( currentHigh != null && currentHigh == high ) {
-					priceToMake.put( high, "UNDETERMINED " );
-				} else {
-					priceToMake.put( high, make );
-				}
+				cars[j] = new Car( model, low, high );
 			}
 
 			int q = reader.nextInt();
 			for ( int k = 0; k < q; ++k ) {
 				int query = reader.nextInt();
+				int matches = 0;
+				String model = "UNDETERMINED";
 
-				Integer floor = priceToMake.floorKey( query );
-				Integer ceil = priceToMake.ceilingKey( query );
+				for ( int j = 0; j < D; ++j ) {
+					if ( cars[j].low <= query && cars[j].high >= query ) {
+						++matches;
+						model = cars[j].model;
+					}
 
-				if ( floor == null || ceil == null ) {
-					System.out.println( "UNDETERMINED" );
-				} else {
-					String m1 = priceToMake.get( floor );
-					String m2 = priceToMake.get( ceil );
-
-					if ( m1.equals( m2 ) ) {
-						System.out.println( m1 );
-					} else {
-						System.out.println( "UNDETERMINED" );
+					if ( matches > 1 ) {
+						model = "UNDETERMINED";
+						break;
 					}
 				}
+				System.out.println( model );
 			}
 		}
+	}
+
+	private static class Car implements Comparable<Car> {
+		private String model;
+		private int low;
+		private int high;
+
+		public Car( String model, int low, int high ) {
+			this.model = model;
+			this.low = low;
+			this.high = high;
+		}
+
+		@Override
+		public int compareTo( Car o ) {
+			int dif = low - o.low;
+
+			if ( dif != 0 ) {
+				return dif;
+			}
+
+			return o.high - high;
+		}
+
 	}
 
 	static class InputReader {
