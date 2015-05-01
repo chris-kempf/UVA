@@ -26,8 +26,8 @@ class Main {
 	}
 
 	private void lis( int[] X, int N ) {
-		int[] P = new int[ N ];
-		int[] M = new int[ N + 1 ];
+		int[] lisLen = new int[ N ];
+		int[] predecessors = new int[ N + 1 ];
 
 		int L = 0;
 		for ( int i = 0; i < N; ++i ) {
@@ -37,7 +37,7 @@ class Main {
 			int hi = L;
 			while ( lo <= hi ) {
 				int mid = ( lo + hi ) / 2;
-				if ( X[M[mid]] < X[i] ) {
+				if ( X[predecessors[mid]] < X[i] ) {
 					lo = mid + 1;
 				} else {
 					hi = mid - 1;
@@ -50,8 +50,8 @@ class Main {
 
 			// The predecessor of X[i] is the last index of 
 			// the subsequence of length newL-1
-			P[i] = M[newL - 1];
-			M[newL] = i;
+			lisLen[i] = predecessors[newL - 1];
+			predecessors[newL] = i;
 
 			if ( newL > L ) {
 				// If we found a subsequence longer than any we've
@@ -61,10 +61,10 @@ class Main {
 		}
 		// Reconstruct the longest increasing subsequence
 		Stack<Integer> lis = new Stack<Integer>();
-		int k = M[L];
+		int k = predecessors[L];
 		for ( int i = 0; i < L; ++i ) {
 			lis.push( X[k] );
-			k = P[k];
+			k = lisLen[k];
 		}
 
 		System.out.println( L );
