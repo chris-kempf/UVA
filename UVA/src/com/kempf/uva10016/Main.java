@@ -130,17 +130,21 @@ class Main {
 	private void inverseDiag( int[][] sqTron, int ring, int N ) {
 		int start = getStart( N, ring );
 		int end = N - getStart( N, ring );
+		int lastCol = end - 1;
 
 		for ( int r = start; r < end; ++r ) {
-			int temp = sqTron[r][end];
-			sqTron[r][end] = sqTron[end][r];
-			sqTron[end][r] = temp;
+			int temp = sqTron[start][r];
+			sqTron[start][r] = sqTron[lastCol][end - 1];
+			sqTron[lastCol][end - 1] = temp;
+			--lastCol;
 		}
 
-		for ( int c = end + 1; c < start; ++c ) {
-			int temp = sqTron[start][c];
-			sqTron[start][c] = sqTron[c][start];
-			sqTron[c][start] = temp;
+		lastCol = end - 2;
+		for ( int r = start + 1; r < end - 1; ++r ) {
+			int temp = sqTron[r][start];
+			sqTron[r][start] = sqTron[end - 1][lastCol];
+			sqTron[end - 1][lastCol] = temp;
+			--lastCol;
 		}
 	}
 
