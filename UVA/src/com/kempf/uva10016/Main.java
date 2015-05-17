@@ -80,13 +80,27 @@ class Main {
 	private void upsideDown( int[][] sqTron, int ring, int N ) {
 		int start = getStart( N, ring );
 		int end = ( N - start ) / 2;
-		int endIdx = N - start - 1;
 
-		for ( int r = start; r < end; ++r ) {
-			for ( int c = start; c < N - start; ++c ) {
-				int temp = sqTron[r][c];
-				sqTron[r][c] = sqTron[endIdx][c];
-				sqTron[endIdx][c] = temp;
+		if ( N % 2 == 0 ) {
+			--end;
+		}
+
+		int endIdx = N - start - 1;
+		int[] bracketIdxs = new int[] { start, N - start - 1 };
+
+		for ( int r = start; r <= end; ++r ) {
+			if ( r == start ) {
+				for ( int c = start; c < N - start; ++c ) {
+					int temp = sqTron[r][c];
+					sqTron[r][c] = sqTron[endIdx][c];
+					sqTron[endIdx][c] = temp;
+				}
+			} else {
+				for ( int c : bracketIdxs ) {
+					int temp = sqTron[r][c];
+					sqTron[r][c] = sqTron[endIdx][c];
+					sqTron[endIdx][c] = temp;
+				}
 			}
 
 			--endIdx;
@@ -96,13 +110,27 @@ class Main {
 	private void leftRight( int[][] sqTron, int ring, int N ) {
 		int start = getStart( N, ring );
 		int end = ( N - start ) / 2;
-		int endIdx = N - start - 1;
 
-		for ( int c = start; c < end; ++c ) {
-			for ( int r = start; r < N - start; ++r ) {
-				int temp = sqTron[r][c];
-				sqTron[r][c] = sqTron[r][endIdx];
-				sqTron[r][endIdx] = temp;
+		if ( N % 2 == 0 ) {
+			--end;
+		}
+
+		int endIdx = N - start - 1;
+		int[] bracketIdxs = new int[] { start, N - start - 1 };
+
+		for ( int c = start; c <= end; ++c ) {
+			if ( c == start ) {
+				for ( int r = start; r < N - start; ++r ) {
+					int temp = sqTron[r][c];
+					sqTron[r][c] = sqTron[r][endIdx];
+					sqTron[r][endIdx] = temp;
+				}
+			} else {
+				for ( int r : bracketIdxs ) {
+					int temp = sqTron[r][c];
+					sqTron[r][c] = sqTron[r][endIdx];
+					sqTron[r][endIdx] = temp;
+				}
 			}
 
 			--endIdx;
@@ -126,7 +154,6 @@ class Main {
 		}
 	}
 
-	//TODO
 	private void inverseDiag( int[][] sqTron, int ring, int N ) {
 		int start = getStart( N, ring );
 		int end = N - getStart( N, ring );
