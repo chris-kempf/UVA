@@ -81,9 +81,9 @@ class Main {
 		int start = getStart( N, ring );
 		int end = ( N - start ) / 2;
 
-		if ( N % 2 == 0 ) {
-			--end;
-		}
+//		if ( N % 2 == 0 ) {
+//			--end;
+//		}
 
 		int endIdx = N - start - 1;
 		int[] bracketIdxs = new int[] { start, N - start - 1 };
@@ -111,9 +111,9 @@ class Main {
 		int start = getStart( N, ring );
 		int end = ( N - start ) / 2;
 
-		if ( N % 2 == 0 ) {
-			--end;
-		}
+//		if ( N % 2 == 0 ) {
+//			--end;
+//		}
 
 		int endIdx = N - start - 1;
 		int[] bracketIdxs = new int[] { start, N - start - 1 };
