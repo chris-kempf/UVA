@@ -9,29 +9,37 @@ import java.util.StringTokenizer;
 class Main {
 
 	void solve() throws IOException {
-		String input;
-		//		StringTokenizer data;
+		InputReader reader = new InputReader( System.in );
+		int T = reader.nextInt();
 
-		while ( ( input = Main.readln() ) != null ) {
-			//			data = new StringTokenizer( input );
+		for ( int i = 0; i < T; ++i ) {
+			int boards = reader.nextInt();
+			int N = reader.nextInt();
 
+			for ( int j = 0; j < N; ++j ) {
+				int r1 = reader.nextInt();
+				int c1 = reader.nextInt();
+				int r2 = reader.nextInt();
+				int c2 = reader.nextInt();
+
+				if ( Math.abs( r2 - r1 ) == Math.abs( c2 - c1 ) ) {
+					System.out.println( 1 );
+				} else {
+					int rd = Math.abs( r1 - r2 );
+					int cd = Math.abs( c2 - c1 );
+
+					if ( rd == 1 || cd == 1 ) {
+						System.out.println( "no move" );
+					} else if ( rd > cd && rd % cd == 0 ) {
+						System.out.println( 2 );
+					} else if ( cd > rd && cd % rd == 0 ) {
+						System.out.println( 2 );
+					} else {
+						System.out.println( "no move" );
+					}
+				}
+			}
 		}
-	}
-
-	private String readNextNonEmptyLine() throws IOException {
-		String input = Main.readln();
-
-		while ( input.trim().isEmpty() ) {
-			input = Main.readln();
-		}
-
-		return input;
-	}
-
-	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
-
-	static String readln() throws IOException {
-		return br.readLine();
 	}
 
 	static class InputReader {
