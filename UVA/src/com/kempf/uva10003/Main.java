@@ -25,36 +25,7 @@ class Main {
 	}
 
 	private int getCost( int[] cuts, int len ) {
-		if ( cuts.length == 0 ) {
-			return 0;
-		}
-
-		if ( cuts.length == 1 ) {
-			return len;
-		}
-
-		int cutIdx = cuts.length / 2;
-		if ( cuts.length % 2 == 0 ) {
-			--cutIdx;
-		}
-
-		int cutSpot = cuts[cutIdx];
-		int[] left = new int[ cutIdx ];
-		System.arraycopy( cuts, 0, left, 0, cutIdx );
-
-		int rightLen = cuts.length - cutIdx - 1;
-		if ( rightLen > 0 ) {
-			int[] right = new int[ rightLen ];
-			int idx = 0;
-
-			for ( int i = cutIdx + 1; i < cuts.length; ++i ) {
-				right[idx++] = cuts[i] - cutSpot;
-			}
-
-			return getCost( left, cutSpot ) + getCost( right, len - cutSpot ) + len;
-		} else {
-			return getCost( left, cutSpot ) + len;
-		}
+		return 0;
 	}
 
 	static class InputReader {
