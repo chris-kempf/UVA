@@ -2,73 +2,54 @@ package com.kempf.uva10003;
 
 import java.io.BufferedReader;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.StringTokenizer;
+import java.util.Arrays;
 
 class Main {
 
-	void solve() throws IOException {
-		InputReader reader = new InputReader( System.in );
-		int len;
+	static int N;
+	static int[] pos;
+	static int[][] memo;
 
-		while ( ( len = reader.nextInt() ) != 0 ) {
-			int numCuts = reader.nextInt();
-			int[] cuts = new int[ numCuts ];
+	static int solve( int l, int r ) {
+		if ( l + 1 == r )
+			return 0;
 
-			for ( int j = 0; j < numCuts; ++j ) {
-				cuts[j] = reader.nextInt();
-			}
+		if ( memo[l][r] != -1 )
+			return memo[l][r];
 
-			System.out.println( String.format( "The minimum cutting is %d.", getCost( cuts, len ) ) );
-		}
+		int min = Integer.MAX_VALUE / 3;
+		for ( int i = l + 1; i < r; ++i )
+			min = Math.min( min, solve( l, i ) + solve( i, r ) );
+
+		return memo[l][r] = min + pos[r] - pos[l];
 	}
 
-	private int getCost( int[] cuts, int len ) {
-		return 0;
+	public static void main( String[] args ) throws IOException {
+		BufferedReader in = new BufferedReader( new InputStreamReader( System.in ) );
+
+		while ( true ) {
+			int L = Integer.parseInt( in.readLine() );
+			if ( L == 0 )
+				break;
+
+			N = Integer.parseInt( in.readLine() );
+			pos = new int[ N + 2 ];
+
+			String[] parts = in.readLine().split( "[ ]+" );
+			for ( int i = 1; i <= N; ++i )
+				pos[i] = Integer.parseInt( parts[i - 1] );
+			pos[0] = 0;
+			pos[N + 1] = L;
+
+			memo = new int[ 55 ][ 55 ];
+			for ( int i = 0; i < 55; ++i )
+				Arrays.fill( memo[i], -1 );
+
+			System.out.println( "The minimum cutting is " + solve( 0, N + 1 ) + "." );
+		}
+
+		in.close();
+		System.exit( 0 );
 	}
-
-	static class InputReader {
-		private BufferedReader reader;
-		private StringTokenizer tokenizer;
-
-		public InputReader( InputStream stream ) {
-			reader = new BufferedReader( new InputStreamReader( stream ) );
-			tokenizer = null;
-		}
-
-		public String next() {
-			while ( tokenizer == null || !tokenizer.hasMoreTokens() ) {
-				try {
-					tokenizer = new StringTokenizer( reader.readLine() );
-				} catch ( Throwable e ) {
-					return null;
-				}
-
-			}
-
-			return tokenizer.nextToken();
-		}
-
-		public int nextInt() {
-			String next = next();
-
-			if ( next == null ) {
-				return -1;
-			}
-
-			return Integer.parseInt( next );
-		}
-	}
-
-	public static void main( String args[] ) {
-		Main solver = new Main();
-
-		try {
-			solver.solve();
-		} catch ( Throwable t ) {
-			t.printStackTrace();
-		}
-	}
-
 }
