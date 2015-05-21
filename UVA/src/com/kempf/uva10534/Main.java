@@ -24,10 +24,16 @@ class Main {
 
 			int longestWavio = 1;
 			for ( int i = 0; i < N; ++i ) {
-				int wavio = Math.min( incy[i], decy[i] ) * 2 - 1;
+				int wavioEndIdx = i + incy[i] - 1;
 
-				if ( wavio > longestWavio ) {
-					longestWavio = wavio;
+				if ( wavioEndIdx < N ) {
+					if ( incy[i] == decy[wavioEndIdx] ) {
+						int wavio = incy[i] * 2 - 1;
+
+						if ( wavio > longestWavio ) {
+							longestWavio = wavio;
+						}
+					}
 				}
 			}
 
@@ -65,7 +71,7 @@ class Main {
 			preds[i] = lens[lenEndingHere - 1];
 			lens[lenEndingHere] = i;
 			lisLens[i] = lenEndingHere;
-			
+
 			if ( lenEndingHere > L ) {
 				// If we found a subsequence longer than any we've
 				// found yet, update L
