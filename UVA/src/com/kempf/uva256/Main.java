@@ -29,24 +29,28 @@ class Main {
 	private List[] seed() {
 		List[] qs = getLists();
 
-		for ( int i = 0; i <= 9999; ++i ) {
-			for ( int j = 0; j <= 9999; ++j ) {
-				int mag = Math.max( getMag( i ), getMag( j ) );
-				int num = mag * i + j;
+		for ( int left = 0; left <= 9999; ++left ) {
+			for ( int right = 0; right <= 9999; ++right ) {
+				int mag = Math.max( getMag( left ), getMag( right ) );
+				int num = mag * left + right;
 
-				int len = 1;
-				if ( ( i + j ) * ( i + j ) == num ) {
-					if ( mag == 100 ) {
+				int len = -1;
+				if ( ( left + right ) * ( left + right ) == num ) {
+					if ( mag == 10 ) {
+						len = 1;
+					} else if ( mag == 100 ) {
 						len = 2;
-					} else if ( len == 1000 ) {
+					} else if ( mag == 1000 ) {
 						len = 3;
-					} else if ( len == 10000 ) {
+					} else if ( mag == 10000 ) {
 						len = 4;
 					}
 
-					Quirky next = new Quirky( i, j, len );
-					if ( !qs[len * 2].contains( next ) ) {
-						qs[len * 2].add( next );
+					if ( len != -1 ) {
+						Quirky next = new Quirky( left, right, len );
+						if ( !qs[len * 2].contains( next ) ) {
+							qs[len * 2].add( next );
+						}
 					}
 				}
 			}
@@ -83,6 +87,11 @@ class Main {
 		qs[4].add( new Quirky( 0, 0, 2 ) );
 		qs[6].add( new Quirky( 0, 0, 3 ) );
 		qs[8].add( new Quirky( 0, 0, 4 ) );
+
+		qs[2].add( new Quirky( 0, 1, 1 ) );
+		qs[4].add( new Quirky( 0, 1, 2 ) );
+		qs[6].add( new Quirky( 0, 1, 3 ) );
+		qs[8].add( new Quirky( 0, 1, 4 ) );
 
 		return qs;
 	}
