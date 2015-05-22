@@ -7,7 +7,9 @@ import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
@@ -19,10 +21,12 @@ class Main {
 		List<Player> players = new ArrayList<Player>( 100 );
 		List<Undecidable> undecidables = new ArrayList<Undecidable>( 100 );
 		Player[] threeP = new Player[ 3 ];
+		Set<Integer> uniqueScores = new HashSet<Integer>();
 
 		while ( ( N = reader.nextInt() ) != -1 ) {
 			players.clear();
 			undecidables.clear();
+			uniqueScores.clear();
 
 			for ( int i = 0; i < N; ++i ) {
 				int wins = 0;
@@ -31,21 +35,21 @@ class Main {
 					tourney[i][j] = reader.nextInt();
 					wins += tourney[i][j];
 				}
+
+				uniqueScores.add( wins );
 				players.add( new Player( i, i + 1, wins ) );
 			}
 
-			Collections.sort( players );
-			for ( int i = 0; i <= N - 3; ++i ) {
-				Player one = threeP[0] = players.get( i );
-				Player two = threeP[1] = players.get( i + 1 );
-				Player three = threeP[2] = players.get( i + 2 );
-
-				if ( one.wins == two.wins && two.wins == three.wins ) {
-					Undecidable undecideable = decide( threeP, tourney );
-
-					if ( undecideable != null ) {
-						undecidables.add( undecideable );
+			List<Player> playersMatchingWinTotal = new ArrayList<Player>();
+			for ( int wins : uniqueScores ) {
+				for ( Player player : players ) {
+					if ( player.wins == wins ) {
+						playersMatchingWinTotal.add( player );
 					}
+				}
+
+				if ( playersMatchingWinTotal.size() >= 3 ) {
+					undecidables.addAll( decide( playersMatchingWinTotal, tourney ) );
 				}
 			}
 
@@ -54,6 +58,25 @@ class Main {
 				System.out.println( un );
 			}
 		}
+	}
+
+	private List<Undecidable> decide( List<Player> players, int[][] tourney ) {
+		List<Undecidable> uns = new ArrayList<Undecidable>();
+		int len = players.size();
+
+		for ( int i = 0; i < len; ++i ) {
+			for ( int j = i + 1; j < len; ++j ) {
+				for ( int k = j + 1; k < len; ++k ) {
+					Undecidable un = decide( new Player[] { players.get( i ), players.get( j ), players.get( k ) }, tourney );
+
+					if ( un != null ) {
+						uns.add( un );
+					}
+				}
+			}
+		}
+
+		return uns;
 	}
 
 	private Undecidable decide( Player[] threeP, int[][] tourney ) {
@@ -109,7 +132,7 @@ class Main {
 			int[] players = new int[] { player1, player2, player3 };
 			Arrays.sort( players );
 
-			if ( tourney[players[0] - 1][players[1] - 1] == 1 && tourney[players[2] - 1][players[2] - 1] == 1 ) {
+			if ( tourney[players[0] - 1][players[1] - 1] == 1 && tourney[players[1] - 1][players[2] - 1] == 1 ) {
 				assignFrom( players );
 			} else {
 				int temp = players[2];
