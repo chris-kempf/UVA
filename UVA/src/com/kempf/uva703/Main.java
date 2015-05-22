@@ -19,8 +19,7 @@ class Main {
 		int[][] tourney = new int[ 100 ][ 100 ];
 		int N;
 		List<Player> players = new ArrayList<Player>( 100 );
-		List<Undecidable> undecidables = new ArrayList<Undecidable>( 100 );
-		Player[] threeP = new Player[ 3 ];
+		Set<Undecidable> undecidables = new HashSet<Undecidable>( 100 );
 		Set<Integer> uniqueScores = new HashSet<Integer>();
 
 		while ( ( N = reader.nextInt() ) != -1 ) {
@@ -54,14 +53,16 @@ class Main {
 			}
 
 			System.out.println( undecidables.size() );
-			for ( Undecidable un : undecidables ) {
+			List<Undecidable> unList = new ArrayList<Undecidable>( undecidables );
+			Collections.sort( unList );
+			for ( Undecidable un : unList ) {
 				System.out.println( un );
 			}
 		}
 	}
 
-	private List<Undecidable> decide( List<Player> players, int[][] tourney ) {
-		List<Undecidable> uns = new ArrayList<Undecidable>();
+	private Set<Undecidable> decide( List<Player> players, int[][] tourney ) {
+		Set<Undecidable> uns = new HashSet<Undecidable>();
 		int len = players.size();
 
 		for ( int i = 0; i < len; ++i ) {
@@ -117,7 +118,7 @@ class Main {
 				&& tourney[three.idx][one.idx] == 0 && tourney[two.idx][three.idx] == 0 && tourney[three.idx][two.idx] == 0;
 	}
 
-	private static class Undecidable {
+	private static class Undecidable implements Comparable<Undecidable> {
 		private int player1;
 		private int player2;
 		private int player3;
@@ -157,6 +158,49 @@ class Main {
 
 		public String toString() {
 			return player1 + " " + player2 + " " + player3;
+		}
+
+		@Override
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + player1;
+			result = prime * result + player2;
+			result = prime * result + player3;
+			return result;
+		}
+
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
+				return true;
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			Undecidable other = (Undecidable) obj;
+			if ( player1 != other.player1 )
+				return false;
+			if ( player2 != other.player2 )
+				return false;
+			if ( player3 != other.player3 )
+				return false;
+			return true;
+		}
+
+		@Override
+		public int compareTo( Undecidable o ) {
+			int d1 = player1 - o.player1;
+			if ( d1 != 0 ) {
+				return d1;
+			}
+
+			int d2 = player2 - o.player2;
+			if ( d2 != 0 ) {
+				return d2;
+			}
+
+			return player3 - o.player3;
 		}
 	}
 

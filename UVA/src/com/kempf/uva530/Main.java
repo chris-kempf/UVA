@@ -4,28 +4,9 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.math.BigInteger;
 import java.util.StringTokenizer;
 
 class Main {
-
-	private static final int LEN = 2000;
-
-	private static long[][] nk;
-
-	static {
-		nk = new long[ LEN ][ LEN ];
-		for ( int i = 1; i < LEN; ++i ) {
-			nk[i][1] = 1;
-			nk[i][i] = 1;
-		}
-
-		for ( int n = 2; n < LEN; ++n ) {
-			for ( int k = 2; k < n; ++k ) {
-				nk[n][k] = nk[n - 1][k - 1] + nk[n - 1][k];
-			}
-		}
-	}
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -38,37 +19,79 @@ class Main {
 				break;
 			}
 
-			if ( k == 0 ) {
-				System.out.println( 1 );
-			} else if ( n == k ) {
-				System.out.println( 1 );
-			} else if ( k == 1 ) {
-				System.out.println( n );
-			} else if ( n + 1 >= LEN ) {
-				calc( n, k );
-			} else {
-				System.out.println( nk[n + 1][k + 1] );
+			nChooseK( n, k );
+		}
+	}
+
+	private void nChooseK( int n, int k ) {
+		if ( k == 0 ) {
+			System.out.println( 1 );
+		} else if ( n == k ) {
+			System.out.println( 1 );
+		} else {
+			long num = n;
+			long denom = 1;
+			long last = 1;
+
+			if ( k > n / 2 ) {
+				k = n - k;
 			}
+			
+			for ( int i = 1; i <= k; ++i ) {
+				Fraction res = new Fraction( last, 1 ).mult( new Fraction( num, denom ) );
+				last = res.num;
+				--num;
+				++denom;
+			}
+
+			System.out.println( last );
 		}
 	}
 
-	private void calc( int n, int k ) {
-		BigInteger nFact = fallingFactorial( n, k );
+	private static class Fraction {
+		private long num;
+		private long denom;
 
-		BigInteger kFact = fallingFactorial( k, 1 );
-		System.out.println( nFact.divide( kFact ).toString() );
-	}
+		public Fraction( long num, long denom ) {
+			this.num = num;
+			this.denom = denom;
 
-	private BigInteger fallingFactorial( int n, int k ) {
-		BigInteger fact = BigInteger.valueOf( n );
-		--n;
-
-		while ( n > k ) {
-			fact = fact.multiply( BigInteger.valueOf( n ) );
-			--n;
+			lowestTerms();
 		}
 
-		return fact;
+		public Fraction sub( Fraction other ) {
+			return new Fraction( num * other.denom - denom * other.num, denom * other.denom );
+		}
+
+		public Fraction div( Fraction other ) {
+			return new Fraction( num * other.denom, denom * other.num );
+		}
+
+		public Fraction mult( Fraction other ) {
+			return new Fraction( num * other.num, denom * other.denom );
+		}
+
+		public Fraction add( Fraction other ) {
+			return new Fraction( num * other.denom + denom * other.num, denom * other.denom );
+		}
+
+		private void lowestTerms() {
+			long gcd = gcd( Math.abs( num ), Math.abs( denom ) );
+
+			num /= gcd;
+			denom /= gcd;
+		}
+
+		private long gcd( long a, long b ) {
+			while ( b != 0 ) {
+				long t = b;
+				b = a % b;
+				a = t;
+			}
+
+			return a;
+		}
+
 	}
 
 	static class InputReader {
