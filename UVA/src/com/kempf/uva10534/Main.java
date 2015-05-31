@@ -7,33 +7,38 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
-	private static final int LEN = 20;
+	private static final int LEN = 10001;
+	private static final int[] ZS = new int[ LEN ];
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int[] nums = new int[ LEN ];
+		int[] incy = new int[ LEN ];
+		int[] decy = new int[ LEN ];
 		int N;
+		int prevN = 0;
 
 		while ( ( N = reader.nextInt() ) != -1 ) {
 			for ( int i = 0; i < N; ++i ) {
 				nums[i] = reader.nextInt();
 			}
 
-			int[] incy = lis( nums, N, LisDirection.Inc );
-			int[] decy = lis( nums, N, LisDirection.Dec );
+			System.arraycopy( ZS, 0, incy, 0, prevN + 1 );
+			System.arraycopy( ZS, 0, decy, 0, prevN + 1 );
+			prevN = N;
 
 			int longestWavio = 1;
-			for ( int i = 0; i < N; ++i ) {
-				int wavioEndIdx = i + incy[i] - 1;
+			for ( int i = 1; i <= N; ++i ) {
+				lis( nums, N, LisDirection.Inc, 0, incy, i );
+				int highestPointIdx = incy[i];
+				if ( highestPointIdx == 0 ) {
+					continue;
+				}
 
-				if ( wavioEndIdx < N ) {
-					if ( incy[i] == decy[wavioEndIdx] ) {
-						int wavio = incy[i] * 2 - 1;
+				lis( nums, N, LisDirection.Dec, highestPointIdx, decy, N );
 
-						if ( wavio > longestWavio ) {
-							longestWavio = wavio;
-						}
-					}
+				if ( decy[i] > 0 ) {
+					longestWavio = 2 * ( i - 1 ) + 1;
 				}
 			}
 
@@ -41,45 +46,38 @@ class Main {
 		}
 	}
 
-	private int[] lis( int[] X, int N, LisDirection dir ) {
-		int[] lisLens = new int[ N ];
-		int[] lens = new int[ N + 1 ];
-		int[] preds = new int[ N ];
-
+	private void lis( int[] X, int N, LisDirection dir, int startIdx, int[] M, int cutOff ) {
 		int L = 0;
-		for ( int i = 0; i < N; ++i ) {
-			// Binary search for the largest positive j ≤ L
+		for ( int i = startIdx; i < cutOff; ++i ) {
+			// Binary search for the largest positive j  L<=
 			// such that X[M[j]] < X[i]
-			int lo = 1;
-			int hi = L;
-			while ( lo <= hi ) {
-				int mid = ( lo + hi ) / 2;
+			int low = 1;
+			int high = L;
 
-				if ( dir.isPredecessor( X[lens[mid]], X[i] ) ) {
-					lo = mid + 1;
+			while ( low <= high ) {
+				int mid = ( low + high ) / 2;
+
+				if ( dir.isPredecessor( X[M[mid]], X[i] ) ) {
+					low = mid + 1;
 				} else {
-					hi = mid - 1;
+					high = mid - 1;
 				}
 			}
 
 			// After searching, lo is 1 greater than the
 			// length of the longest prefix of X[i]
-			int lenEndingHere = lo;
+			int newL = low;
 
 			// The predecessor of X[i] is the last index of 
 			// the subsequence of length newL-1
-			preds[i] = lens[lenEndingHere - 1];
-			lens[lenEndingHere] = i;
-			lisLens[i] = lenEndingHere;
+			M[newL] = i;
 
-			if ( lenEndingHere > L ) {
+			if ( newL > L ) {
 				// If we found a subsequence longer than any we've
 				// found yet, update L
-				L = lenEndingHere;
+				L = newL;
 			}
 		}
-
-		return lisLens;
 	}
 
 	private static enum LisDirection {

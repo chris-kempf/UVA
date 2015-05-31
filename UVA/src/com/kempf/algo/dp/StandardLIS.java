@@ -31,19 +31,22 @@ public class StandardLIS {
 		for ( int i = 0; i < N; ++i ) {
 			// Binary search for the largest positive j  L<=
 			// such that X[M[j]] < X[i]
-			int lo = 1;
-			int hi = L;
-			while ( lo <= hi ) {
-				int mid = ( lo + hi ) / 2;
+			int low = 1;
+			int high = L;
+
+			while ( low <= high ) {
+				int mid = ( low + high ) / 2;
+
 				if ( X[M[mid]] < X[i] ) {
-					lo = mid + 1;
+					low = mid + 1;
 				} else {
-					hi = mid - 1;
+					high = mid - 1;
 				}
 			}
+
 			// After searching, lo is 1 greater than the
 			// length of the longest prefix of X[i]
-			int newL = lo;
+			int newL = low;
 
 			// The predecessor of X[i] is the last index of 
 			// the subsequence of length newL-1
