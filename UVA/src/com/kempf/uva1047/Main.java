@@ -5,7 +5,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
@@ -22,6 +24,7 @@ class Main {
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+		int caseId = 1;
 
 		while ( true ) {
 			int towersPlanned = reader.nextInt();
@@ -31,7 +34,9 @@ class Main {
 				break;
 			}
 
+			System.out.println( String.format( "Case Number  %d", caseId++ ) );
 			pickTowers( new TowerManager( towersPlanned, reader ), built );
+			System.out.println();
 		}
 	}
 
@@ -39,6 +44,7 @@ class Main {
 		List<Tower> towers = new ArrayList<Tower>( 32 );
 		int numTowers = manager.numTowers();
 		int limit = (int) Math.pow( 2, numTowers );
+		TowerConfig bestConfig = null;
 
 		for ( int state = 1; state < limit; ++state ) {
 			towers.clear();
@@ -50,9 +56,16 @@ class Main {
 			}
 
 			if ( towers.size() == built ) {
-				//check totals
+				TowerConfig newConfig = manager.score( towers );
+
+				if ( bestConfig == null || newConfig.compareTo( bestConfig ) < 0 ) {
+					bestConfig = newConfig;
+				}
 			}
 		}
+
+		System.out.println( "Number of Customers: " + bestConfig.peopleServed );
+		System.out.println( "Locations recommended:" + bestConfig.locationString );
 	}
 
 	private static class TowerManager {
@@ -72,23 +85,83 @@ class Main {
 			}
 		}
 
+		public TowerConfig score( List<Tower> towers ) {
+			int people = 0;
+
+			for ( Tower tower : towers ) {
+				people += tower.people;
+			}
+
+			for ( CommonServiceArea csa : csas ) {
+				int towerMembers = 0;
+
+				for ( Tower tower : towers ) {
+					if ( csa.containsTower( tower.id ) ) {
+						++towerMembers;
+					}
+				}
+
+				if ( towerMembers > 0 ) {
+					people -= ( towerMembers - 1 ) * csa.peopleCovered;
+				}
+			}
+
+			return new TowerConfig( people, buildLocationString( towers ) );
+		}
+
+		private String buildLocationString( List<Tower> towers ) {
+			StringBuilder buffer = new StringBuilder( 128 );
+
+			for ( Tower tower : towers ) {
+				buffer.append( ' ' ).append( tower.id );
+			}
+
+			return buffer.toString();
+		}
+
 		public int numTowers() {
 			return towers.length;
 		}
 	}
 
+	private static class TowerConfig implements Comparable<TowerConfig> {
+		private int peopleServed;
+		private String locationString;
+
+		public TowerConfig( int peopleServed, String locationString ) {
+			this.peopleServed = peopleServed;
+			this.locationString = locationString;
+		}
+
+		@Override
+		public int compareTo( TowerConfig o ) {
+			int dif = o.peopleServed - peopleServed;
+
+			if ( dif != 0 ) {
+				return dif;
+			}
+
+			return locationString.compareTo( o.locationString );
+		}
+
+	}
+
 	private static class CommonServiceArea {
-		private int[] towerIds;
+		private Set<Integer> towerIds = new HashSet<Integer>();
 		private int peopleCovered;
 
 		public CommonServiceArea( InputReader reader ) {
-			towerIds = new int[ reader.nextInt() ];
+			int numTowers = reader.nextInt();
 
-			for ( int i = 0; i < towerIds.length; ++i ) {
-				towerIds[i] = reader.nextInt();
+			for ( int i = 0; i < numTowers; ++i ) {
+				towerIds.add( reader.nextInt() );
 			}
 
 			peopleCovered = reader.nextInt();
+		}
+
+		public boolean containsTower( int towerId ) {
+			return towerIds.contains( towerId );
 		}
 	}
 
