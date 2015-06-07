@@ -8,12 +8,14 @@ import java.util.Arrays;
 import java.util.StringTokenizer;
 
 class Main {
-	private boolean possible;
+
+	private static int[] maxForOp = new int[] { 223, 173, 123, 73 };
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int[] bijective = new int[ 5 ];
 		StringBuilder buffer = new StringBuilder( 4096 );
+		OpManager opManager = new OpManager();
 
 		while ( true ) {
 			boolean nonZero = false;
@@ -30,86 +32,100 @@ class Main {
 				break;
 			}
 
-			boolean pos = false;
-			int[] perms = new int[] { 0, 1, 2, 3, 4 };
-			pos = backtrackPerm( perms, bijective );
+			int[] permIdx = getPermIds();
+			boolean have23 = have23( bijective, opManager, permIdx );
+			PermutationGenerator permGen = new DijkstrasPermutationGenerator( permIdx );
 
-			PermutationGenerator permGen = new DijkstrasPermutationGenerator( perms );
-			while ( permGen.hasNextPermutation() && !pos ) {
-				pos |= backtrackPerm( permGen.nextPermutation().permIndices, bijective );
+			while ( !have23 && permGen.hasNextPermutation() ) {
+				have23 = have23( bijective, opManager, permGen.nextPermutation().permIndices );
 			}
 
-			if ( pos ) {
-				System.out.println( "Possible" );
+			if ( have23 ) {
+				buffer.append( "Possible" ).append( '\n' );
 			} else {
-				System.out.println( "Impossible" );
+				buffer.append( "Impossible" ).append( '\n' );
+			}
+		}
+
+		System.out.print( buffer );
+	}
+
+	private boolean have23( int[] bijective, OpManager opManager, int[] permIdx ) {
+		for ( Op[] op : opManager.orders ) {
+			if ( checkFor23( op, bijective, permIdx ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private int[] getPermIds() {
+		int[] permIdx = new int[ 5 ];
+
+		for ( int i = 0; i < 5; ++i ) {
+			permIdx[i] = i;
+		}
+
+		return permIdx;
+	}
+
+	private boolean checkFor23( Op[] ops, int[] bijective, int[] permIdx ) {
+		int evalResult = ops[0].eval( bijective[permIdx[0]], bijective[permIdx[1]] );
+
+		for ( int i = 1; i < 4; ++i ) {
+			if ( evalResult > maxForOp[i - 1] ) {
+				return false;
+			}
+			
+			evalResult = ops[i].eval( evalResult, bijective[permIdx[i + 1]] );
+		}
+
+		return evalResult == 23;
+	}
+
+	private static class OpManager {
+		private Op[][] orders = new Op[ 81 ][ 4 ];
+		private int ordersIdx;
+
+		public OpManager() {
+			init();
+		}
+
+		private void init() {
+			backtrack( 0, new Op[ 4 ] );
+		}
+
+		private void backtrack( int opIdx, Op[] ops ) {
+			if ( opIdx == 4 ) {
+				System.arraycopy( ops, 0, orders[ordersIdx++], 0, 4 );
+			} else {
+				for ( Op op : Op.values() ) {
+					ops[opIdx] = op;
+					backtrack( opIdx + 1, ops );
+				}
 			}
 		}
 	}
 
-	private boolean backtrackPerm( int[] perms, int[] bijective ) {
-		possible = false;
+	private static class BitSetManager {
+		private KempfBitSet[] bits = new KempfBitSet[ 4 ];
 
-		Op[] ops = new Op[ 4 ];
-		backtrack( ops, bijective, 0, perms );
-
-		return possible;
-	}
-
-	private void backtrack( Op[] ops, int[] nums, int opIdx, int[] perms ) {
-		if ( possible ) {
-			return;
-		}
-
-		if ( opIdx == 4 ) {
-			int val = eval( nums, ops, perms );
-
-			if ( val == 23 ) {
-				possible = true;
-			}
-		} else {
-			for ( Op op : Op.values() ) {
-				ops[opIdx] = op;
-				backtrack( ops, nums, opIdx + 1, perms );
+		public BitSetManager() {
+			for ( int i = 0; i < bits.length; ++i ) {
+				bits[i] = new KempfBitSet( 300 );
 			}
 		}
-	}
 
-	private int eval( int[] bijective, Op[] ops, int[] perms ) {
-		int i1 = ops[0].eval( bijective[perms[0]], bijective[perms[1]] );
-		int i2 = ops[1].eval( i1, bijective[perms[2]] );
-		int i3 = ops[2].eval( i2, bijective[perms[3]] );
-		return ops[3].eval( i3, bijective[perms[4]] );
-	}
+		public boolean isSet( int op, int num ) {
+			return bits[op].isBitSet( num );
+		}
 
-	private static enum Op {
-		Add {
-
-			@Override
-			public int eval( int a, int b ) {
-				return a + b;
+		public void clear() {
+			for ( int i = 0; i < bits.length; ++i ) {
+				bits[i].clear();
 			}
-
-		},
-		Mult {
-
-			@Override
-			public int eval( int a, int b ) {
-				return a * b;
-			}
-
-		},
-		Sub {
-
-			@Override
-			public int eval( int a, int b ) {
-				return a - b;
-			}
-
-		};
-
-		public abstract int eval( int a, int b );
-
+		}
 	}
 
 	private static class DijkstrasPermutationGenerator implements PermutationGenerator {
@@ -207,6 +223,91 @@ class Main {
 
 		public Permutation nextPermutation();
 
+	}
+
+	private static enum Op {
+		Add {
+
+			@Override
+			public int eval( int a, int b ) {
+				return a + b;
+			}
+
+		},
+		Mult {
+
+			@Override
+			public int eval( int a, int b ) {
+				return a * b;
+			}
+
+		},
+		Sub {
+
+			@Override
+			public int eval( int a, int b ) {
+				return a - b;
+			}
+
+		};
+
+		public abstract int eval( int a, int b );
+
+	}
+
+	private static class KempfBitSet {
+		private static long[] bitOffsets;
+
+		static {
+			bitOffsets = new long[ 64 ];
+			long offset = 1;
+
+			for ( int i = 0; i < 64; ++i ) {
+				bitOffsets[i] = offset;
+				offset <<= 1;
+			}
+		}
+
+		private int capacity;
+		private long[] bits;
+
+		public KempfBitSet( int numBits ) {
+			bits = new long[ getNumLongsNeeded( numBits ) ];
+			capacity = bits.length * 64;
+		}
+
+		public void clear() {
+			for ( int i = 0; i < bits.length; ++i ) {
+				bits[i] = 0;
+			}
+		}
+
+		public int getCapacity() {
+			return capacity;
+		}
+
+		public boolean isBitSet( int bit ) {
+			int idx = bit / 64;
+			int offset = bit % 64;
+
+			return ( bits[idx] & bitOffsets[offset] ) == bitOffsets[offset];
+		}
+
+		public void setBit( int bit ) {
+			int idx = bit / 64;
+			int offset = bit % 64;
+			bits[idx] |= bitOffsets[offset];
+		}
+
+		private int getNumLongsNeeded( int numBits ) {
+			int bits = numBits / 64;
+
+			if ( numBits % 64 != 0 ) {
+				++bits;
+			}
+
+			return bits;
+		}
 	}
 
 	static class InputReader {
