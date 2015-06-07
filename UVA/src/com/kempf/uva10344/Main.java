@@ -40,13 +40,11 @@ class Main {
 			}
 
 			if ( pos ) {
-				buffer.append( "Possible" ).append( '\n' );
+				System.out.println( "Possible" );
 			} else {
-				buffer.append( "Impossible" ).append( '\n' );
+				System.out.println( "Impossible" );
 			}
 		}
-
-		System.out.print( buffer );
 	}
 
 	private boolean backtrackPerm( int[] perms, int[] bijective ) {
@@ -62,7 +60,7 @@ class Main {
 		if ( possible ) {
 			return;
 		}
-		
+
 		if ( opIdx == 4 ) {
 			int val = eval( nums, ops, perms );
 

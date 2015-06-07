@@ -17,21 +17,20 @@ class Main {
 		while ( true ) {
 			buffer.setLength( 0 );
 			int n = reader.nextInt();
-			int m = reader.nextInt();
+			long m = reader.nextInt();
 
 			System.out.println( n + " " + m );
 			if ( n == 0 && m == 0 ) {
 				break;
 			}
 
-			Integer[] nums = new Integer[ n ];
+			Long[] nums = new Long[ n ];
 			for ( int i = 0; i < n; ++i ) {
-				nums[i] = reader.nextInt();
+				nums[i] = reader.nextLong();
 			}
 
 			Arrays.sort( nums, new SortSortSort( m ) );
-
-			for ( int num : nums ) {
+			for ( long num : nums ) {
 				buffer.append( num ).append( '\n' );
 			}
 
@@ -39,42 +38,50 @@ class Main {
 		}
 	}
 
-	public static class SortSortSort implements Comparator<Integer> {
-		private int m;
+	public static class SortSortSort implements Comparator<Long> {
+		private long m;
 
-		public SortSortSort( int m ) {
+		public SortSortSort( long m ) {
 			this.m = m;
 		}
 
-		@Override
-		public int compare( Integer o1, Integer o2 ) {
-			int o1m = o1 % m;
-			int o2m = o2 % m;
+		public int compare( Long o1, Long o2 ) {
+			long o1m = o1 % m;
+			long o2m = o2 % m;
 
-			int dif = o1m - o2m;
-			if ( dif != 0 ) {
-				return dif;
-			}
-
-			if ( Math.abs( o1 % 2 ) == 1 && Math.abs( o2 % 2 ) == 1 ) {
-				if ( o1 > o2 ) {
-					return -1;
-				} else if ( o2 > o1 ) {
-					return 1;
-				} else {
-					return 0;
-				}
-			}
-
-			if ( Math.abs( o1 % 2 ) == 1 && Math.abs( o2 % 2 ) == 0 ) {
+			if ( o1m < o2m ) {
 				return -1;
 			}
-
-			if ( Math.abs( o2 % 2 ) == 1 && Math.abs( o1 % 2 ) == 0 ) {
+			if ( o1m > o2m ) {
 				return 1;
 			}
 
-			return o1 < o2 ? -1 : 1;
+			//there is a tie, so we go to tie-breakers
+			boolean oneEven = Math.abs( o1 ) % 2 == 0;
+			boolean twoEven = Math.abs( o2 ) % 2 == 0;
+
+			// 1) odd/even, odd first
+			if ( !oneEven && twoEven ) {
+				return -1;
+			} else if ( oneEven && !twoEven ) {
+				return 1;
+			}
+
+			// 2) odd/odd
+			if ( !oneEven && !twoEven ) {
+				if ( o1 > o2 ) {
+					return -1;
+				} else {
+					return 1;
+				}
+			}
+
+			// 3) even/even
+			if ( o1 < o2 ) {
+				return -1;
+			} else {
+				return 1;
+			}
 		}
 
 	}
@@ -109,6 +116,16 @@ class Main {
 			}
 
 			return Integer.parseInt( next );
+		}
+
+		public long nextLong() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Long.parseLong( next );
 		}
 	}
 
