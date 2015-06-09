@@ -48,41 +48,72 @@ class Main {
 	}
 
 	private void solveMaze( Maze maze, RoomCoord enter, RoomCoord exit ) {
-		WallNumber[] walls = WallNumber.values();
-		int wallIdx = enter.wall.ordinal();
-		++wallIdx;
-		Room cur = maze.getRoom( enter.room );
+		RoomCoord cur = enter;
 		List<Integer> roomsTraveled = new ArrayList<Integer>();
-		roomsTraveled.add( cur.id );
+		roomsTraveled.add( cur.room );
 		boolean noSolution = false;
 
 		while ( true ) {
-			while ( !cur.hasPassage( walls[wallIdx % 6] ) ) {
-				++wallIdx;
+			RoomCoord prev = cur;
+			cur = maze.move( cur );
+
+			if ( cur.room == 0 ) {
+				if ( prev.room == enter.room ) {
+					cur = enter;
+				} else {
+					cur = exit;
+				}
+			} else {
+				roomsTraveled.add( cur.room );
 			}
 
-			WallNumber wall = walls[wallIdx % 6];
-			RoomCoord curCoord = new RoomCoord( cur.id, wall );
-			if ( curCoord.equals( enter ) ) {
+			if ( cur.equals( enter ) ) {
 				noSolution = true;
 				break;
 			}
 
-			if ( curCoord.equals( exit ) ) {
+			if ( cur.equals( exit ) ) {
 				break;
 			}
-
 		}
 
+		printResults( roomsTraveled, noSolution );
 	}
 
-	private static class Maze {
+	private void printResults( List<Integer> roomsTraveled, boolean noSolution ) {
+		StringBuilder buffer = new StringBuilder( 4096 );
+
+		for ( int i = 0, limit = roomsTraveled.size(); i < limit; ++i ) {
+			if ( i > 0 && i % 20 == 0 ) {
+				buffer.append( '\n' );
+			}
+
+			buffer.append( roomsTraveled.get( i ) );
+
+			if ( i < limit - 1 && ( i + 1 ) % 20 != 0 ) {
+				buffer.append( ' ' );
+			}
+		}
+
+		System.out.println( buffer );
+		if ( noSolution ) {
+			System.out.println( "NO SOLUTION" );
+		} else {
+			System.out.println( "SOLUTION FOUND" );
+		}
+	}
+
+	protected static class Maze {
 		private int rows;
 		private int cols;
 		private Room[] rooms;
 		private int numRooms;
+		private int numUpperRows;
+		private int numLowerRows;
+		private int numLeftCols;
+		private int numRightCols;
 
-		public Maze( int rows, int cols ) {
+		public Maze( int cols, int rows ) {
 			this.rows = rows;
 			this.cols = cols;
 
@@ -90,60 +121,94 @@ class Main {
 		}
 
 		public Room getRoom( int roomId ) {
-			return rooms[roomId];
+			return rooms[roomId - 1];
 		}
 
-		public RoomCoord getRoomOnWallForRoom( int roomId, WallNumber wall ) {
-            
-			return null;
+		public RoomCoord move( RoomCoord cur ) {
+			Room currentRoom = getRoom( cur.room );
+			Wall[] walls = Wall.values();
+
+			int wallIdx = cur.wall.ordinal() + 5;
+			while ( !currentRoom.hasPassage( walls[wallIdx % 6] ) ) {
+				--wallIdx;
+			}
+
+			Wall wall = Wall.values()[wallIdx % 6];
+			return new RoomCoord( currentRoom.getAdjacentRoomId( wall ), Wall.opposite( wall ) );
 		}
 
 		public void addPassage( int roomId, String wall ) {
-			rooms[roomId].addPassage( WallNumber.fromStr( wall ) );
+			getRoom( roomId ).addPassage( Wall.fromStr( wall ) );
 		}
 
 		private void init() {
-			int numUpperRows = rows / 2 + rows % 2;
-			int numLowerRows = rows / 2;
-			int numLeftCols = cols / 2 + cols % 2;
-			int numRightCols = cols / 2;
+			numUpperRows = rows / 2 + rows % 2;
+			numLowerRows = rows / 2;
+			numLeftCols = cols / 2 + cols % 2;
+			numRightCols = cols / 2;
 
 			numRooms = numUpperRows * numLeftCols + numLowerRows * numRightCols;
-			rooms = new Room[ numRooms + 1 ];
+			rooms = new Room[ numRooms ];
 
-			for ( int i = 1; i < numRooms; ++i ) {
-				rooms[i] = new Room( i );
+			for ( int i = 0; i < numRooms; ++i ) {
+				rooms[i] = new Room( i + 1 );
+				initAdjacentRooms( rooms[i], i + 1 );
+			}
+		}
+
+		private void initAdjacentRooms( Room room, int roomId ) {
+			int row = ( roomId - 1 ) % rows;
+			int[] roomDeltas = null;
+
+			if ( row < numUpperRows ) {
+				roomDeltas = new int[] { -rows, -numUpperRows, numUpperRows, rows, numUpperRows - 1, -( numUpperRows + 1 ) };
+			} else {
+				roomDeltas = new int[] { -rows, -( numUpperRows - 1 ), numUpperRows + 1, rows, numUpperRows, -numUpperRows };
+			}
+
+			for ( Wall wall : Wall.values() ) {
+				int ord = wall.ordinal();
+
+				int adjRoom = roomId + roomDeltas[ord];
+				if ( adjRoom >= 0 && adjRoom < rooms.length ) {
+					room.adjacentRoomIdByWall[ord] = adjRoom;
+				}
 			}
 		}
 	}
 
-	private static class Room {
+	protected static class Room {
 		private int id;
-		private Set<WallNumber> passages = new HashSet<WallNumber>();
+		private Set<Wall> passages = new HashSet<Wall>();
+		private int[] adjacentRoomIdByWall = new int[ 6 ];
 
 		public Room( int id ) {
 			this.id = id;
 		}
 
-		public void addPassage( WallNumber wall ) {
+		public int getAdjacentRoomId( Wall wall ) {
+			return adjacentRoomIdByWall[wall.ordinal()];
+		}
+
+		public void addPassage( Wall wall ) {
 			passages.add( wall );
 		}
 
-		public boolean hasPassage( WallNumber wall ) {
+		public boolean hasPassage( Wall wall ) {
 			return passages.contains( wall );
 		}
 	}
 
-	private static class RoomCoord {
+	protected static class RoomCoord {
 		private int room;
-		private WallNumber wall;
+		private Wall wall;
 
 		public RoomCoord( InputReader reader ) {
 			room = reader.nextInt();
-			wall = WallNumber.fromStr( reader.next() );
+			wall = Wall.fromStr( reader.next() );
 		}
 
-		public RoomCoord( int room, WallNumber wall ) {
+		public RoomCoord( int room, Wall wall ) {
 			this.room = room;
 			this.wall = wall;
 		}
@@ -175,7 +240,7 @@ class Main {
 
 	}
 
-	private static enum WallNumber {
+	protected static enum Wall {
 		Top(
 				1 ),
 		TopRight(
@@ -189,13 +254,32 @@ class Main {
 		TopLeft(
 				6 );
 
-		public static WallNumber fromStr( String wall ) {
-			return WallNumber.values()[wall.charAt( 0 ) - '1'];
+		public static Wall opposite( Wall wall ) {
+			switch ( wall ) {
+				case Top :
+					return Bottom;
+				case TopRight :
+					return BottomLeft;
+				case BottomRight :
+					return TopLeft;
+				case Bottom :
+					return Top;
+				case BottomLeft :
+					return TopRight;
+				case TopLeft :
+					return BottomRight;
+				default:
+					return null;
+			}
+		}
+
+		public static Wall fromStr( String wall ) {
+			return Wall.values()[wall.charAt( 0 ) - '1'];
 		}
 
 		private int num;
 
-		private WallNumber( int num ) {
+		private Wall( int num ) {
 			this.num = num;
 		}
 	}

@@ -6,6 +6,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.StringTokenizer;
 
@@ -79,6 +80,7 @@ class Main {
 
 				if ( packet.id == messageId ) {
 					messageBeingSent.processPacket( packet );
+					messageBeingSent.processCurrentMessageBufferPassThrough( packet );
 
 					if ( messageBeingSent.readyToSend() ) {
 						break;
@@ -89,8 +91,14 @@ class Main {
 					messages.get( packet.id ).processPacket( packet );
 					packet.buffer();
 				}
+				
+				int curBuffer = getCurrentBufferSize( messages );
+
+				if ( curBuffer > maxBufferSize ) {
+					maxBufferSize = curBuffer;
+				}
 			}
-			
+
 			int curBuffer = getCurrentBufferSize( messages );
 
 			if ( curBuffer > maxBufferSize ) {
@@ -127,6 +135,8 @@ class Main {
 		private int size;
 		private List<Packet> packets = new ArrayList<Packet>();
 		private int bytesLeft;
+		private List<Packet> unsent = new ArrayList<Packet>();
+		private int startOfNextSend = 1;
 
 		public Message( int size ) {
 			this.size = size;
@@ -138,10 +148,34 @@ class Main {
 			for ( Packet packet : packets ) {
 				packet.reset();
 			}
+
+			unsent.clear();
 		}
 
 		public void processPacket( Packet packet ) {
 			bytesLeft -= packet.len();
+		}
+
+		public void processCurrentMessageBufferPassThrough( Packet packet ) {
+			if ( packet.start == startOfNextSend ) {
+				packet.send();
+				startOfNextSend = packet.end + 1;
+				Collections.sort( unsent );
+
+				int idx = 0;
+				int limit = unsent.size();
+				while ( idx < limit && unsent.get( idx ).start == startOfNextSend ) {
+					startOfNextSend = packet.end + 1;
+					++idx;
+				}
+
+				for ( int i = idx - 1; i >= 0; --i ) {
+					unsent.get( i ).send();
+					unsent.remove( i );
+				}
+			} else {
+				unsent.add( packet );
+			}
 		}
 
 		public void markAllPacketsSent() {
@@ -263,10 +297,6 @@ class Main {
 
 		public Permutation( int[] permIndices ) {
 			this.permIndices = permIndices;
-		}
-
-		public int[] getPermIndices() {
-			return permIndices;
 		}
 
 		@Override
