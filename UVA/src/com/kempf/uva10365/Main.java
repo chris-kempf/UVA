@@ -27,11 +27,11 @@ class Main {
 				for ( int l = 1; l <= N / h; ++l ) {
 					int volume = h * w * l;
 
-					if ( volume >= N ) {
-						if ( volume >= maxVol ) {
-							break;
-						}
+					if ( volume >= maxVol ) {
+						break;
+					}
 
+					if ( volume == N ) {
 						int wrap = paper( h, w, l );
 
 						if ( wrap < minWrap ) {
@@ -46,7 +46,7 @@ class Main {
 			}
 		}
 
-		System.out.println( minWrap );
+		System.out.println( minWrap == Integer.MAX_VALUE ? 0 : minWrap );
 	}
 
 	private int paper( int h, int w, int l ) {
