@@ -7,10 +7,170 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
+	private static int MAX = 64000;
+	private static int OFFSET = 32000;
+
+	private GameShowResult result;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+		int cases = reader.nextInt();
 
+		for ( int i = 0; i < cases; ++i ) {
+			int p = reader.nextInt();
+			int[] nums = new int[ p ];
+
+			for ( int j = 0; j < p; ++j ) {
+				nums[j] = reader.nextInt();
+			}
+
+			playGameShow( nums, p, reader.nextInt() );
+		}
+	}
+
+	private void playGameShow( int[] nums, int p, int target ) {
+		KempfBitSet[] memo = new KempfBitSet[ p - 1 ];
+
+		for ( int i = 0; i < memo.length; ++i ) {
+			memo[i] = new KempfBitSet( MAX + 1);
+		}
+
+		Op[] ops = new Op[ p - 1 ];
+		result = null;
+		dfs( ops, 0, memo, target, nums[0], nums );
+
+		if ( result == null ) {
+			System.out.println( "NO EXPRESSION" );
+		} else {
+			printExpression( nums, target );
+		}
+	}
+
+	private void printExpression( int[] nums, int target ) {
+		StringBuilder buffer = new StringBuilder( 512 );
+
+		buffer.append( nums[0] );
+		for ( int opIdx = 0; opIdx < result.ops.length; ++opIdx ) {
+			Op op = result.ops[opIdx];
+
+			switch ( op ) {
+				case Add :
+					buffer.append( '+' );
+					break;
+				case Sub :
+					buffer.append( '-' );
+					break;
+				case Mult :
+					buffer.append( '*' );
+					break;
+				case Div :
+					buffer.append( '/' );
+					break;
+			}
+
+			buffer.append( nums[opIdx + 1] );
+		}
+
+		buffer.append( '=' ).append( target );
+		System.out.println( buffer );
+	}
+
+	private void dfs( Op[] ops, int opIdx, KempfBitSet[] memo, int target, int cur, int[] nums ) {
+		if ( result != null ) {
+			return;
+		}
+
+		if ( opIdx == ops.length && cur == target ) {
+			result = new GameShowResult( ops );
+		} else if ( opIdx < ops.length ) {
+			for ( Op op : Op.values() ) {
+				int nextNum = nums[opIdx + 1];
+
+				if ( op.canApply( cur, nextNum ) ) {
+					int opResult = op.evaluate( cur, nextNum );
+
+					if ( !memo[opIdx].isBitSet( opResult + OFFSET ) ) {
+						memo[opIdx].setBit( opResult + OFFSET );
+						ops[opIdx] = op;
+						dfs( ops, opIdx + 1, memo, target, opResult, nums );
+					}
+				}
+			}
+		}
+	}
+
+	private static class GameShowResult {
+		private Op[] ops;
+
+		public GameShowResult( Op[] winningOps ) {
+			ops = new Op[ winningOps.length ];
+			System.arraycopy( winningOps, 0, ops, 0, ops.length );
+		}
+
+	}
+
+	private static enum Op {
+		Add {
+
+			@Override
+			public boolean canApply( int operand1, int operand2 ) {
+				return inBounds( operand1 + operand2 );
+			}
+
+			@Override
+			public int evaluate( int operand1, int operand2 ) {
+				return operand1 + operand2;
+			}
+
+		},
+		Sub {
+
+			@Override
+			public boolean canApply( int operand1, int operand2 ) {
+				return inBounds( operand1 - operand2 );
+			}
+
+			@Override
+			public int evaluate( int operand1, int operand2 ) {
+				return operand1 - operand2;
+			}
+
+		},
+		Mult {
+
+			@Override
+			public boolean canApply( int operand1, int operand2 ) {
+				return inBounds( operand1 * operand2 );
+			}
+
+			@Override
+			public int evaluate( int operand1, int operand2 ) {
+				return operand1 * operand2;
+			}
+
+		},
+		Div {
+
+			@Override
+			public boolean canApply( int operand1, int operand2 ) {
+				return operand1 % operand2 == 0;
+			}
+
+			@Override
+			public int evaluate( int operand1, int operand2 ) {
+				return operand1 / operand2;
+			}
+
+		};
+
+		private static boolean inBounds( int opResult ) {
+			int num = opResult + OFFSET;
+			return num >= 0 && num <= MAX;
+		}
+
+		public abstract boolean canApply( int operand1, int operand2 );
+
+		public abstract int evaluate( int operand1, int operand2 );
 	}
 
 	private static class KempfBitSet {

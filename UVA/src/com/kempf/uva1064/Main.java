@@ -74,6 +74,7 @@ class Main {
 		for ( int i = 0; i < pidx.length; ++i ) {
 			int messageId = pidx[i];
 			Message messageBeingSent = messages.get( pidx[i] );
+			messageBeingSent.setAsCurrentMessage();
 
 			while ( !messageBeingSent.readyToSend() ) {
 				Packet packet = packets.get( packetIdx++ );
@@ -91,7 +92,7 @@ class Main {
 					messages.get( packet.id ).processPacket( packet );
 					packet.buffer();
 				}
-				
+
 				int curBuffer = getCurrentBufferSize( messages );
 
 				if ( curBuffer > maxBufferSize ) {
@@ -150,31 +151,53 @@ class Main {
 			}
 
 			unsent.clear();
+			startOfNextSend = 1;
 		}
 
 		public void processPacket( Packet packet ) {
 			bytesLeft -= packet.len();
 		}
 
+		public void setAsCurrentMessage() {
+			unsent.clear();
+
+			for ( Packet packet : packets ) {
+				if ( packet.buffered && !packet.sent ) {
+					unsent.add( packet );
+				}
+
+				Collections.sort( unsent );
+				if ( !unsent.isEmpty() ) {
+					if ( unsent.get( 0 ).start == startOfNextSend ) {
+						sendPacket( unsent.get( 0 ) );
+					}
+				}
+			}
+		}
+
 		public void processCurrentMessageBufferPassThrough( Packet packet ) {
 			if ( packet.start == startOfNextSend ) {
-				packet.send();
-				startOfNextSend = packet.end + 1;
-				Collections.sort( unsent );
-
-				int idx = 0;
-				int limit = unsent.size();
-				while ( idx < limit && unsent.get( idx ).start == startOfNextSend ) {
-					startOfNextSend = packet.end + 1;
-					++idx;
-				}
-
-				for ( int i = idx - 1; i >= 0; --i ) {
-					unsent.get( i ).send();
-					unsent.remove( i );
-				}
+				sendPacket( packet );
 			} else {
 				unsent.add( packet );
+			}
+		}
+
+		private void sendPacket( Packet packet ) {
+			packet.send();
+			startOfNextSend = packet.end + 1;
+			Collections.sort( unsent );
+
+			int idx = 0;
+			int limit = unsent.size();
+			while ( idx < limit && unsent.get( idx ).start == startOfNextSend ) {
+				startOfNextSend = unsent.get( idx ).end + 1;
+				++idx;
+			}
+
+			for ( int i = idx - 1; i >= 0; --i ) {
+				unsent.get( i ).send();
+				unsent.remove( i );
 			}
 		}
 

@@ -83,7 +83,6 @@ class Main {
 				return 1;
 			}
 		}
-
 	}
 
 	static class InputReader {
