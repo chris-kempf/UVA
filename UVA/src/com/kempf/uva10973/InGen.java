@@ -5,9 +5,9 @@ import java.util.Random;
 import java.util.Set;
 
 public class InGen {
-	private static int VERTS = 1000;
+	private static int VERTS = 100;
 	private static int EDGES = 3000;
-	private static int CASES = 2;
+	private static int CASES = 50;
 
 	public static void main( String[] args ) {
 		Random randy = new Random( System.currentTimeMillis() );

@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -36,52 +35,50 @@ class Main {
 
 	private void triangles( Graph G ) {
 		Set<Triangle> triangles = new HashSet<Triangle>();
-		EdgeMan edge = new EdgeMan();
-		List<Edge> removed = new ArrayList<Edge>();
+		EdgeMan edges = new EdgeMan();
 
-		for ( int vertId = 0; vertId < G.verts; ++vertId ) {
-			List<Edge> adjEdges = G.getAdjacentEdges( vertId );
-			int numEdges = adjEdges.size();
+		for ( int startVertId = 0; startVertId < G.verts; ++startVertId ) {
+			List<Edge> level1Adjs = G.getAdjacentEdges( startVertId );
+			int numLevel1Adjs = level1Adjs.size();
 
-			for ( int i = 0; i < numEdges; ++i ) {
-				Edge iEdge = adjEdges.get( i );
+			for ( int i = 0; i < numLevel1Adjs; ++i ) {
+				Edge level1Edge = level1Adjs.get( i );
 
-				for ( int j = i + 1; j < numEdges; ++j ) {
-					Edge jEdge = adjEdges.get( j );
+				if ( edges.used( level1Edge.id ) ) {
+					continue;
+				}
 
-					int otherIVert = iEdge.getOtherVertex( vertId );
-					int otherJVert = jEdge.getOtherVertex( vertId );
+				int level1VertId = level1Edge.getOtherVertex( startVertId );
+				if ( level1VertId <= startVertId ) {
+					continue;
+				}
 
-					if ( otherIVert < vertId || otherJVert < vertId ) {
+				List<Edge> level2Adjs = G.getAdjacentEdges( level1VertId );
+				int numLevel2Adjs = level2Adjs.size();
+
+				for ( int j = 0; j < numLevel2Adjs; ++j ) {
+					Edge level2Edge = level2Adjs.get( j );
+
+					if ( edges.used( level2Edge.id ) ) {
 						continue;
 					}
-					Edge menagetrois = null;
 
-					if ( ( menagetrois = G.areVertsAdjacent( otherIVert, otherJVert ) ) != null ) {
-						triangles.add( new Triangle( iEdge, jEdge, menagetrois ) );
-						edge.mark( iEdge.id );
-						if ( !edge.canUse( iEdge.id ) ) {
-							removed.add( iEdge );
-						}
+					int level2VertId = level2Edge.getOtherVertex( level1VertId );
+					if ( level2VertId <= startVertId || level2VertId == level1VertId ) {
+						continue;
+					}
 
-						edge.mark( jEdge.id );
-						if ( !edge.canUse( jEdge.id ) ) {
-							removed.add( jEdge );
-						}
+					if ( level2VertId != startVertId && G.areVertsAdjacent( level2VertId, startVertId ) ) {
+						Triangle t = new Triangle( startVertId, level1VertId, level2VertId );
 
-						edge.mark( menagetrois.id );
-						if ( !edge.canUse( menagetrois.id ) ) {
-							removed.add( menagetrois );
+						if ( !triangles.contains( t ) ) {
+							triangles.add( t );
+							edges.mark( level1Edge.id );
+							edges.mark( level2Edge.id );
 						}
 					}
 				}
 			}
-
-			for ( Edge e : removed ) {
-				G.removeEdge( e );
-			}
-
-			removed.clear();
 		}
 
 		System.out.println( triangles.size() );
@@ -90,9 +87,9 @@ class Main {
 	private static class EdgeMan {
 		private Map<Integer, Integer> idToOcc = new HashMap<Integer, Integer>();
 
-		public boolean canUse( int id ) {
+		public boolean used( int id ) {
 			Integer count = idToOcc.get( id );
-			return count != null ? count < 2 : true;
+			return count != null && count >= 2;
 		}
 
 		public void mark( int id ) {
@@ -115,12 +112,12 @@ class Main {
 		private final int c;
 		private int hashcode;
 
-		public Triangle( Edge one, Edge two, Edge three ) {
-			int[] ids = new int[] { one.id, two.id, three.id };
+		public Triangle( int a, int b, int c ) {
+			int[] ids = new int[] { a, b, c };
 			Arrays.sort( ids );
-			a = ids[0];
-			b = ids[1];
-			c = ids[2];
+			this.a = ids[0];
+			this.b = ids[1];
+			this.c = ids[2];
 
 			hashcode = hash();
 		}
@@ -207,17 +204,20 @@ class Main {
 
 	}
 
+	@SuppressWarnings("rawtypes")
 	private static class Graph {
-		@SuppressWarnings("rawtypes")
 		private List[] adjLists;
+		private Set[] adjSets;
 		private int verts;
 
 		public Graph( int verts ) {
 			this.verts = verts;
 			adjLists = new List[ verts ];
+			adjSets = new Set[ verts ];
 
 			for ( int i = 0; i < verts; ++i ) {
-				adjLists[i] = new LinkedList<Edge>();
+				adjLists[i] = new ArrayList<Edge>();
+				adjSets[i] = new HashSet<Integer>();
 			}
 		}
 
@@ -226,25 +226,16 @@ class Main {
 			return (List<Edge>) adjLists[vert];
 		}
 
-		public void removeEdge( Edge edge ) {
-			adjLists[edge.start].remove( edge );
-			adjLists[edge.end].remove( edge );
-		}
-
-		public Edge areVertsAdjacent( int i, int j ) {
-			for ( Edge edge : getAdjacentEdges( i ) ) {
-				if ( edge.getOtherVertex( i ) == j ) {
-					return edge;
-				}
-			}
-
-			return null;
+		public boolean areVertsAdjacent( int i, int j ) {
+			return adjSets[i].contains( j );
 		}
 
 		@SuppressWarnings("unchecked")
 		public void addEdge( Edge edge ) {
 			adjLists[edge.start].add( edge );
 			adjLists[edge.end].add( edge );
+			adjSets[edge.start].add( edge.end );
+			adjSets[edge.end].add( edge.start );
 		}
 	}
 
