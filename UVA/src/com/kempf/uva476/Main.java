@@ -60,7 +60,7 @@ class Main {
 	}
 
 	private static class Rect {
-		private static final double EPS = 10e-9;
+		private static final double EPS = 10e-12;
 		private double[] xs = new double[ 4 ];
 		private double[] ys = new double[ 4 ];
 		private double area;
