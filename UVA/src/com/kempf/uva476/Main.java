@@ -10,7 +10,7 @@ import java.util.StringTokenizer;
 
 class Main {
 
-	private static final double SENTINEL = 10e9;
+	private static final double SENTINEL = 9999.9;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -30,7 +30,7 @@ class Main {
 			} else {
 				double x = reader.nextDouble();
 
-				if ( x == SENTINEL ) {
+				if ( Math.abs( SENTINEL - x ) < Rect.EPS ) {
 					break;
 				} else {
 					processPoint( pointIdx, x, reader.nextDouble(), rects );
@@ -60,7 +60,7 @@ class Main {
 	}
 
 	private static class Rect {
-		private static final double EPS = 10e-12;
+		public static final double EPS = 10e-9;
 		private double[] xs = new double[ 4 ];
 		private double[] ys = new double[ 4 ];
 		private double area;
@@ -83,10 +83,18 @@ class Main {
 			double triangleAreas = 0.0;
 
 			for ( int i = 0; i < 4; ++i ) {
+				if ( areCollinear( x, xs[i], xs[( i + 1 ) % 4], y, ys[i], ys[( i + 1 ) % 4] ) ) {
+					return false;
+				}
+				
 				triangleAreas += triangleArea( x, xs[i], xs[( i + 1 ) % 4], y, ys[i], ys[( i + 1 ) % 4] );
 			}
 
 			return Math.abs( area - triangleAreas ) < EPS;
+		}
+
+		private boolean areCollinear( double x1, double x2, double x3, double y1, double y2, double y3 ) {
+			return x1 * ( y2 - y3 ) + x2 * ( y3 - y1 ) + x3 * ( y1 - y2 ) == 0;
 		}
 
 		private double triangleArea( double x1, double x2, double x3, double y1, double y2, double y3 ) {
