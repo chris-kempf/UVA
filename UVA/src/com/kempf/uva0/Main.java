@@ -21,6 +21,10 @@ class Main {
 			tokenizer = null;
 		}
 
+		public String readln() throws IOException {
+			return reader.readLine();
+		}
+
 		public String next() {
 			while ( tokenizer == null || !tokenizer.hasMoreTokens() ) {
 				try {
