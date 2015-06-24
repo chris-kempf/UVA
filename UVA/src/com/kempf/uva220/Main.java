@@ -49,7 +49,6 @@ class Main {
 					listMoves( buffer );
 				} else {
 					makeMove( new Square( move.charAt( 1 ) - '1', move.charAt( 2 ) - '1' ) );
-
 				}
 			}
 		}
@@ -102,7 +101,10 @@ class Main {
 			return true;
 		}
 
-		private Square bracket( Square start ) {
+		private Square bracket( Square start, int dr, int dc ) {
+			for ( int del = 1; del < 8; ++del ) {
+				
+			}
 			return null;
 		}
 
