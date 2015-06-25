@@ -4,7 +4,8 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
@@ -15,8 +16,15 @@ class Main {
 		StringBuilder buffer = new StringBuilder( 8096 );
 
 		for ( int i = 0; i < games; ++i ) {
+			if ( i > 0 ) {
+				System.out.println();
+			}
+
+			buffer.setLength( 0 );
 			Othello othello = new Othello( reader );
 			othello.play( reader, buffer );
+			othello.appendBoardToBuffer( buffer );
+			System.out.print( buffer );
 		}
 	}
 
@@ -41,6 +49,16 @@ class Main {
 			player = "W".equals( reader.next() ) ? Player.White : Player.Black;
 		}
 
+		public void appendBoardToBuffer( StringBuilder buffer ) {
+			for ( int r = 0; r < 8; ++r ) {
+				for ( int c = 0; c < 8; ++c ) {
+					buffer.append( board[r][c].getRep() );
+				}
+
+				buffer.append( '\n' );
+			}
+		}
+
 		public void play( InputReader reader, StringBuilder buffer ) {
 			String move;
 
@@ -48,12 +66,12 @@ class Main {
 				if ( move.equals( "L" ) ) {
 					listMoves( buffer );
 				} else {
-					makeMove( new Square( move.charAt( 1 ) - '1', move.charAt( 2 ) - '1' ) );
+					makeMove( new Square( move.charAt( 1 ) - '1', move.charAt( 2 ) - '1' ), buffer );
 				}
 			}
 		}
 
-		private void makeMove( Square square ) {
+		private void makeMove( Square square, StringBuilder buffer ) {
 			if ( validMove( square.row, square.col ) ) {
 				claimSquare( square );
 			} else {
@@ -61,11 +79,50 @@ class Main {
 				claimSquare( square );
 			}
 
+			appendBoardCounts( buffer );
 			player = player.other();
 		}
 
-		private void claimSquare( Square square ) {
+		private void appendBoardCounts( StringBuilder buffer ) {
+			int black = 0;
+			int white = 0;
 
+			for ( int r = 0; r < 8; ++r ) {
+				for ( int c = 0; c < 8; ++c ) {
+					if ( board[r][c] == Marker.Black ) {
+						++black;
+					} else if ( board[r][c] == Marker.White ) {
+						++white;
+					}
+				}
+			}
+
+			buffer.append( String.format( "Black - %2d White - %2d", black, white ) ).append( '\n' );
+		}
+
+		private void claimSquare( Square start ) {
+			List<Square> taken = new ArrayList<Square>();
+			taken.add( start );
+
+			for ( int i = 0; i < dr.length; ++i ) {
+				Square end = bracket( start.row, start.col, dr[i], dc[i] );
+
+				if ( end != null ) {
+					for ( int del = 1; del < 8; ++del ) {
+						Square next = new Square( start.row + del * dr[i], start.col + del * dc[i] );
+
+						if ( next.equals( end ) ) {
+							break;
+						} else {
+							taken.add( next );
+						}
+					}
+				}
+			}
+
+			for ( Square sq : taken ) {
+				board[sq.row][sq.col] = player.getMarker();
+			}
 		}
 
 		private void listMoves( StringBuilder buffer ) {
@@ -96,15 +153,40 @@ class Main {
 				return false;
 			}
 
-			Marker markerToBracket = player.other().getMarker();
+			for ( int i = 0; i < dr.length; ++i ) {
+				if ( bracket( row, col, dr[i], dc[i] ) != null ) {
+					return true;
+				}
+			}
 
-			return true;
+			return false;
 		}
 
-		private Square bracket( Square start, int dr, int dc ) {
-			for ( int del = 1; del < 8; ++del ) {
-				
+		private Square bracket( int r, int c, int dr, int dc ) {
+			int adjRow = r + dr;
+			int adjcol = c + dc;
+
+			Marker markerToBracket = player.other().getMarker();
+
+			if ( onBoard( adjRow, adjcol ) ) {
+				if ( board[adjRow][adjcol] == markerToBracket ) {
+					for ( int del = 2; del < 8; ++del ) {
+						int nr = r + del * dr;
+						int nc = c + del * dc;
+
+						if ( onBoard( nr, nc ) ) {
+							if ( board[nr][nc] == Marker.Unset ) {
+								return null;
+							}
+
+							if ( board[nr][nc] == player.getMarker() ) {
+								return new Square( nr, nc );
+							}
+						}
+					}
+				}
 			}
+
 			return null;
 		}
 
@@ -157,9 +239,16 @@ class Main {
 	}
 
 	private static enum Marker {
-		White,
-		Black,
-		Unset;
+		White(
+				'W' ),
+		Black(
+				'B' ),
+		Unset(
+				'-' );
+
+		public char getRep() {
+			return rep;
+		}
 
 		public static Marker fromChar( char m ) {
 			switch ( m ) {
@@ -170,6 +259,12 @@ class Main {
 				default:
 					return Unset;
 			}
+		}
+
+		private char rep;
+
+		private Marker( char rep ) {
+			this.rep = rep;
 		}
 	}
 
