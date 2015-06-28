@@ -11,8 +11,9 @@ class Main {
 	private static final int[] ZS = new int[ LEN ];
 
 	void solve() throws IOException {
+		StringBuilder buffer = new StringBuilder( 8096 );
 		InputReader reader = new InputReader( System.in );
-		int[] nums = new int[ LEN ];
+		int[] X = new int[ LEN ];
 		int[] incy = new int[ LEN ];
 		int[] decy = new int[ LEN ];
 		int N;
@@ -20,64 +21,84 @@ class Main {
 
 		while ( ( N = reader.nextInt() ) != -1 ) {
 			for ( int i = 0; i < N; ++i ) {
-				nums[i] = reader.nextInt();
+				X[i] = reader.nextInt();
 			}
 
 			System.arraycopy( ZS, 0, incy, 0, prevN + 1 );
 			System.arraycopy( ZS, 0, decy, 0, prevN + 1 );
 			prevN = N;
-
-			int longestWavio = 1;
-			for ( int i = 1; i <= N; ++i ) {
-				lis( nums, N, LisDirection.Inc, 0, incy, i );
-				int highestPointIdx = incy[i];
-				if ( highestPointIdx == 0 ) {
-					continue;
-				}
-
-				lis( nums, N, LisDirection.Dec, highestPointIdx, decy, N );
-
-				if ( decy[i] > 0 ) {
-					longestWavio = 2 * ( i - 1 ) + 1;
-				}
-			}
-
-			System.out.println( longestWavio );
+			buffer.append( longestWavio( X, N, incy, decy ) ).append( '\n' );
 		}
+
+		System.out.print( buffer );
 	}
 
-	private void lis( int[] X, int N, LisDirection dir, int startIdx, int[] M, int cutOff ) {
+	private int longestWavio( int[] X, int N, int[] M, int[] decy ) {
 		int L = 0;
-		for ( int i = startIdx; i < cutOff; ++i ) {
-			// Binary search for the largest positive j  L<=
-			// such that X[M[j]] < X[i]
+		int longestWavio = 1;
+
+		for ( int i = 0; i < N; ++i ) {
 			int low = 1;
 			int high = L;
 
 			while ( low <= high ) {
 				int mid = ( low + high ) / 2;
 
-				if ( dir.isPredecessor( X[M[mid]], X[i] ) ) {
+				if ( LisDirection.Inc.isPredecessor( X[M[mid]], X[i] ) ) {
 					low = mid + 1;
 				} else {
 					high = mid - 1;
 				}
 			}
 
-			// After searching, lo is 1 greater than the
-			// length of the longest prefix of X[i]
-			int newL = low;
+			int newLen = low;
+			if ( newLen >= 2 && 2 * newLen - 1 > longestWavio ) {
+				System.arraycopy( ZS, 0, decy, 0, newLen );
 
-			// The predecessor of X[i] is the last index of 
-			// the subsequence of length newL-1
+				if ( decreasingSeqStartingAtIdxOfAtLeastLength( X, i, newLen, decy, N ) ) {
+					longestWavio = 2 * newLen - 1;
+				}
+			}
+
+			M[newLen] = i;
+			if ( newLen > L ) {
+				L = newLen;
+			}
+		}
+
+		return longestWavio;
+	}
+
+	private boolean decreasingSeqStartingAtIdxOfAtLeastLength( int[] X, int startIdx, int len, int[] M, int N ) {
+		int L = 0;
+
+		for ( int i = startIdx; i < N; ++i ) {
+			int low = 1;
+			int high = L;
+
+			while ( low <= high ) {
+				int mid = ( low + high ) / 2;
+
+				if ( LisDirection.Dec.isPredecessor( X[M[mid]], X[i] ) ) {
+					low = mid + 1;
+				} else {
+					high = mid - 1;
+				}
+			}
+
+			int newL = low;
 			M[newL] = i;
 
 			if ( newL > L ) {
-				// If we found a subsequence longer than any we've
-				// found yet, update L
 				L = newL;
 			}
+
+			if ( newL >= len ) {
+				return true;
+			}
 		}
+
+		return false;
 	}
 
 	private static enum LisDirection {

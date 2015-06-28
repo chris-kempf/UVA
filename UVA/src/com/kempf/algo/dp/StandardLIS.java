@@ -29,7 +29,7 @@ public class StandardLIS {
 
 		int L = 0;
 		for ( int i = 0; i < N; ++i ) {
-			// Binary search for the largest positive j  L<=
+			// Binary search for the largest positive j <= L
 			// such that X[M[j]] < X[i]
 			int low = 1;
 			int high = L;
