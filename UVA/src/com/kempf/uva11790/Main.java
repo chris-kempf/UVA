@@ -25,13 +25,10 @@ class Main {
 				widths[j] = reader.nextInt();
 			}
 
-			int[] M = new int[ N ];
-			int[] P = new int[ N ];
-			int[] W = new int[ N ];
-			int inc = maxSkyline( heights, widths, N, M, P, W, SeqDirection.Inc );
-			int dec = maxSkyline( heights, widths, N, M, P, W, SeqDirection.Dec );
-			
-			if ( inc > dec ) {
+			int inc = maxSkyline( heights, widths, N, SeqDirection.Inc );
+			int dec = maxSkyline( heights, widths, N, SeqDirection.Dec );
+
+			if ( inc >= dec ) {
 				System.out.println( String.format( "Case %d. Increasing (%d). Decreasing (%d).", i, inc, dec ) );
 			} else {
 				System.out.println( String.format( "Case %d. Decreasing (%d). Increasing (%d).", i, dec, inc ) );
@@ -39,47 +36,31 @@ class Main {
 		}
 	}
 
-	private int maxSkyline( int[] X, int[] widths, int N, int[] M, int[] P, int[] W, SeqDirection dir ) {
-		int L = 0;
+	private int maxSkyline( int[] X, int[] widths, int N, SeqDirection dir ) {
+		int[] maxLen = new int[ N ];
+		maxLen[0] = widths[0];
+		int maxWidth = widths[0];
 
-		for ( int i = 0; i < N; ++i ) {
-			// Binary search for the largest positive j <= L
-			// such that X[M[j]] < X[i]
-			int low = 1;
-			int high = L;
+		for ( int i = 1; i < N; ++i ) {
+			int maxEndingHere = widths[i];
 
-			while ( low <= high ) {
-				int mid = ( low + high ) / 2;
+			for ( int j = 0; j < i; ++j ) {
+				if ( dir.isPredecessor( X[j], X[i] ) ) {
+					int next = maxLen[j] + widths[i];
 
-				if ( dir.isPredecessor( X[M[mid]], X[i] ) ) {
-					low = mid + 1;
-				} else {
-					high = mid - 1;
+					if ( next > maxEndingHere ) {
+						maxEndingHere = next;
+					}
 				}
 			}
 
-			// After searching, lo is 1 greater than the
-			// length of the longest prefix of X[i]
-			int newL = low;
-
-			P[i] = M[newL - 1];
-			M[newL] = i;
-
-			if ( newL > L ) {
-				// If we found a subsequence longer than any we've
-				// found yet, update L
-				L = newL;
+			maxLen[i] = maxEndingHere;
+			if ( maxEndingHere > maxWidth ) {
+				maxWidth = maxEndingHere;
 			}
 		}
 
-		int width = 0;
-		int k = M[L];
-		for ( int i = L - 1; i >= 0; --i ) {
-			width += widths[k];
-			k = P[k];
-		}
-
-		return width;
+		return maxWidth;
 	}
 
 	private static enum SeqDirection {
