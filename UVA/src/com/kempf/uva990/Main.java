@@ -4,52 +4,86 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.LinkedList;
+import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
 
-	private static final int MAX_CAP = 30;
-
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		int cases = reader.nextInt();
-		int[] prices = new int[ 1000 ];
-		int[] weights = new int[ 1000 ];
+		StringBuilder buffer = new StringBuilder( 8096 );
+		int[] depths = new int[ 30 ];
+		int[] coins = new int[ 30 ];
+		int[] diveTimes = new int[ 30 ];
+		boolean first = true;
 
-		for ( int i = 0; i < cases; ++i ) {
-			int N = reader.nextInt();
+		while ( true ) {
+			buffer.setLength( 0 );
+			int t = reader.nextInt();
 
-			for ( int j = 0; j < N; ++j ) {
-				prices[j] = reader.nextInt();
-				weights[j] = reader.nextInt();
+			if ( t == -1 ) {
+				break;
 			}
 
-			int[][] packed = packSack( N, prices, weights );
-			int peeps = reader.nextInt();
-			int total = 0;
-
-			for ( int j = 0; j < peeps; ++j ) {
-				total += packed[N][reader.nextInt()];
+			if ( !first ) {
+				buffer.append( '\n' );
 			}
 
-			System.out.println( total );
+			first = false;
+			int w = reader.nextInt();
+			int treasures = reader.nextInt();
+
+			for ( int j = 0; j < treasures; ++j ) {
+				depths[j] = reader.nextInt();
+				diveTimes[j] = w * depths[j] * 3;
+				coins[j] = reader.nextInt();
+			}
+
+			int[][] maxTreasures = diveForGold( t, treasures, coins, diveTimes );
+			buffer.append( maxTreasures[treasures][t] ).append( '\n' );
+
+			List<Integer> includedTreasures = getTreasureIdxs( maxTreasures, treasures, diveTimes, t );
+			buffer.append( includedTreasures.size() ).append( '\n' );
+
+			for ( int idx : includedTreasures ) {
+				buffer.append( depths[idx] ).append( ' ' ).append( coins[idx] ).append( '\n' );
+			}
+
+			System.out.print( buffer );
 		}
 	}
 
-	private int[][] packSack( int N, int[] prices, int[] weights ) {
-		int[][] packed = new int[ N + 1 ][ MAX_CAP + 1 ];
+	private List<Integer> getTreasureIdxs( int[][] maxTreasures, int treasures, int[] diveTimes, int t ) {
+		LinkedList<Integer> treasureIdxs = new LinkedList<Integer>();
 
-		for ( int i = 1; i <= N; ++i ) {
-			for ( int j = 0; j <= MAX_CAP; ++j ) {
-				if ( weights[i - 1] <= j ) {
-					packed[i][j] = Math.max( packed[i - 1][j], packed[i - 1][j - weights[i - 1]] + prices[i - 1] );
+		int curTime = t;
+		int curTreasureIdx = treasures;
+		while ( curTreasureIdx > 0 ) {
+			if ( maxTreasures[curTreasureIdx - 1][curTime] != maxTreasures[curTreasureIdx][curTime] ) {
+				treasureIdxs.addFirst( curTreasureIdx - 1 );
+				curTime -= diveTimes[curTreasureIdx - 1];
+			}
+
+			--curTreasureIdx;
+		}
+		return treasureIdxs;
+	}
+
+	private int[][] diveForGold( int time, int treasure, int[] coins, int[] diveTimes ) {
+		int[][] recoveredTreasure = new int[ treasure + 1 ][ time + 1 ];
+
+		for ( int i = 1; i <= treasure; ++i ) {
+			for ( int j = 0; j <= time; ++j ) {
+				if ( diveTimes[i - 1] <= j ) {
+					recoveredTreasure[i][j] = Math.max( recoveredTreasure[i - 1][j], recoveredTreasure[i - 1][j - diveTimes[i - 1]] + coins[i - 1] );
 				} else {
-					packed[i][j] = packed[i - 1][j];
+					recoveredTreasure[i][j] = recoveredTreasure[i - 1][j];
 				}
 			}
 		}
 
-		return packed;
+		return recoveredTreasure;
 	}
 
 	static class InputReader {
