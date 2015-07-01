@@ -10,73 +10,55 @@ class Main {
 	private static final int LEN = 10001;
 
 	void solve() throws IOException {
-		FastIntInputReader reader = new FastIntInputReader( System.in );
+		InputReader reader = new InputReader( System.in );
 		int[] X = new int[ LEN ];
+		int[] M = new int[ LEN ];
 		int[] incy = new int[ LEN ];
 		int[] decy = new int[ LEN ];
 		int N;
 
-		while ( ( N = reader.nextInt() ) != -1 ) {
+		while ( true ) {
+			N = reader.nextInt();
+			if ( reader.eof ) {
+				break;
+			}
+
 			for ( int i = 0; i < N; ++i ) {
 				X[i] = reader.nextInt();
 			}
 
-			System.out.println( longestWavio( X, N, incy, decy ) );
+			System.out.println( longestWavio( X, N, incy, decy, M ) );
 		}
 	}
 
-	private int longestWavio( int[] X, int N, int[] M, int[] decy ) {
-		int L = 0;
+	private int longestWavio( int[] X, int N, int[] incy, int[] decy, int[] M ) {
 		int longestWavio = 1;
-		int maxDecy = maxL( X, N, decy, LisDirection.Dec );
-		int maxIncy = maxL( X, N, M, LisDirection.Inc );
-		int maxPossibleWavio = Math.min( maxDecy, maxIncy ) * 2 - 1;
+		inc( X, N, M, incy );
+		dec( X, N, M, decy );
 
 		for ( int i = 0; i < N; ++i ) {
-			int low = 1;
-			int high = L;
+			int max = Math.min( incy[i], decy[i] );
+			int curWavio = 2 * max - 1;
 
-			while ( low <= high ) {
-				int mid = ( low + high ) / 2;
-
-				if ( LisDirection.Inc.isPredecessor( X[M[mid]], X[i] ) ) {
-					low = mid + 1;
-				} else {
-					high = mid - 1;
-				}
-			}
-
-			int newLen = low;
-			if ( 2 * newLen - 1 > longestWavio && newLen >= 2 && i + newLen <= N ) {
-				if ( decreasingSeqStartingAtIdxOfAtLeastLength( X, i, newLen, decy, N ) ) {
-					longestWavio = 2 * newLen - 1;
-				}
-			}
-
-			M[newLen] = i;
-			if ( newLen > L ) {
-				L = newLen;
-			}
-
-			if ( longestWavio == maxPossibleWavio ) {
-				return longestWavio;
+			if ( curWavio > longestWavio ) {
+				longestWavio = curWavio;
 			}
 		}
 
 		return longestWavio;
 	}
 
-	private boolean decreasingSeqStartingAtIdxOfAtLeastLength( int[] X, int startIdx, int len, int[] M, int N ) {
+	private void dec( int[] X, int N, int[] M, int[] dec ) {
 		int L = 0;
 
-		for ( int i = startIdx; i < N; ++i ) {
+		for ( int i = N - 1; i >= 0; --i ) {
 			int low = 1;
 			int high = L;
 
 			while ( low <= high ) {
 				int mid = ( low + high ) / 2;
 
-				if ( LisDirection.Dec.isPredecessor( X[M[mid]], X[i] ) ) {
+				if ( X[M[mid]] < X[i] ) {
 					low = mid + 1;
 				} else {
 					high = mid - 1;
@@ -85,21 +67,17 @@ class Main {
 
 			int newL = low;
 			M[newL] = i;
+			dec[i] = newL;
 
 			if ( newL > L ) {
 				L = newL;
 			}
-
-			if ( newL >= len ) {
-				return true;
-			}
 		}
-
-		return false;
 	}
 
-	private int maxL( int[] X, int N, int[] M, LisDirection dir ) {
+	private void inc( int[] X, int N, int[] M, int[] inc ) {
 		int L = 0;
+
 		for ( int i = 0; i < N; ++i ) {
 			// Binary search for the largest positive j <= L
 			// such that X[M[j]] < X[i]
@@ -109,7 +87,7 @@ class Main {
 			while ( low <= high ) {
 				int mid = ( low + high ) / 2;
 
-				if ( dir.isPredecessor( X[M[mid]], X[i] ) ) {
+				if ( X[M[mid]] < X[i] ) {
 					low = mid + 1;
 				} else {
 					high = mid - 1;
@@ -118,20 +96,18 @@ class Main {
 
 			// After searching, lo is 1 greater than the
 			// length of the longest prefix of X[i]
-			int newL = low;
+			int currentLen = low;
 
 			// The predecessor of X[i] is the last index of 
 			// the subsequence of length newL-1
-			M[newL] = i;
-
-			if ( newL > L ) {
+			M[currentLen] = i;
+			inc[i] = currentLen;
+			if ( currentLen > L ) {
 				// If we found a subsequence longer than any we've
 				// found yet, update L
-				L = newL;
+				L = currentLen;
 			}
 		}
-
-		return L;
 	}
 
 	private static enum LisDirection {
@@ -193,6 +169,7 @@ class Main {
 	}
 
 	static class InputReader {
+		private boolean eof = false;
 		private BufferedReader reader;
 		private StringTokenizer tokenizer;
 
@@ -218,6 +195,7 @@ class Main {
 			String next = next();
 
 			if ( next == null ) {
+				eof = true;
 				return -1;
 			}
 
