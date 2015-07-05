@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Arrays;
 import java.util.StringTokenizer;
 
 class Main {
@@ -15,7 +16,6 @@ class Main {
 
 		StringBuilder buffer = new StringBuilder( 8096 );
 		while ( ( codeLen = reader.nextInt() ) != 0 ) {
-			buffer.setLength( 0 );
 			int[] subs = new int[ codeLen ];
 
 			for ( int i = 0; i < codeLen; ++i ) {
@@ -32,41 +32,53 @@ class Main {
 				buffer.append( '\n' );
 			}
 
-			System.out.println( buffer );
+			buffer.append( '\n' );
 		}
+
+		System.out.print( buffer );
 	}
 
 	private static class CipherManager {
-		private int[][] ciphers;
+		private int[][] switches;
 		private int len;
+		private int cycleLen;
 
 		public CipherManager( int[] switches, int len ) {
-			ciphers = new int[ len ][ len ];
+			this.switches = new int[ len + 1 ][ len + 1 ];
 			this.len = len;
-			System.arraycopy( switches, 0, ciphers[0], 0, len );
+
+			System.arraycopy( switches, 0, this.switches[0], 0, len );
 
 			for ( int i = 1; i < len; ++i ) {
+				boolean eqs = true;
+
 				for ( int j = 0; j < len; ++j ) {
-					ciphers[i][ciphers[i - 1][j]] = ciphers[i - 1][j];
+					this.switches[i][j] = this.switches[i - 1][switches[j]];
+
+					if ( switches[j] != this.switches[i][j] ) {
+						eqs = false;
+					}
+				}
+
+				if ( eqs ) {
+					cycleLen = i + 1;
+					break;
 				}
 			}
 		}
 
 		public void encode( String mess, int k, StringBuilder buffer ) {
-			if ( k > len ) {
-				k %= len;
-			}
-
-			if ( k == 0 ) {
-				k = 1;
-			}
-
-			int[] idxs = ciphers[k - 1];
 			char[] plain = packMessage( mess );
 			char[] enc = new char[ len ];
 
-			for ( int i = 0; i < len; ++i ) {
-				enc[idxs[i]] = plain[i];
+			if ( k > cycleLen ) {
+				k %= cycleLen;
+			}
+
+			int[] switches = this.switches[k];
+
+			for ( int j = 0; j < len; ++j ) {
+				enc[switches[j]] = plain[j];
 			}
 
 			buffer.append( enc );
