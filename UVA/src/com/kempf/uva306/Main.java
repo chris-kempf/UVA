@@ -4,7 +4,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.Arrays;
 import java.util.StringTokenizer;
 
 class Main {
@@ -39,29 +38,28 @@ class Main {
 	}
 
 	private static class CipherManager {
-		private int[][] switches;
+		private static final int MAX_CYCLE = 55000;
+		private static int[][] switches = new int[ MAX_CYCLE ][ 200 ];
 		private int len;
 		private int cycleLen;
 
 		public CipherManager( int[] switches, int len ) {
-			this.switches = new int[ len + 1 ][ len + 1 ];
 			this.len = len;
+			System.arraycopy( switches, 0, CipherManager.switches[0], 0, len );
 
-			System.arraycopy( switches, 0, this.switches[0], 0, len );
-
-			for ( int i = 1; i < len; ++i ) {
+			for ( int i = 1; i < MAX_CYCLE; ++i ) {
 				boolean eqs = true;
 
 				for ( int j = 0; j < len; ++j ) {
-					this.switches[i][j] = this.switches[i - 1][switches[j]];
+					CipherManager.switches[i][j] = CipherManager.switches[i - 1][switches[j]];
 
-					if ( switches[j] != this.switches[i][j] ) {
+					if ( switches[j] != CipherManager.switches[i][j] ) {
 						eqs = false;
 					}
 				}
 
 				if ( eqs ) {
-					cycleLen = i + 1;
+					cycleLen = i;
 					break;
 				}
 			}
@@ -71,11 +69,14 @@ class Main {
 			char[] plain = packMessage( mess );
 			char[] enc = new char[ len ];
 
-			if ( k > cycleLen ) {
+			--k;
+			if ( cycleLen > 0 ) {
 				k %= cycleLen;
+			} else {
+				k = 0;
 			}
 
-			int[] switches = this.switches[k];
+			int[] switches = CipherManager.switches[k];
 
 			for ( int j = 0; j < len; ++j ) {
 				enc[switches[j]] = plain[j];

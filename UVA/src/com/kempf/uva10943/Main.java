@@ -4,10 +4,13 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Arrays;
 import java.util.StringTokenizer;
 
 class Main {
 	private static final int MIL = 1000000;
+
+	private int[][] memo;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -20,23 +23,39 @@ class Main {
 				break;
 			}
 
-			add( N, K );
+			memo = new int[ K + 1 ][ N + 1 ];
+			for ( int i = 0; i <= K; ++i ) {
+				Arrays.fill( memo[i], -1 );
+			}
+
+			System.out.println( add( 0, N, K ) );
 		}
 	}
 
-	private void add( int N, int K ) {
-		int[][] pos = new int[ K + 1 ][ N + 1 ];
-		for ( int i = 0; i < N; ++i ) {
-			pos[1][i] = i;
+	private int add( int i, int rem, int K ) {
+		rem %= MIL;
+		if ( rem < 0 ) {
+			return 0;
 		}
 
-		for ( int l = 2; l <= K; ++l ) {
-			for ( int m = 0; m <= N; ++m ) {
-				int total = 0;
-
-			}
+		if ( i == K && rem == 0 ) {
+			return 1;
 		}
-		System.out.println( pos[N][K] );
+
+		if ( i == K && rem != 0 ) {
+			return 0;
+		}
+
+		if ( memo[i][rem] != -1 ) {
+			return memo[i][rem];
+		}
+
+		int ans = 0;
+		for ( int j = 0; j <= rem; ++j ) {
+			ans += add( i + 1, rem - j, K ) % MIL;
+		}
+
+		return memo[i][rem] = ans % MIL;
 	}
 
 	static class InputReader {
