@@ -38,29 +38,31 @@ class Main {
 	}
 
 	private static class CipherManager {
-		private static final int MAX_CYCLE = 55000;
-		private static int[][] switches = new int[ MAX_CYCLE ][ 200 ];
+		private static final int MAX_CYCLE = 201;
+		private static int[][] switches = new int[ MAX_CYCLE ][ MAX_CYCLE ];
+		private static int[] cycleLens = new int[ MAX_CYCLE ];
 		private int len;
-		private int cycleLen;
 
 		public CipherManager( int[] switches, int len ) {
 			this.len = len;
-			System.arraycopy( switches, 0, CipherManager.switches[0], 0, len );
 
-			for ( int i = 1; i < MAX_CYCLE; ++i ) {
-				boolean eqs = true;
+			for ( int j = 0; j < len; ++j ) {
+				int next = switches[j];
+				CipherManager.switches[j][1] = next;
 
-				for ( int j = 0; j < len; ++j ) {
-					CipherManager.switches[i][j] = CipherManager.switches[i - 1][switches[j]];
-
-					if ( switches[j] != CipherManager.switches[i][j] ) {
-						eqs = false;
-					}
+				if ( next == j ) {
+					cycleLens[j] = 1;
+					continue;
 				}
 
-				if ( eqs ) {
-					cycleLen = i;
-					break;
+				for ( int k = 2; k < MAX_CYCLE; ++k ) {
+					next = switches[next];
+
+					CipherManager.switches[j][k] = next;
+					if ( next == j ) {
+						cycleLens[j] = k;
+						break;
+					}
 				}
 			}
 		}
@@ -69,17 +71,17 @@ class Main {
 			char[] plain = packMessage( mess );
 			char[] enc = new char[ len ];
 
-			--k;
-			if ( cycleLen > 0 ) {
-				k %= cycleLen;
-			} else {
-				k = 0;
-			}
-
-			int[] switches = CipherManager.switches[k];
-
 			for ( int j = 0; j < len; ++j ) {
-				enc[switches[j]] = plain[j];
+				int cycleLen = cycleLens[j];
+				int kCycle = k;
+
+				if ( kCycle % cycleLen == 0 ) {
+					kCycle = cycleLen;
+				} else {
+					kCycle = k % cycleLen;
+				}
+
+				enc[CipherManager.switches[j][kCycle]] = plain[j];
 			}
 
 			buffer.append( enc );
