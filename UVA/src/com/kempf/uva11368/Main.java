@@ -15,77 +15,103 @@ class Main {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
 		List<NestedDoll> dolls = new ArrayList<NestedDoll>( 20000 );
-		int[] M = new int[ 20001 ];
-		int[] P = new int[ 20000 ];
 
 		for ( int i = 0; i < cases; ++i ) {
+			dolls.clear();
 			int numDolls = reader.nextInt();
 
 			for ( int j = 0; j < numDolls; ++j ) {
 				dolls.add( new NestedDoll( reader.nextInt(), reader.nextInt() ) );
 			}
 
-			playWithDolls( dolls, P, M );
+			putDollsTogether( dolls, numDolls );
 		}
 	}
 
-	private void playWithDolls( List<NestedDoll> dolls, int[] P, int[] M ) {
+	private void putDollsTogether( List<NestedDoll> dolls, int numDolls ) {
 		Collections.sort( dolls );
-		int totalPos = 0;
-		int maxLIS = dolls.size();
+		WidthWrapper widthKey = new WidthWrapper();
+		List<WidthWrapper> widths = loadWrappers( numDolls );
+		int built = 1;
+		widths.get( 0 ).w = dolls.get( 0 ).w;
 
-		while ( !dolls.isEmpty() ) {
-			++totalPos;
-			int N = dolls.size();
-			int L = 0;
+		for ( int i = 1; i < numDolls; ++i ) {
+			int nextW = dolls.get( i ).w;
+			widthKey.w = nextW;
+			int nextWIdx = Collections.binarySearch( widths, widthKey );
 
-			for ( int i = 0; i < N; ++i ) {
-				NestedDoll cur = dolls.get( i );
-				int lo = 1;
-				int hi = L;
+			if ( nextWIdx == 0 ) {
+				for ( int j = built; j > 0; --j ) {
+					widths.get( j ).w = widths.get( j - 1 ).w;
+				}
 
-				while ( lo <= hi ) {
-					int mid = ( lo + hi ) / 2;
-					if ( cur.fitsIn( dolls.get( M[mid] ) ) ) {
-						lo = mid + 1;
-					} else {
-						hi = mid - 1;
+				widths.get( 0 ).w = nextW;
+				++built;
+			} else if ( nextWIdx > 0 ) {
+				while ( nextWIdx < numDolls && nextW == widths.get( nextWIdx ).w ) {
+					++nextWIdx;
+				}
+
+				if ( nextWIdx >= built ) {
+					widths.get( built ).w = nextW;
+					++built;
+				} else {
+					widths.get( nextWIdx ).w = nextW;
+				}
+			} else {
+				nextWIdx = -( nextWIdx + 1 );
+
+				if ( nextWIdx >= built ) {
+					widths.get( built ).w = nextW;
+					++built;
+				} else if ( nextWIdx == 0 ) {
+					for ( int j = built; j > 0; --j ) {
+						widths.get( j ).w = widths.get( j - 1 ).w;
+					}
+
+					widths.get( 0 ).w = nextW;
+					++built;
+				} else {
+					widths.get( built ).w = nextW;
+
+					while ( nextWIdx > 0 && nextW < widths.get( nextWIdx - 1 ).w ) {
+						int temp = widths.get( nextWIdx - 1 ).w;
+						widths.get( nextWIdx - 1 ).w = widths.get( nextWIdx ).w;
+						widths.get( nextWIdx ).w = temp;
 					}
 				}
-				// After searching, lo is 1 greater than the
-				// length of the longest prefix of X[i]
-				int newL = lo;
-
-				// The predecessor of X[i] is the last index of 
-				// the subsequence of length newL-1
-				P[i] = M[newL - 1];
-				M[newL] = i;
-
-				if ( newL > L ) {
-					// If we found a subsequence longer than any we've
-					// found yet, update L
-					L = newL;
-				}
-
-				if ( L == maxLIS ) {
-					break;
-				}
-			}
-
-			maxLIS = L;
-			int k = M[L];
-			for ( int i = L - 1; i >= 0; --i ) {
-				dolls.remove( dolls.get( k ) );
-				k = P[k];
-			}
-
-			if ( maxLIS == 1 ) {
-				totalPos += dolls.size();
-				dolls.clear();
 			}
 		}
 
-		System.out.println( totalPos );
+		System.out.println( built );
+	}
+
+	private List<WidthWrapper> loadWrappers( int N ) {
+		List<WidthWrapper> wrappers = new ArrayList<WidthWrapper>( N );
+
+		for ( int i = 0; i < N; ++i ) {
+			wrappers.add( new WidthWrapper() );
+		}
+
+		return wrappers;
+	}
+
+	private static class WidthWrapper implements Comparable<WidthWrapper> {
+		private int w;
+
+		public WidthWrapper() {
+			this( Integer.MAX_VALUE );
+		}
+
+		public WidthWrapper( int w ) {
+			this.w = w;
+		}
+
+		@Override
+		public int compareTo( WidthWrapper o ) {
+			return w - o.w;
+		}
+
 	}
 
 	private static class NestedDoll implements Comparable<NestedDoll> {
