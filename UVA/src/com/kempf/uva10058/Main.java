@@ -4,8 +4,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
@@ -13,172 +11,34 @@ class Main {
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		String riddle;
+		Riddler riddler = new Riddler();
 
 		while ( ( riddle = reader.readln() ) != null ) {
-			ridiculous( riddle );
-		}
-	}
-
-	private void ridiculous( String exp ) {
-		List<Token> tokens = new ArrayList<Token>();
-
-		if ( !parse( exp, tokens ) ) {
-			System.out.println( "NO I WON'T" );
-			return;
-		}
-
-	}
-
-	private boolean parse( String exp, List<Token> tokens ) {
-		StringTokenizer tokes = new StringTokenizer( exp );
-
-		while ( tokes.hasMoreTokens() ) {
-			Token token = TokenFactory.parse( tokes.nextToken() );
-
-			if ( token == InvalidToken.FuckYou ) {
-				return false;
+			if ( riddler.isRiddle( riddle ) ) {
+				System.out.println( "YES I WILL" );
+			} else {
+				System.out.println( "NO I WON'T" );
 			}
-
-			tokens.add( token );
 		}
-
-		return true;
-	}
-
-	private static class TokenFactory {
-
-		public static Token parse( String token ) {
-			if ( Punctuation.matches( token ) ) {
-				return Punctuation.comma;
-			} else if ( Article.matches( token ) ) {
-				return Article.valueOf( token );
-			} else if ( Noun.matches( token ) ) {
-				return Noun.valueOf( token );
-			} else if ( Verb.matches( token ) ) {
-				return Verb.valueOf( token );
-			} else if ( And.matches( token ) ) {
-				return And.and;
-			}
-
-			return InvalidToken.FuckYou;
-		}
-	}
-
-	private static interface Token {
-
-		public boolean matchesTokenType( String token );
 
 	}
 
-	private static enum InvalidToken
-			implements
-			Token {
-		FuckYou;
+	protected static class Riddler {
+		protected static final String VERB = "(hate|love|know|like)s*";
+		protected static final String NOUN = "tom|jerry|goofy|mickey|jimmy|dog|cat|mouse";
+		protected static final String ARTICLE = "a|the";
+		protected static final String ACTOR_RAW = "((NOUN)|((ARTICLE) (NOUN)))";
+		protected static final String ACTOR = ACTOR_RAW.replaceAll( "NOUN", NOUN ).replaceAll( "ARTICLE", ARTICLE );
+		protected static final String ACTIVE_LIST_RAW = "(ACTOR)( and (ACTOR))*";
+		protected static final String ACTIVE_LIST = ACTIVE_LIST_RAW.replaceAll( "ACTOR", ACTOR );
+		protected static final String ACTION_RAW = "((ACTIVE_LIST) (VERB) (ACTIVE_LIST))";
+		protected static final String ACTION = ACTION_RAW.replaceAll( "ACTIVE_LIST", ACTIVE_LIST ).replaceAll( "VERB", VERB );
+		protected static final String STATEMENT_RAW = "^(ACTION)( , (ACTION))*$";
+		protected static final String STATEMENT = STATEMENT_RAW.replaceAll( "ACTION", ACTION );
 
-		@Override
-		public boolean matchesTokenType( String fuckYou ) {
-			return false;
+		public boolean isRiddle( String exp ) {
+			return exp.matches( STATEMENT );
 		}
-	}
-
-	private static enum And
-			implements
-			Token {
-		and;
-
-		public static boolean matches( String token ) {
-			return And.and.matchesTokenType( token );
-		}
-
-		@Override
-		public boolean matchesTokenType( String token ) {
-			return AND.equals( token );
-		}
-
-		private static final String AND = "and";
-	}
-
-	private static enum Punctuation
-			implements
-			Token {
-		comma;
-
-		public static boolean matches( String token ) {
-			return Punctuation.comma.matchesTokenType( token );
-		}
-
-		@Override
-		public boolean matchesTokenType( String token ) {
-			return COMMA.equals( token );
-		}
-
-		private static final String COMMA = ",";
-	}
-
-	private static enum Article
-			implements
-			Token {
-		a,
-		the;
-
-		public static boolean matches( String token ) {
-			return Article.a.matchesTokenType( token );
-		}
-
-		@Override
-		public boolean matchesTokenType( String token ) {
-			return ARTICLES.indexOf( token ) != -1;
-		}
-
-		private static final String ARTICLES = "a,the";
-	}
-
-	private static enum Noun
-			implements
-			Token {
-		tom,
-		jerry,
-		goofy,
-		mickey,
-		jimmy,
-		dog,
-		cat,
-		mouse;
-
-		public static boolean matches( String token ) {
-			return Noun.tom.matchesTokenType( token );
-		}
-
-		@Override
-		public boolean matchesTokenType( String token ) {
-			return NOUNS.indexOf( token ) != -1;
-		}
-
-		private static final String NOUNS = "tom,jerry,goofy,mickey,jimmy,dog,cat,mouse";
-	}
-
-	private static enum Verb
-			implements
-			Token {
-		hate,
-		love,
-		know,
-		like,
-		hates,
-		loves,
-		knows,
-		likes;
-
-		public static boolean matches( String token ) {
-			return Verb.hate.matchesTokenType( token );
-		}
-
-		@Override
-		public boolean matchesTokenType( String token ) {
-			return VERB.indexOf( token ) != -1;
-		}
-
-		private static final String VERB = "hates,loves,knows,likes";
 	}
 
 	static class InputReader {
@@ -215,49 +75,6 @@ class Main {
 			}
 
 			return Integer.parseInt( next );
-		}
-	}
-
-	static class FastIntInputReader {
-		private BufferedReader reader;
-		private int idx;
-		private String next;
-		private int len;
-
-		public FastIntInputReader( InputStream stream ) {
-			reader = new BufferedReader( new InputStreamReader( stream ) );
-		}
-
-		public void next() throws IOException {
-			next = reader.readLine().trim();
-			idx = 0;
-			len = next.length();
-		}
-
-		public int nextInt() throws IOException {
-			if ( next == null || idx >= len ) {
-				next();
-			}
-
-			while ( idx < len && next.charAt( idx ) == ' ' ) {
-				++idx;
-			}
-
-			int num = 0;
-			char ch;
-			boolean neg = false;
-			while ( idx < len && ( ch = next.charAt( idx ) ) != ' ' ) {
-				if ( ch == '-' ) {
-					neg = true;
-				} else {
-					num *= 10;
-					num += ch - 48;
-				}
-
-				++idx;
-			}
-
-			return neg ? -num : num;
 		}
 	}
 

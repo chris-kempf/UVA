@@ -4,12 +4,15 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
+import java.util.Arrays;
 import java.util.StringTokenizer;
 
 class Main {
+	private static final int MAX_TICKETS = 22;
+
+	private int maxProfit;
+	private int[] empty = new int[ MAX_TICKETS ];
+	private int[] memo = new int[ MAX_TICKETS ];
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -23,35 +26,101 @@ class Main {
 				break;
 			}
 
-			List<TicketOrder> orders = new ArrayList<TicketOrder>();
+			TicketOrder[] orders = new TicketOrder[ ticketOrders ];
 			for ( int i = 0; i < ticketOrders; ++i ) {
-				orders.add( new TicketOrder( reader ) );
+				orders[i] = new TicketOrder( reader );
 			}
 
-			Collections.sort( orders );
+			Arrays.sort( orders );
+			takeTickets( capacity, orders, endStationNumber );
 		}
 	}
 
-	private void takeTickets( int capacity, List<TicketOrder> orders ) {
+	private void takeTickets( int capacity, TicketOrder[] orders, int endStationNumber ) {
+		maxProfit = 0;
+		System.arraycopy( empty, 0, memo, 0, MAX_TICKETS );
+		backtrack( capacity, orders, new boolean[ orders.length ], 0, endStationNumber, new int[ endStationNumber + 1 ] );
+		System.out.println( maxProfit );
+	}
 
+	private void backtrack( int capacity, TicketOrder[] orders, boolean[] included, int ticketOrderIdx, int endStationNumber, int[] passByCar ) {
+		if ( ticketOrderIdx == orders.length ) {
+			int curProfit = calcProfit( orders, included, orders.length - 1 );
+
+			if ( curProfit > maxProfit ) {
+				maxProfit = curProfit;
+			}
+		} else {
+			included[ticketOrderIdx] = true;
+
+			if ( loadPassengers( orders[ticketOrderIdx], passByCar, capacity ) ) {
+				backtrack( capacity, orders, included, ticketOrderIdx + 1, endStationNumber, passByCar );
+			}
+			unloadPassengers( orders[ticketOrderIdx], passByCar );
+
+			included[ticketOrderIdx] = false;
+			backtrack( capacity, orders, included, ticketOrderIdx + 1, endStationNumber, passByCar );
+		}
+	}
+
+	private void unloadPassengers( TicketOrder order, int[] passByCar ) {
+		for ( int sidx = order.start; sidx < order.end; ++sidx ) {
+			passByCar[sidx] -= order.passengers;
+		}
+	}
+
+	private boolean loadPassengers( TicketOrder order, int[] passByCar, int capacity ) {
+		boolean passengersFit = true;
+
+		for ( int sidx = order.start; sidx < order.end; ++sidx ) {
+			passByCar[sidx] += order.passengers;
+
+			if ( passByCar[sidx] > capacity ) {
+				passengersFit = false;
+			}
+		}
+
+		return passengersFit;
+	}
+
+	private int calcProfit( TicketOrder[] orders, boolean[] included, int endIdx ) {
+		int profit = 0;
+
+		for ( int i = 0; i <= endIdx; ++i ) {
+			if ( included[i] ) {
+				profit += orders[i].getCost();
+			}
+		}
+
+		return profit;
 	}
 
 	private static class TicketOrder implements Comparable<TicketOrder> {
-		private int start;
-		private int end;
-		private int pass;
-		private int cost;
+		private final int start;
+		private final int end;
+		private final int passengers;
+		private final int cost;
 
 		public TicketOrder( InputReader reader ) {
 			start = reader.nextInt();
 			end = reader.nextInt();
-			pass = reader.nextInt();
-			cost = pass * ( end - start + 1 );
+			passengers = reader.nextInt();
+			cost = passengers * ( end - start );
+		}
+
+		public int getCost() {
+			return cost;
 		}
 
 		@Override
 		public int compareTo( TicketOrder o ) {
-			return start - o.start;
+			int dif = start - o.start;
+
+			if ( dif != 0 ) {
+				return dif;
+			}
+
+			return o.passengers - passengers;
 		}
 	}
 
