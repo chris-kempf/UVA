@@ -4,98 +4,207 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.Queue;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
 
-	private JugAct[] acts = new JugAct[ 2000 ];
-	private int actLen;
-
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		JugAct[] jugs = new JugAct[ 2000 ];
 		StringBuilder buffer = new StringBuilder( 2048 );
+		Queue<JugState> bfsQ = new LinkedList<JugState>();
+		Set<JugState> seen = new HashSet<JugState>();
 
 		while ( true ) {
+			bfsQ.clear();
+			seen.clear();
 			buffer.setLength( 0 );
 			int Ca = reader.nextInt();
 			int Cb = reader.nextInt();
 			int N = reader.nextInt();
 
-			actLen = 0;
-			jugPlay( Ca, Cb, 0, 0, N, jugs, 0 );
-			writeSolution( buffer );
+			JugState start = new JugState( 0, 0, new ResizingArray<JugAct>() );
+			bfsQ.add( start );
+			JugState sol = null;
+
+			while ( !bfsQ.isEmpty() ) {
+				JugState next = bfsQ.remove();
+				seen.add( next );
+
+				if ( next.done( N ) ) {
+					next.acts.add( JugAct.Sucess );
+					sol = next;
+					bfsQ.clear();
+				} else {
+					for ( JugState gen : next.expand( Ca, Cb ) ) {
+						if ( !seen.contains( gen ) ) {
+							bfsQ.add( gen );
+						}
+					}
+				}
+			}
+
+			writeSolution( sol, buffer );
 			System.out.print( buffer );
 		}
 	}
 
-	private void writeSolution( StringBuilder buffer ) {
-		for ( int i = 0; i < actLen; ++i ) {
-			buffer.append( acts[i].desc ).append( '\n' );
+	private void writeSolution( JugState sol, StringBuilder buffer ) {
+		for ( int i = 0; i < sol.acts.size(); ++i ) {
+			buffer.append( sol.acts.get( i ).desc ).append( '\n' );
 		}
 	}
 
-	private void jugPlay( int Ca, int Cb, int a, int b, int N, JugAct[] acts, int jidx ) {
-		if ( a == N || b == N ) {
-			if ( actLen == 0 ) {
-				saveSolution( acts, jidx );
+	private static class JugState {
+		private int a;
+		private int b;
+		private ResizingArray<JugAct> acts = new ResizingArray<JugAct>();
+
+		public JugState( int a, int b, ResizingArray<JugAct> acts ) {
+			this.a = a;
+			this.b = b;
+			this.acts = new ResizingArray<JugAct>( acts );
+		}
+
+		@Override
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + a;
+			result = prime * result + b;
+			return result;
+		}
+
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
+				return true;
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			JugState other = (JugState) obj;
+			if ( a != other.a )
+				return false;
+			if ( b != other.b )
+				return false;
+			return true;
+		}
+
+		public boolean done( int N ) {
+			return b == N || a == N;
+		}
+
+		public Set<JugState> expand( int Ca, int Cb ) {
+			Set<JugState> next = new HashSet<JugState>();
+
+			if ( a < Ca ) {
+				next.add( nextState( Ca, b, JugAct.FillA ) );
 			}
-		} else {
+
+			if ( b < Cb ) {
+				next.add( nextState( a, Cb, JugAct.FillB ) );
+			}
+
+			if ( a > 0 ) {
+				next.add( nextState( 0, b, JugAct.EmptyA ) );
+			}
+
+			if ( b > 0 ) {
+				next.add( nextState( a, 0, JugAct.EmptyB ) );
+			}
+
 			if ( b != 0 && a < Ca ) {
-				acts[jidx] = JugAct.PourBA;
 				int aCap = Ca - a;
+				int na = a;
+				int nb = b;
 
 				if ( b <= aCap ) {
-					b = 0;
-					a += b;
+					nb = 0;
+					na += b;
 				} else {
-					b -= aCap;
-					a += aCap;
+					nb -= aCap;
+					na = Ca;
 				}
 
-				jugPlay( Ca, Cb, a, b, N, acts, jidx + 1 );
+				next.add( nextState( na, nb, JugAct.PourBA ) );
 			}
 
 			if ( a != 0 && b < Cb ) {
-				acts[jidx] = JugAct.PourAB;
 				int bCap = Cb - b;
+				int na = a;
+				int nb = b;
 
 				if ( a <= bCap ) {
-					a = 0;
-					b += bCap;
+					na = 0;
+					nb += a;
 				} else {
-					a -= bCap;
-					b += bCap;
+					na -= bCap;
+					nb = Cb;
 				}
 
-				jugPlay( Ca, Cb, a, b, N, acts, jidx + 1 );
-			}
-			
-			if ( a == 0 ) {
-				acts[jidx] = JugAct.FillA;
-				jugPlay( Ca, Cb, Ca, b, N, acts, jidx + 1 );
+				next.add( nextState( na, nb, JugAct.PourAB ) );
 			}
 
-			if ( b == 0 ) {
-				acts[jidx] = JugAct.FillB;
-				jugPlay( Ca, Cb, a, Cb, N, acts, jidx + 1 );
-			}
-
-			if ( a != 0 ) {
-				acts[jidx] = JugAct.EmptyA;
-				jugPlay( Ca, Cb, 0, b, N, acts, jidx + 1 );
-			}
-
-			if ( b != 0 ) {
-				acts[jidx] = JugAct.EmptyB;
-				jugPlay( Ca, Cb, a, 0, N, acts, jidx + 1 );
-			}
+			return next;
 		}
+
+		private JugState nextState( int na, int nb, JugAct act ) {
+			ResizingArray<JugAct> nextAct = new ResizingArray<JugAct>( acts );
+			nextAct.add( act );
+			return new JugState( na, nb, nextAct );
+		}
+
 	}
 
-	private void saveSolution( JugAct[] acts, int len ) {
-		actLen = len;
-		System.arraycopy( acts, 0, this.actLen, 0, len );
+	private static class ResizingArray<T> {
+		private static final int DEFAULT_SZ = 10;
+
+		private T[] array;
+		private int sz;
+
+		public ResizingArray() {
+			this( DEFAULT_SZ );
+		}
+
+		@SuppressWarnings("unchecked")
+		public ResizingArray( ResizingArray other ) {
+			this.sz = other.sz;
+			array = (T[]) new Object[ other.array.length ];
+			System.arraycopy( other.array, 0, array, 0, sz );
+		}
+
+		@SuppressWarnings("unchecked")
+		public ResizingArray( int size ) {
+			array = (T[]) new Object[ size ];
+		}
+
+		public void add( T object ) {
+			if ( sz == array.length ) {
+				doubleBacking();
+			}
+
+			array[sz++] = object;
+		}
+
+		public int size() {
+			return sz;
+		}
+
+		public T get( int idx ) {
+			return array[idx];
+		}
+
+		@SuppressWarnings("unchecked")
+		private void doubleBacking() {
+			T[] doubled = (T[]) new Object[ array.length * 2 ];
+			System.arraycopy( array, 0, doubled, 0, array.length );
+			array = doubled;
+		}
+
 	}
 
 	private static enum JugAct {
