@@ -4,22 +4,67 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.StringTokenizer;
 
 class Main {
+	private static final Comparator<StringBuilder> comp = new BufComp();
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+		boolean printed = false;
 
 		while ( true ) {
 			String lastCol = reader.readln();
 			int idxOfOrig = reader.nextInt();
 
-			if ( idxOfOrig == 0 && lastCol.equals( "END" ) ) {
+			if ( lastCol == null || idxOfOrig == 0 && lastCol.equals( "END" ) ) {
 				break;
 			}
 
+			if ( printed ) {
+				System.out.println();
+			}
+
+			burrowsWheeler( lastCol, idxOfOrig );
+			printed = true;
 		}
+	}
+
+	private void burrowsWheeler( String lastCol, int idx ) {
+		int len = lastCol.length();
+		char[] last = lastCol.toCharArray();
+		StringBuilder[] bufs = getBufs( len );
+
+		for ( int i = 0; i < len; ++i ) {
+			for ( int j = 0; j < last.length; ++j ) {
+				bufs[j].insert( 0, last[j] );
+			}
+
+			Arrays.sort( bufs, comp );
+		}
+
+		System.out.println( bufs[idx - 1].toString() );
+	}
+
+	private StringBuilder[] getBufs( int N ) {
+		StringBuilder[] bufs = new StringBuilder[ N ];
+
+		for ( int i = 0; i < bufs.length; ++i ) {
+			bufs[i] = new StringBuilder( N );
+		}
+
+		return bufs;
+	}
+
+	private static class BufComp implements Comparator<StringBuilder> {
+
+		@Override
+		public int compare( StringBuilder o1, StringBuilder o2 ) {
+			return o1.toString().compareTo( o2.toString() );
+		}
+
 	}
 
 	// quicksort the subarray from a[lo] to a[hi]
