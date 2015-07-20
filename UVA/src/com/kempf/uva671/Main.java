@@ -22,6 +22,10 @@ class Main {
 		StringBuilder buffer = new StringBuilder( 8096 );
 
 		for ( int i = 0; i < cases; ++i ) {
+			if ( i > 0 ) {
+				buffer.append( '\n' );
+			}
+
 			Dictionary dict = new Dictionary();
 			int idx = 0;
 
@@ -69,7 +73,6 @@ class Main {
 	}
 
 	private static class Dictionary {
-		private Map<String, Set<String>> missToWord = new HashMap<String, Set<String>>();
 		@SuppressWarnings("rawtypes")
 		private Set[] properWords = new Set[ 17 ];
 		private Map<String, Word> wordToOrder = new HashMap<String, Word>();
@@ -84,7 +87,6 @@ class Main {
 		public void add( String word, int i ) {
 			wordToOrder.put( word, new Word( word, i ) );
 			properWords[word.length()].add( word );
-			generateEllisions( word );
 		}
 
 		public boolean isProperWord( String word ) {
@@ -93,21 +95,16 @@ class Main {
 
 		@SuppressWarnings("unchecked")
 		public List<String> getPossibleWords( String miss ) {
-			byte missLen = (byte) miss.length();
-			Set<String> possible = missToWord.get( miss );
+			Set<String> possible = new HashSet<String>();
 
-			if ( possible == null ) {
-				possible = new HashSet<String>();
-			}
+			checkExtraChar( miss, possible );
+			checkMissingChar( miss, possible );
+			checkChangedChar( miss, possible );
 
-			match( properWords[missLen - 1], miss, (byte) ( missLen - 1 ), possible, (byte) ( missLen - 1 ) );
-			match( properWords[missLen], miss, (byte) ( missLen - 1 ), possible, (byte) ( missLen ) );
-			match( properWords[missLen + 1], miss, (byte) missLen, possible, (byte) ( missLen + 1 ) );
-
-			return getPossible( possible );
+			return getPossibleMispellingsInOrder( possible );
 		}
 
-		private List<String> getPossible( Set<String> pos ) {
+		private List<String> getPossibleMispellingsInOrder( Set<String> pos ) {
 			List<Word> words = new ArrayList<Word>();
 			for ( String s : pos ) {
 				words.add( wordToOrder.get( s ) );
@@ -122,52 +119,62 @@ class Main {
 			return ans;
 		}
 
-		private void match( Set<String> candidates, String miss, byte matchLen, Set<String> possible, byte candidateLen ) {
-			int missLen = miss.length();
+		@SuppressWarnings("unchecked")
+		private void checkChangedChar( String word, Set<String> possible ) {
+			int len = word.length();
+			char[] wcs = word.toCharArray();
+			Set<String> propers = properWords[len];
 
-			for ( String cand : candidates ) {
-				byte[][] dp = new byte[ missLen + 1 ][ candidateLen + 1 ];
-				for ( int m = 1; m <= missLen; ++m ) {
-					char mc = miss.charAt( m - 1 );
+			for ( String cand : propers ) {
+				char[] ccs = cand.toCharArray();
+				int difs = 0;
 
-					for ( int n = 1; n <= candidateLen; ++n ) {
-						if ( cand.charAt( n - 1 ) == mc ) {
-							dp[m][n] = (byte) ( dp[m - 1][n - 1] + 1 );
-						} else {
-							dp[m][n] = (byte) Math.max( dp[m - 1][n], dp[m][n - 1] );
-						}
+				for ( int idx = 0; idx < len; ++idx ) {
+					if ( wcs[idx] != ccs[idx] ) {
+						++difs;
 					}
 				}
 
-				if ( dp[missLen][candidateLen] == matchLen ) {
-					if ( matchLen != 1 ) {
-						possible.add( cand );
-					} else if ( candidateLen <= 2 && missLen <= 2 && miss.charAt( 0 ) == cand.charAt( 0 ) ) {
-						possible.add( cand );
-					}
+				if ( difs == 1 ) {
+					possible.add( cand );
 				}
 			}
 		}
 
-		private void generateEllisions( String word ) {
+		@SuppressWarnings("unchecked")
+		private void checkMissingChar( String word, Set<String> possible ) {
+			int len = word.length();
+			char[] wcs = word.toCharArray();
+			Set<String> propers = properWords[len + 1];
+
+			for ( String cand : propers ) {
+				int cidx = 0;
+				char[] ccs = cand.toCharArray();
+
+				for ( int widx = 0; widx < len + 1; ++widx ) {
+					if ( wcs[cidx] == ccs[widx] ) {
+						++cidx;
+					}
+
+					if ( cidx == len ) {
+						break;
+					}
+				}
+
+				if ( cidx == len ) {
+					possible.add( cand );
+				}
+			}
+		}
+
+		private void checkExtraChar( String word, Set<String> possible ) {
 			for ( int i = 0, len = word.length(); i < len; ++i ) {
 				String elited = word.substring( 0, i ) + word.substring( i + 1 );
 
-				if ( elited.length() > 0 ) {
-					getMisspelledWord( elited ).add( word );
+				if ( elited.length() > 0 && isProperWord( elited ) ) {
+					possible.add( elited );
 				}
 			}
-		}
-
-		private Set<String> getMisspelledWord( String misspelled ) {
-			Set<String> miss = missToWord.get( misspelled );
-
-			if ( miss == null ) {
-				miss = new HashSet<String>();
-				missToWord.put( misspelled, miss );
-			}
-
-			return miss;
 		}
 
 	}

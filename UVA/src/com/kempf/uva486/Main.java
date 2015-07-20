@@ -9,66 +9,58 @@ import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
+	private int idx;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		String num;
 
 		while ( ( num = reader.readln() ) != null ) {
+			idx = 0;
 			List<NumName> nums = parse( num );
 			int neg = 1;
-			int idx = 0;
 
 			if ( nums.get( 0 ) == NumName.negative ) {
 				neg = -1;
 				idx = 1;
 			}
 
-			int maxIdx = getMaxNumIdx( nums );
-
-			NumName prev = NumName.unset;
 			int total = 0;
-			int runningTotal = 0;
-			for ( int limit = nums.size(); idx < limit; ++idx ) {
-				NumName next = nums.get( idx );
+			int lim = nums.size();
 
-				if ( idx == maxIdx ) {
-					if ( runningTotal == 0 ) {
-						runningTotal = 1;
-					}
-					
-					runningTotal *= next.val;
-					total = runningTotal;
-					runningTotal = 0;
-				} else if ( prev == NumName.unset ) {
-					runningTotal = next.val;
-				} else if ( next.ordinal() > prev.ordinal() ) {
-					runningTotal *= next.val;
-				} else {
-					runningTotal += next.val;
-				}
-
-				prev = next;
+			while ( idx < lim ) {
+				total += parseChunk( nums );
 			}
 
-			total += runningTotal;
 			total *= neg;
 			System.out.println( total );
 		}
 	}
 
-	private int getMaxNumIdx( List<NumName> nums ) {
-		NumName max = nums.get( 0 );
-		int maxIdx = 0;
+	private int parseChunk( List<NumName> nums ) {
+		int num = 0;
+		NumName prev = NumName.unset;
+		int lim = nums.size();
 
-		for ( int i = 1, limit = nums.size(); i < limit; ++i ) {
-			if ( nums.get( i ).ordinal() > max.ordinal() ) {
-				max = nums.get( i );
-				maxIdx = i;
+		while ( idx < lim ) {
+			NumName next = nums.get( idx++ );
+
+			if ( prev == NumName.unset ) {
+				num = next.val;
+			} else if ( next.ordinal() > prev.ordinal() ) {
+				num *= next.val;
+			} else {
+				num += next.val;
 			}
+
+			if ( prev != NumName.unset && next.val < 10 ) {
+				return num;
+			}
+
+			prev = next;
 		}
 
-		return maxIdx;
+		return num;
 	}
 
 	private List<NumName> parse( String name ) {

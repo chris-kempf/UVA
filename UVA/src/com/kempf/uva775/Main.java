@@ -7,19 +7,17 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
+	private static int MAX_V = 256;
 	private int[] trip;
-	private StringBuilder buffer = new StringBuilder( 1024 );
+	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int N;
 
+		Graph G = new Graph();
 		while ( ( N = reader.nextInt() ) != -1 ) {
-			KempfBitSet[] adjMatrix = new KempfBitSet[ N ];
-
-			for ( int i = 0; i < N; ++i ) {
-				adjMatrix[i] = new KempfBitSet( N );
-			}
+			G.clear();
 
 			int v1;
 			int v2;
@@ -28,30 +26,30 @@ class Main {
 				v2 = reader.nextInt() - 1;
 				--v1;
 
-				adjMatrix[v1].setBit( v2 );
-				adjMatrix[v2].setBit( v1 );
+				G.addEdge( v1, v2 );
+				G.addEdge( v2, v1 );
 			}
 
-			hamitonian( adjMatrix, N );
+			hamiltonian( G, N );
 		}
+
+		System.out.print( buffer );
 	}
 
-	private void hamitonian( KempfBitSet[] adjMatrix, int verts ) {
+	private void hamiltonian( Graph G, int verts ) {
 		trip = null;
 		int[] trip = new int[ verts + 1 ];
 		trip[0] = 1;
 		KempfBitSet seen = new KempfBitSet( verts );
 		seen.setBit( 0 );
-		backtrack( adjMatrix, 0, trip, seen, 1, verts );
+		backtrack( G, 0, trip, seen, 1, verts );
 		printResults( verts );
 	}
 
 	private void printResults( int verts ) {
 		if ( trip == null ) {
-			System.out.println( verts );
+			buffer.append( verts ).append( '\n' );
 		} else {
-			buffer.setLength( 0 );
-
 			for ( int i = 0; i < trip.length; ++i ) {
 				if ( i > 0 ) {
 					buffer.append( ' ' );
@@ -60,21 +58,29 @@ class Main {
 				buffer.append( trip[i] );
 			}
 
-			System.out.println( buffer );
+			buffer.append( '\n' );
 		}
 	}
 
-	private void backtrack( KempfBitSet[] adjMatrix, int currentVert, int[] trip, KempfBitSet seen, int tidx, int verts ) {
-		if ( tidx == verts && adjMatrix[currentVert].isBitSet( 0 ) ) {
+	private void backtrack( Graph G, int currentVert, int[] trip, KempfBitSet seen, int tidx, int verts ) {
+		if ( this.trip != null ) {
+			return;
+		}
+
+		if ( tidx == verts && G.connected( currentVert, 0 ) ) {
 			trip[verts] = 1;
 			saveTrip( trip );
 		} else {
-			for ( int v = 0; v < verts; ++v ) {
-				if ( adjMatrix[currentVert].isBitSet( v ) && !seen.isBitSet( v ) ) {
-					seen.setBit( v );
-					trip[tidx] = v + 1;
-					backtrack( adjMatrix, v, trip, seen, tidx + 1, verts );
-					seen.clearBit( v );
+			ResizingArray adjList = G.getAdj( currentVert );
+
+			for ( int vidx = 0, lim = adjList.size(); vidx < lim; ++vidx ) {
+				int vert = adjList.get( vidx );
+
+				if ( !seen.isBitSet( vert ) ) {
+					seen.setBit( vert );
+					trip[tidx] = vert + 1;
+					backtrack( G, vert, trip, seen, tidx + 1, verts );
+					seen.clearBit( vert );
 				}
 			}
 		}
@@ -83,6 +89,88 @@ class Main {
 	private void saveTrip( int[] trip ) {
 		this.trip = new int[ trip.length ];
 		System.arraycopy( trip, 0, this.trip, 0, trip.length );
+	}
+
+	private static class Graph {
+		private ResizingArray[] adjList;
+
+		public Graph() {
+			adjList = new ResizingArray[ MAX_V ];
+			for ( int i = 0; i < MAX_V; ++i ) {
+				adjList[i] = new ResizingArray( MAX_V );
+			}
+		}
+
+		public ResizingArray getAdj( int vert ) {
+			return adjList[vert];
+		}
+
+		public boolean connected( int s, int t ) {
+			return adjList[s].contains( t );
+		}
+
+		public void addEdge( int s, int t ) {
+			adjList[s].add( t );
+			adjList[t].add( s );
+		}
+
+		public void clear() {
+			for ( int i = 0; i < MAX_V; ++i ) {
+				adjList[i].clear();
+			}
+		}
+	}
+
+	private static class ResizingArray {
+		private static final int DEFAULT_SZ = 32;
+
+		private int[] array;
+		private int sz;
+
+		public ResizingArray() {
+			this( DEFAULT_SZ );
+		}
+
+		public ResizingArray( int size ) {
+			array = new int[ size ];
+		}
+
+		public void clear() {
+			sz = 0;
+		}
+
+		public boolean contains( int targ ) {
+			for ( int i = 0; i < sz; ++i ) {
+				if ( array[i] == targ ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+		public void add( int object ) {
+			if ( sz == array.length ) {
+				doubleBacking();
+			}
+
+			array[sz++] = object;
+		}
+
+		public int size() {
+			return sz;
+		}
+
+		public int get( int idx ) {
+			return array[idx];
+		}
+
+		private void doubleBacking() {
+			int[] doubled = new int[ array.length * 2 ];
+			System.arraycopy( array, 0, doubled, 0, array.length );
+			array = doubled;
+		}
+
 	}
 
 	protected static class KempfBitSet {

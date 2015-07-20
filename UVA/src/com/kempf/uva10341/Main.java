@@ -7,7 +7,7 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
-	private static final double EPS = 0.00001;
+	private static final double EPS = 10E-8;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -20,15 +20,67 @@ class Main {
 			double t = reader.nextInt();
 			double u = reader.nextInt();
 
-			for ( double x = 0.0001; x <= 1.0; x += 0.0001 ) {
-				double left = p * Math.pow( Math.E, -x ) + q * Math.sin( x ) + r * Math.cos( x ) + s * Math.tan( x );
-				double right = -u - t * x * x;
-				if ( Math.abs( left + right ) < EPS ) {
-					System.out.println( x );
-					break;
+			JackedExpression jack = new JackedExpression( p, q, r, s, t, u );
+
+			if ( jack.hasRoot() ) {
+				double left = 0.0;
+				double right = 1.0;
+				double root = Double.NaN;
+
+				while ( Math.abs( left - right ) > EPS ) {
+					double mid = ( left + right ) / 2.0;
+
+					if ( jack.bracketsRoot( left, mid ) ) {
+						right = mid;
+					} else if ( jack.bracketsRoot( mid, right ) ) {
+						left = mid;
+					} else {
+						root = mid;
+					}
 				}
+
+				if ( Double.isNaN( root ) ) {
+					root = ( left + right ) / 2.0;
+				}
+				System.out.println( String.format( "%.4f", root ) );
+			} else {
+				System.out.println( "No solution" );
 			}
 		}
+	}
+
+	private static class JackedExpression {
+		private double p;
+		private double q;
+		private double r;
+		private double s;
+		private double t;
+		private double u;
+
+		public JackedExpression( double p, double q, double r, double s, double t, double u ) {
+			this.p = p;
+			this.q = q;
+			this.r = r;
+			this.s = s;
+			this.t = t;
+			this.u = u;
+		}
+
+		public double evaluate( double x ) {
+			return p * Math.pow( Math.E, -x ) + q * Math.sin( x ) + r * Math.cos( x ) + s * Math.tan( x ) + t * x * x + u;
+		}
+
+		private boolean bracketsRoot( double x1, double x2 ) {
+			int x1sig = (int) Math.signum( evaluate( x1 ) );
+			int x2sig = (int) Math.signum( evaluate( x2 ) );
+
+			return x1sig * x2sig <= 0.0;
+		}
+
+		public boolean hasRoot() {
+			return bracketsRoot( 0.0, 1.0 );
+		}
+
 	}
 
 	static class InputReader {
