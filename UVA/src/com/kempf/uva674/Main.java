@@ -9,6 +9,7 @@ import java.util.StringTokenizer;
 class Main {
 	private static int[][] ways;
 	private static int[] denoms = new int[] { 1, 5, 10, 25, 50 };
+	
 	static {
 		int i, j, x, y;
 

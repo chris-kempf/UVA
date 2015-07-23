@@ -8,18 +8,20 @@ import java.util.StringTokenizer;
 
 class Main {
 
-	private static long[] changinWays;
-
-//	ways[value][coin] = ways[value-coin][coin] + ways[value][coin-1] 
+	private static long[][] changinWays;
 
 	static {
-		changinWays = new long[ 301 ];
-		changinWays[0] = 1;
+		changinWays = new long[ 301 ][ 301 ];
+		changinWays[0][0] = 1;
 
-		for ( int denom = 1; denom <= 300; ++denom ) {
-			for ( int amount = 0; amount <= 300; ++amount ) {
-				if ( denom + amount <= 300 ) {
-					changinWays[denom + amount] += changinWays[amount];
+		for ( int value = 0; value <= 300; ++value ) {
+			for ( int coin = 1; coin <= 300; ++coin ) {
+				if ( value == 0 ) {
+					changinWays[value][coin] = 1;
+				} else if ( coin > value ) {
+					changinWays[value][coin] = changinWays[value][coin - 1];
+				} else {
+					changinWays[value][coin] = changinWays[value - coin][coin] + changinWays[value][coin - 1];
 				}
 			}
 		}
@@ -33,43 +35,17 @@ class Main {
 			int[] args = getArgs( line );
 
 			if ( args.length == 1 ) {
-				System.out.println( changinWays[args[0]] );
+				System.out.println( changinWays[args[0]][300] );
 			} else if ( args.length == 2 ) {
-				System.out.println( NUsingL1OrLess( args[0], args[1] ) );
-			} else {
-				System.out.println( NUsingL1ToL2( args[0], args[1], args[2] ) );
-			}
-		}
-	}
-
-	private long NUsingL1ToL2( int N, int L1, int L2 ) {
-		long[] ways = new long[ N + 1 ];
-		ways[0] = 1;
-
-		for ( int denom = L1; denom <= L2; ++denom ) {
-			for ( int amount = 0; amount <= N; ++amount ) {
-				if ( denom + amount <= N ) {
-					ways[denom + amount] += ways[amount];
+				System.out.println( changinWays[args[0]][args[1]] );
+			} else if ( args.length == 3 ) {
+				if ( args[1] == 0 ) {
+					System.out.println( changinWays[args[0]][args[2]] );
+				} else {
+					System.out.println( changinWays[args[0]][args[2]] - changinWays[args[0]][args[1] - 1] );
 				}
 			}
 		}
-
-		return ways[N];
-	}
-
-	private long NUsingL1OrLess( int N, int L1 ) {
-		long[] ways = new long[ N + 1 ];
-		ways[0] = 1;
-
-		for ( int denom = 1; denom <= L1; ++denom ) {
-			for ( int amount = 0; amount <= N; ++amount ) {
-				if ( denom + amount <= N ) {
-					ways[denom + amount] += ways[amount];
-				}
-			}
-		}
-
-		return ways[N];
 	}
 
 	private int[] getArgs( String line ) {
@@ -78,6 +54,9 @@ class Main {
 
 		for ( int i = 0; i < args.length; ++i ) {
 			args[i] = Integer.parseInt( tokes.nextToken() );
+			if ( args[i] > 300 ) {
+				args[i] = 300;
+			}
 		}
 
 		return args;
