@@ -5,6 +5,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.Arrays;
+import java.util.LinkedList;
+import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
@@ -13,14 +15,14 @@ class Main {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
 		StringBuilder buffer = new StringBuilder( 32000 );
-		StringBuilder temp = new StringBuilder( 10000 );
+		StringBuilder tempA = new StringBuilder( 10000 );
+		StringBuilder tempB = new StringBuilder( 10000 );
 
 		for ( int i = 0; i < cases; ++i ) {
 			if ( i > 0 ) {
 				buffer.append( '\n' );
 			}
 
-			temp.setLength( 0 );
 			int n = reader.nextInt();
 			int[] times = new int[ n ];
 			for ( int j = 0; j < n; ++j ) {
@@ -28,18 +30,106 @@ class Main {
 			}
 			Arrays.sort( times );
 
-			int elapsed = 0;
-			for ( int j = n - 1; j > 0; --j ) {
-				elapsed += times[0] + times[j];
-				temp.append( times[0] ).append( ' ' ).append( times[j] ).append( '\n' );
-				temp.append( times[0] ).append( '\n' );
-			}
-
-			buffer.append( elapsed ).append( '\n' );
-			buffer.append( temp );
+			cross( n, times, buffer, tempA, tempB );
 		}
 
 		System.out.print( buffer );
+	}
+
+	private int cross( int n, int[] left, StringBuilder mainBuffer, StringBuilder buffA, StringBuilder buffB ) {
+		int aTime = new BridgeCrosser( left ).cross( buffA, BridgeCrosser.styleA );
+		int bTime = new BridgeCrosser( left ).cross( buffB, BridgeCrosser.styleB );
+
+		if ( aTime < bTime ) {
+			mainBuffer.append( aTime ).append( '\n' );
+			mainBuffer.append( buffA );
+		} else {
+			mainBuffer.append( bTime ).append( '\n' );
+			mainBuffer.append( buffB );
+		}
+
+		return aTime;
+	}
+
+	private static class BridgeCrosser {
+		public static CrossState[] styleA = new CrossState[] { CrossState.Shortest2, CrossState.Shortest1, CrossState.Tallest2, CrossState.Shortest1 };
+		public static CrossState[] styleB = new CrossState[] { CrossState.Shortest1Tallest1, CrossState.Shortest1 };
+
+		private LinkedList<Integer> left = new LinkedList<Integer>();
+		private LinkedList<Integer> right = new LinkedList<Integer>();
+
+		public BridgeCrosser( int[] sortedCrossers ) {
+			for ( int crosser : sortedCrossers ) {
+				left.add( crosser );
+			}
+		}
+
+		public int cross( StringBuilder buffer, CrossState[] crossStyle ) {
+			buffer.setLength( 0 );
+			int ct = 0;
+			boolean onLeft = true;
+			int crossIdx = 0;
+			int mod = crossStyle.length;
+
+			while ( !left.isEmpty() ) {
+				CrossState state = crossStyle[crossIdx % mod];
+
+				if ( onLeft ) {
+					ct += effectCross( state, left, right, buffer );
+				} else {
+					ct += effectCross( state, right, left, buffer );
+				}
+
+				++crossIdx;
+				onLeft = !onLeft;
+			}
+
+			return ct;
+		}
+
+		private int effectCross( CrossState state, LinkedList<Integer> from, LinkedList<Integer> to, StringBuilder buffer ) {
+			switch ( state ) {
+				case Shortest2 : {
+					int s1 = from.removeFirst();
+					int s2 = from.removeFirst();
+					to.addFirst( s2 );
+					to.addFirst( s1 );
+					buffer.append( s1 ).append( ' ' ).append( s2 ).append( '\n' );
+					return Math.max( s1, s2 );
+				}
+				case Shortest1 : {
+					int s1 = from.removeFirst();
+					to.addFirst( s1 );
+					buffer.append( s1 ).append( '\n' );
+					return s1;
+				}
+				case Tallest2 : {
+					int t1 = from.removeLast();
+					int t2 = from.removeLast();
+					to.addLast( t2 );
+					to.addLast( t1 );
+					buffer.append( t1 ).append( ' ' ).append( t2 ).append( '\n' );
+					return Math.max( t1, t2 );
+				}
+				case Shortest1Tallest1 : {
+					int s1 = from.removeFirst();
+					int t1 = from.removeLast();
+					to.addFirst( s1 );
+					to.addLast( t1 );
+					buffer.append( s1 ).append( ' ' ).append( t1 ).append( '\n' );
+					return Math.max( s1, t1 );
+				}
+			}
+
+			return 0;
+		}
+	}
+
+	private static enum CrossState {
+		Shortest2,
+		Shortest1,
+		Shortest1Tallest1,
+		Tallest2;
 	}
 
 	static class InputReader {

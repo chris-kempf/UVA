@@ -8,30 +8,38 @@ import java.math.BigInteger;
 import java.util.StringTokenizer;
 
 class Main {
+	private static final int MAX = 10000;
+	private static int[] lastDigs = new int[ MAX + 1 ];
 
-	void solve() throws IOException {
-		InputReader reader = new InputReader( System.in );
-		int n;
+	static {
+		lastDigs[1] = 1;
+		BigInteger fact = BigInteger.ONE;
 
-		while ( ( n = reader.nextInt() ) != -1 ) {
-			fact( n );
+		for ( int i = 2; i <= MAX; ++i ) {
+			fact = fact.multiply( BigInteger.valueOf( stripZeros( i ) ) );
+
+			String f = fact.toString().replaceAll( "[0]*$", "" );
+			lastDigs[i] = f.charAt( f.length() - 1 ) - '0';
+			int lastTenIdx = f.length() < 10 ? 0 : f.length() - 10;
+			fact = new BigInteger( f.substring( lastTenIdx ) );
 		}
 	}
 
-	private void fact( int n ) {
-		BigInteger fact = BigInteger.ONE;
-		for ( int i = 2; i <= n; ++i ) {
-			fact = fact.multiply( BigInteger.valueOf( i ) );
+	private static int stripZeros( int N ) {
+		while ( N % 10 == 0 ) {
+			N /= 10;
 		}
 
-		String num = fact.toString();
-		int idx = num.length() - 1;
+		return N;
+	}
 
-		while ( num.charAt( idx ) == '0' ) {
-			--idx;
+	void solve() throws IOException {
+		InputReader reader = new InputReader( System.in );
+		int N;
+
+		while ( ( N = reader.nextInt() ) != -1 ) {
+			System.out.println( String.format( "%5d -> %d", N,  lastDigs[N] ) );
 		}
-		
-		System.out.println( num.charAt( idx ) );
 	}
 
 	static class InputReader {
@@ -68,49 +76,6 @@ class Main {
 			}
 
 			return Integer.parseInt( next );
-		}
-	}
-
-	static class FastIntInputReader {
-		private BufferedReader reader;
-		private int idx;
-		private String next;
-		private int len;
-
-		public FastIntInputReader( InputStream stream ) {
-			reader = new BufferedReader( new InputStreamReader( stream ) );
-		}
-
-		public void next() throws IOException {
-			next = reader.readLine().trim();
-			idx = 0;
-			len = next.length();
-		}
-
-		public int nextInt() throws IOException {
-			if ( next == null || idx >= len ) {
-				next();
-			}
-
-			while ( idx < len && next.charAt( idx ) == ' ' ) {
-				++idx;
-			}
-
-			int num = 0;
-			char ch;
-			boolean neg = false;
-			while ( idx < len && ( ch = next.charAt( idx ) ) != ' ' ) {
-				if ( ch == '-' ) {
-					neg = true;
-				} else {
-					num *= 10;
-					num += ch - 48;
-				}
-
-				++idx;
-			}
-
-			return neg ? -num : num;
 		}
 	}
 
