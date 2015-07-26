@@ -20,7 +20,7 @@ class Main {
 
 			for ( int j = 0; j < numRules; ++j ) {
 				String[] ruleStr = reader.readln().split( "->" );
-				rules[j] = new ExpansionSet( (int) ruleStr[0].charAt( 0 ), ruleStr[1] );
+				rules[j] = new ExpansionSet( ruleStr[0].charAt( 0 ), ruleStr[1] );
 			}
 
 			int qs = reader.nextInt();
@@ -38,7 +38,7 @@ class Main {
 
 		for ( int j = 0; j < nr; ++j ) {
 			--exps[rules[j].key];
-			
+
 			for ( Expansion expansion : rules[j].exps ) {
 				exps[expansion.c] += expansion.count;
 			}
@@ -54,7 +54,7 @@ class Main {
 		for ( int i = 0; i < numExps; ++i ) {
 			for ( int j = 0; j < exps.length; ++j ) {
 				long cur = activeCounts[j] * exps[j];
-			
+
 				if ( cur > 0 ) {
 					curCounts[j] = cur;
 				}
@@ -66,17 +66,37 @@ class Main {
 		System.out.println( activeCounts[countChar] );
 	}
 
-	private static class ExpansionSet {
+	protected static class ExpansionSet {
 		private int key;
 		private List<Expansion> exps = new ArrayList<Expansion>();
 
-		public ExpansionSet( int key, String exp ) {
+		public ExpansionSet( char key, String exp ) {
 			this.key = key;
+			init( exp );
+		}
+
+		public List<Expansion> getExps() {
+			return exps;
+		}
+
+		public void setExps( List<Expansion> exps ) {
+			this.exps = exps;
+		}
+
+		private void init( String exp ) {
 			byte[] counts = new byte[ 129 ];
-			counts[key] = -1;
+			boolean expansionContainsKey = false;
 
 			for ( char ch : exp.toCharArray() ) {
 				++counts[ch];
+
+				if ( ch == key ) {
+					expansionContainsKey = true;
+				}
+			}
+
+			if ( expansionContainsKey ) {
+				--counts[key];
 			}
 
 			for ( int i = 0; i < counts.length; ++i ) {
@@ -87,7 +107,7 @@ class Main {
 		}
 	}
 
-	private static class Expansion {
+	protected static class Expansion {
 		private int c;
 		private int count;
 
