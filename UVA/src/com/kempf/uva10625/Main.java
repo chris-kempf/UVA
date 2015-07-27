@@ -32,17 +32,8 @@ class Main {
 
 	private void processExpansion( int nr, ExpansionSet[] rules, String exp ) {
 		String[] expChunks = exp.split( " " );
-		int countChar = (int) expChunks[1].charAt( 0 );
+		char countChar = expChunks[1].charAt( 0 );
 		int numExps = Integer.parseInt( expChunks[2] );
-		long[] exps = new long[ 129 ];
-
-		for ( int j = 0; j < nr; ++j ) {
-			--exps[rules[j].key];
-
-			for ( Expansion expansion : rules[j].exps ) {
-				exps[expansion.c] += expansion.count;
-			}
-		}
 
 		long[] activeCounts = new long[ 129 ];
 		long[] curCounts = new long[ 129 ];
@@ -51,13 +42,21 @@ class Main {
 			++activeCounts[ch];
 		}
 
-		for ( int i = 0; i < numExps; ++i ) {
-			for ( int j = 0; j < exps.length; ++j ) {
-				long cur = activeCounts[j] * exps[j];
+		for ( int k = 0; k < numExps; ++k ) {
+			for ( int i = 0; i < nr; ++i ) {
+				ExpansionSet expSet = rules[i];
 
-				if ( cur > 0 ) {
-					curCounts[j] = cur;
+				if ( expSet.key == 'N' ) {
+					System.out.println();
 				}
+				long numReplacementChars = activeCounts[expSet.key];
+
+				for ( int j = 0, exps = expSet.exps.size(); j < exps; ++j ) {
+					Expansion expansion = expSet.exps.get( j );
+					curCounts[expansion.c] += numReplacementChars * expansion.count;
+				}
+
+				activeCounts[expSet.key] -= numReplacementChars;
 			}
 
 			System.arraycopy( curCounts, 0, activeCounts, 0, 129 );
@@ -67,7 +66,7 @@ class Main {
 	}
 
 	protected static class ExpansionSet {
-		private int key;
+		private char key;
 		private List<Expansion> exps = new ArrayList<Expansion>();
 
 		public ExpansionSet( char key, String exp ) {
@@ -85,33 +84,24 @@ class Main {
 
 		private void init( String exp ) {
 			byte[] counts = new byte[ 129 ];
-			boolean expansionContainsKey = false;
 
 			for ( char ch : exp.toCharArray() ) {
 				++counts[ch];
-
-				if ( ch == key ) {
-					expansionContainsKey = true;
-				}
-			}
-
-			if ( expansionContainsKey ) {
-				--counts[key];
 			}
 
 			for ( int i = 0; i < counts.length; ++i ) {
 				if ( counts[i] > 0 ) {
-					exps.add( new Expansion( i, counts[i] ) );
+					exps.add( new Expansion( (char) i, counts[i] ) );
 				}
 			}
 		}
 	}
 
 	protected static class Expansion {
-		private int c;
+		private char c;
 		private int count;
 
-		public Expansion( int c, int count ) {
+		public Expansion( char c, int count ) {
 			this.c = c;
 			this.count = count;
 		}
