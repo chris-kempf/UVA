@@ -13,18 +13,21 @@ class Main {
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
-		List<String> words = new ArrayList<String>();
+		List<List<String>> words = new ArrayList<List<String>>();
 
 		for ( int i = 0; i < cases; ++i ) {
 			int lines = reader.nextInt();
 			words.clear();
 
 			for ( int j = 0; j < lines; ++j ) {
+				List<String> lineList = new ArrayList<String>();
 				StringTokenizer toke = new StringTokenizer( reader.readln() );
 
 				while ( toke.hasMoreTokens() ) {
-					words.add( toke.nextToken() );
+					lineList.add( toke.nextToken() );
 				}
+
+				words.add( lineList );
 			}
 
 			int colPts = reader.nextInt();
@@ -33,33 +36,44 @@ class Main {
 		}
 	}
 
-	private void powerpoint( List<String> words, int colPts, int rowPts ) {
-		boolean fit = false;
+	private int rowsUsed( List<String> words, int colPts, int rowPts, int font ) {
 		int nw = words.size();
+		int widx = 0;
+		int maxRows = rowPts / font;
+		int r = 0;
+		int c = 0;
+
+		while ( widx < nw && r < maxRows ) {
+			String next = words.get( widx++ );
+			int minNeeded = next.length() * font;
+
+			if ( c + minNeeded > colPts ) {
+				++r;
+				--widx;
+				c = 0;
+			} else {
+				c += minNeeded + font;
+			}
+		}
+
+		return r + 1;
+	}
+
+	private void powerpoint( List<List<String>> words, int colPts, int rowPts ) {
+		boolean fit = false;
 		int bestFont = -1;
 
 		for ( int font = 28; font >= 8 && !fit; --font ) {
-			int widx = 0;
 			int maxRows = rowPts / font;
 			int r = 0;
-			int c = 0;
 
-			while ( widx < nw && r < maxRows ) {
-				String next = words.get( widx++ );
-				int minNeeded = next.length() * font;
+			for ( int idx = 0, limit = words.size(); idx < limit; ++idx ) {
+				r += rowsUsed( words.get( idx ), colPts, rowPts, font );
 
-				if ( c + minNeeded > colPts ) {
-					++r;
-					--widx;
-					c = 0;
-				} else {
-					c += minNeeded + font;
+				if ( r <= maxRows ) {
+					fit = true;
+					bestFont = font;
 				}
-			}
-
-			if ( r < maxRows && widx == nw ) {
-				fit = true;
-				bestFont = font;
 			}
 		}
 
