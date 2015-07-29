@@ -4,11 +4,24 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.math.BigInteger;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
+
+	private static long[] masks;
+
+	static {
+		masks = new long[ 64 ];
+		masks[0] = 1;
+
+		for ( int i = 1; i < masks.length; ++i ) {
+			masks[i] = masks[i - 1] << 1;
+		}
+	}
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -30,33 +43,32 @@ class Main {
 		}
 	}
 
-	private void processExpansion( int nr, ExpansionSet[] rules, String exp ) {
+	private void processExpansion( int numRules, ExpansionSet[] rules, String exp ) {
 		String[] expChunks = exp.split( " " );
 		char countChar = expChunks[1].charAt( 0 );
 		int numExps = Integer.parseInt( expChunks[2] );
 
-		long[] activeCounts = new long[ 129 ];
-		long[] curCounts = new long[ 129 ];
+		BigInteger[] activeCounts = new BigInteger[ 129 ];
+		Arrays.fill( activeCounts, BigInteger.ZERO );
+		BigInteger[] curCounts = new BigInteger[ 129 ];
 
 		for ( char ch : expChunks[0].toCharArray() ) {
-			++activeCounts[ch];
+			activeCounts[ch] = activeCounts[ch].add( BigInteger.ONE );
 		}
 
 		for ( int k = 0; k < numExps; ++k ) {
-			for ( int i = 0; i < nr; ++i ) {
-				ExpansionSet expSet = rules[i];
+			System.arraycopy( activeCounts, 0, curCounts, 0, 129 );
 
-				if ( expSet.key == 'N' ) {
-					System.out.println();
-				}
-				long numReplacementChars = activeCounts[expSet.key];
+			for ( int i = 0; i < numRules; ++i ) {
+				ExpansionSet expSet = rules[i];
+				BigInteger numReplacementChars = activeCounts[expSet.key];
 
 				for ( int j = 0, exps = expSet.exps.size(); j < exps; ++j ) {
 					Expansion expansion = expSet.exps.get( j );
-					curCounts[expansion.c] += numReplacementChars * expansion.count;
+					curCounts[expansion.c] = curCounts[expansion.c].add( numReplacementChars.multiply( BigInteger.valueOf( expansion.count ) ) );
 				}
 
-				activeCounts[expSet.key] -= numReplacementChars;
+				curCounts[expSet.key] = curCounts[expSet.key].subtract( numReplacementChars );
 			}
 
 			System.arraycopy( curCounts, 0, activeCounts, 0, 129 );

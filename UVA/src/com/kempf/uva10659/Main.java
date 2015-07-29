@@ -69,11 +69,11 @@ class Main {
 
 			for ( int idx = 0, limit = words.size(); idx < limit; ++idx ) {
 				r += rowsUsed( words.get( idx ), colPts, rowPts, font );
+			}
 
-				if ( r <= maxRows ) {
-					fit = true;
-					bestFont = font;
-				}
+			if ( r <= maxRows ) {
+				fit = true;
+				bestFont = font;
 			}
 		}
 
