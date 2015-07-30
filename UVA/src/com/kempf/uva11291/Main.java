@@ -10,6 +10,7 @@ class Main {
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+		SmeechInterpreter smeech = new SmeechInterpreter();
 		String exp;
 
 		while ( ( exp = reader.readln() ) != null ) {
@@ -18,12 +19,13 @@ class Main {
 			if ( "()".equals( exp ) ) {
 				break;
 			}
+
+			System.out.println( String.format( "%.2f", smeech.evaluate( exp ) ) );
 		}
 	}
 
 	private static class SmeechInterpreter {
 		private int idx;
-		private String result;
 		private char[] smeech;
 
 		public double evaluate( String exp ) {
@@ -38,19 +40,51 @@ class Main {
 		}
 
 		private double parseSmeech() {
-			return 0.0;
-		}
-
-		private double parseDouble() {
-			return 0.0;
-		}
-
-		private char lookahead() {
-			if ( idx + 1 < smeech.length ) {
-				return smeech[idx + 1];
+			//extend past opening '('
+			while ( smeech[idx] != '(' ) {
+				++idx;
 			}
 
-			return 0;
+			++idx;
+			double p = nextDouble();
+			double e1 = nextDouble();
+			double e2 = nextDouble();
+
+			//extend past closing ')' 
+			while ( smeech[idx] != ')' ) {
+				++idx;
+			}
+
+			++idx;
+			return p * ( e1 + e2 ) + ( 1.0 - p ) * ( e1 - e2 );
+		}
+
+		private double nextDouble() {
+			while ( smeech[idx] == ' ' ) {
+				++idx;
+			}
+
+			if ( smeech[idx] == '(' ) {
+				return parseSmeech();
+			}
+
+			String num = "";
+			while ( true ) {
+				char next = smeech[idx];
+				if ( next == ')' ) {
+					--idx;
+					break;
+				}
+
+				if ( next == ' ' ) {
+					break;
+				}
+
+				num += next;
+				++idx;
+			}
+
+			return Double.parseDouble( num );
 		}
 
 	}
