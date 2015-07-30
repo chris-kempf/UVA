@@ -17,15 +17,16 @@ class Main {
 		reader.readln();
 		String entry;
 		List<Check> checks = new ArrayList<Check>();
+		StringBuilder buffer = new StringBuilder( 20000 );
 
 		for ( int i = 0; i < cases; ++i ) {
 			if ( i > 0 ) {
-				System.out.println();
+				buffer.append( '\n' );
 			}
 
 			while ( ( entry = reader.readln() ) != null ) {
 				if ( entry.isEmpty() ) {
-					ledger( checks );
+					ledger( checks, buffer );
 					checks.clear();
 					break;
 				} else {
@@ -37,12 +38,17 @@ class Main {
 				}
 			}
 		}
+
+		if ( checks.size() > 0 ) {
+			ledger( checks, buffer );
+		}
+
+		System.out.print( buffer );
 	}
 
-	private void ledger( List<Check> checks ) {
+	private void ledger( List<Check> checks, StringBuilder buffer ) {
 		Collections.sort( checks );
 		checkOrder( checks );
-		StringBuilder buffer = new StringBuilder( 4096 );
 
 		Check[][] grid = grid( checks );
 		for ( int r = 0; r < grid.length; ++r ) {
@@ -61,8 +67,6 @@ class Main {
 
 			buffer.append( '\n' );
 		}
-
-		System.out.print( buffer );
 	}
 
 	private void checkOrder( List<Check> checks ) {
@@ -110,16 +114,65 @@ class Main {
 			num = Integer.parseInt( cs[1] );
 
 			if ( cs.length > 2 ) {
-				val = Double.parseDouble( cs[2] );
+				String vStr = cs[2];
+				int decSpot = vStr.indexOf( '.' );
+
+				if ( decSpot != -1 ) {
+					int dec = vStr.length() - decSpot;
+
+					if ( dec > 2 ) {
+						val = Double.parseDouble( vStr.substring( 0, decSpot + 3 ) );
+					} else {
+						val = Double.parseDouble( vStr );
+					}
+				} else {
+					val = Double.parseDouble( vStr );
+				}
 			}
 		}
 
 		public void enterCheck( StringBuilder buffer ) {
 			if ( outOfOrder ) {
-				buffer.append( String.format( "%4d*  %8.2f %s", num, val, date ) );
+				appendNum( buffer );
+				buffer.append( "* " );
+				appendVal( buffer );
+				buffer.append( ' ' );
+				buffer.append( date );
 			} else {
-				buffer.append( String.format( "%4d   %8.2f %s", num, val, date ) );
+				appendNum( buffer );
+				buffer.append( "  " );
+				appendVal( buffer );
+				buffer.append( ' ' );
+				buffer.append( date );
 			}
+		}
+
+		private void appendVal( StringBuilder buffer ) {
+			String vStr = String.valueOf( val );
+			int decSpot = vStr.indexOf( '.' );
+			int dec = vStr.length() - decSpot;
+
+			if ( dec > 2 ) {
+				vStr = vStr.substring( 0, decSpot + 3 );
+			} else if ( dec == 2 ) {
+				vStr += '0';
+			} 
+
+			while ( vStr.length() < 9 ) {
+				vStr = ' ' + vStr;
+			}
+
+			buffer.append( vStr );
+		}
+
+		private void appendNum( StringBuilder buffer ) {
+			String n = String.valueOf( num );
+
+			while ( n.length() < 4 ) {
+				n = ' ' + n;
+			}
+
+			buffer.append( n );
 		}
 
 		@Override

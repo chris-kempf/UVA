@@ -25,7 +25,7 @@ class Main {
 			int na = reader.nextInt();
 
 			for ( int j = 0; j < na; ++j ) {
-				ags.add( new Agency( reader.readln(), start, end ) );
+				ags.add( new Agency( reader.readln().trim(), start, end ) );
 			}
 
 			Collections.sort( ags );
@@ -52,18 +52,20 @@ class Main {
 			int cost = 0;
 
 			while ( start > end ) {
-				int half = start / 2;
-				int costByOne = half + start % 2;
+				int rem = start % 2;
+				start /= 2;
+				int costByOne = ( start + rem ) * A;
 
-				if ( B < costByOne ) {
+				if ( start < end ) {
+					costByOne -= ( Math.abs( start - end ) * A );
+					cost += costByOne;
+				} else if ( B < costByOne ) {
 					cost += B;
-					start /= 2;
 				} else {
 					cost += costByOne;
-					start -= costByOne;
 				}
 			}
-			
+
 			minCost = cost;
 		}
 
