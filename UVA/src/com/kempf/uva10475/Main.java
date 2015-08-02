@@ -33,8 +33,10 @@ class Main {
 		int n = reader.nextInt();
 		String[] topics = new String[ 16 ];
 		Prohibited[] pro = new Prohibited[ 120 ];
+		StringBuilder buffer = new StringBuilder( 16384 );
 
-		for ( int i = 1; i <= n; ++i ) {
+		for ( int id = 1; id <= n; ++id ) {
+			buffer.append( "Set " ).append( id ).append( ":\n" );
 			int t = reader.nextInt();
 			int p = reader.nextInt();
 			int s = reader.nextInt();
@@ -51,11 +53,14 @@ class Main {
 				pro[j] = new Prohibited( idxMap.get( a ), idxMap.get( b ) );
 			}
 
-			talk( topics, t, pro, p, s );
+			talk( topics, t, pro, p, s, id, buffer );
+			buffer.append( '\n' );
 		}
+
+		System.out.print( buffer );
 	}
 
-	private void talk( String[] topics, int t, Prohibited[] pros, int p, int s ) {
+	private void talk( String[] topics, int t, Prohibited[] pros, int p, int s, int caseId, StringBuilder buffer ) {
 		KempfBitSet bits = new KempfBitSet( 16 );
 		Set<Speech> sps = new HashSet<Speech>();
 
@@ -96,15 +101,15 @@ class Main {
 			}
 		}
 
-		print( sps );
+		appendOutput( sps, buffer );
 	}
 
-	private void print( Set<Speech> sp ) {
+	private void appendOutput( Set<Speech> sp, StringBuilder buffer ) {
 		List<Speech> spl = new ArrayList<Speech>( sp );
 		Collections.sort( spl );
 
 		for ( Speech sps : spl ) {
-			System.out.println( sps );
+			sps.append( buffer );
 		}
 	}
 
@@ -126,26 +131,46 @@ class Main {
 	private static class Speech implements Comparable<Speech> {
 		private static final Comparator<String> comp = new StringComp();
 		private String[] topics;
+		private int len;
 
 		public Speech( String[] t ) {
 			topics = t;
 			Arrays.sort( topics, comp );
+
+			for ( String s : t ) {
+				len += s.length();
+			}
 		}
 
-		@Override
-		public String toString() {
-			return "Speech [topics=" + Arrays.toString( topics ) + "]";
+		public void append( StringBuilder buffer ) {
+			for ( int i = 0; i < topics.length; ++i ) {
+				if ( i > 0 ) {
+					buffer.append( ' ' );
+				}
+
+				buffer.append( topics[i] );
+			}
+
+			buffer.append( '\n' );
 		}
 
 		@Override
 		public int compareTo( Speech o ) {
-			int dif = o.topics[0].length() - topics[0].length();
+			for ( int i = 0; i < topics.length; ++i ) {
+				int dif = o.topics[i].length() - topics[i].length();
 
-			if ( dif != 0 ) {
-				return dif;
+				if ( dif != 0 ) {
+					return dif;
+				}
+
+				int fComp = topics[i].compareTo( o.topics[i] );
+
+				if ( fComp != 0 ) {
+					return fComp;
+				}
 			}
 
-			return topics[0].compareTo( o.topics[0] );
+			return 0;
 		}
 
 		@Override
