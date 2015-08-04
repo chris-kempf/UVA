@@ -39,8 +39,8 @@ class Main {
 			long me = price( mid );
 			long neigh = A - me;
 
-			if ( me > neigh ) {
-				right = mid;
+			if ( neigh < 0 || me >= neigh ) {
+				right = mid - 1;
 			} else {
 				long diff = neigh - me;
 
