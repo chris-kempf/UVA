@@ -16,7 +16,7 @@ public class InGen {
 			int q = random.nextInt( 100 ) + 100;
 			System.out.println( q );
 			for ( int j = 0; j < q; ++j ) {
-				System.out.println( next( random.nextInt( 500 ) + 1, random, buffer ) );
+				System.out.println( next( random.nextInt( 5 ) + 5, random, buffer ) );
 			}
 		}
 	}

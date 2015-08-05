@@ -12,18 +12,15 @@ class Main {
 		InputReader reader = new InputReader( System.in );
 		int k = reader.nextInt();
 		StringBuilder buffer = new StringBuilder( 16384 );
-		int[] T = new int[ 100000 ];
 
 		for ( int i = 0; i < k; ++i ) {
-			char[] S = reader.readln().toCharArray();
-			reverse( S );
-			kmpTable( S, T );
+			char[] text = reader.readln().toCharArray();
 
 			int q = reader.nextInt();
 			for ( int j = 0; j < q; ++j ) {
-				char[] W = reader.readln().toCharArray();
-				reverse( W );
-				if ( kmpContains( S, W, T ) ) {
+				char[] target = reader.readln().toCharArray();
+
+				if ( contains( text, target ) ) {
 					buffer.append( "y\n" );
 				} else {
 					buffer.append( "n\n" );
@@ -34,61 +31,53 @@ class Main {
 		System.out.print( buffer );
 	}
 
-	private void reverse( char[] s ) {
-		int len = s.length - 1;
-		int lim = s.length / 2;
+	private boolean contains( char[] text, char[] target ) {
+		int textLen = text.length;
+		int targLen = target.length;
 
-		for ( int i = 0; i < lim; ++i ) {
-			char temp = s[i];
-			s[i] = s[len - i];
-			s[len - i] = temp;
+		int textHash = hash( text, 0, targLen );
+		int targHash = hash( target, 0, targLen );
+
+		if ( textHash == targHash && matched( text, target, targLen - 1 ) ) {
+			return true;
 		}
-	}
 
-	private boolean kmpContains( char[] S, char[] W, int[] T ) {
-		int len = S.length;
-		int m = 0;
-		int i = 0;
-
-		while ( m + i < len ) {
-			if ( W[i] == S[m + i] ) {
-				if ( i == W.length - 1 ) {
+		for ( int i = targLen - 1; i < textLen; ++i ) {
+			if ( textHash == targHash ) {
+				if ( matched( text, target, i ) ) {
 					return true;
 				}
+			}
 
-				++i;
-			} else {
-				if ( T[i] > -1 ) {
-					m = m + i - T[i];
-					i = T[i];
-				} else {
-					i = 0;
-					++m;
-				}
+			textHash -= text[i - targLen + 1];
+
+			if ( i + 1 < textLen ) {
+				textHash += text[i + 1];
 			}
 		}
 
 		return false;
 	}
 
-	private void kmpTable( char[] W, int[] T ) {
-		int pos = 2;
-		int cnd = 0;
-		T[0] = -1;
-		T[1] = 0;
-
-		while ( pos < W.length ) {
-			if ( W[pos - 1] == W[cnd] ) {
-				++cnd;
-				T[pos] = cnd;
-				++pos;
-			} else if ( cnd > 0 ) {
-				cnd = T[cnd];
-			} else {
-				T[pos] = 0;
-				++pos;
+	private boolean matched( char[] text, char[] targ, int eidx ) {
+		for ( int i = targ.length - 1; i >= 0; --i ) {
+			if ( targ[i] != text[eidx] ) {
+				return false;
 			}
+			--eidx;
 		}
+
+		return true;
+	}
+
+	private int hash( char[] str, int sidx, int eidx ) {
+		int hash = 0;
+
+		for ( int i = sidx; i < eidx; ++i ) {
+			hash += str[i];
+		}
+
+		return hash;
 	}
 
 	static class InputReader {
