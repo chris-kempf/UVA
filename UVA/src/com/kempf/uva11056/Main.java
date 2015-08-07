@@ -46,7 +46,7 @@ class Main {
 	}
 
 	private static class Racer implements Comparable<Racer> {
-		private static Pattern timer = Pattern.compile( "^(\\d+).*(\\d+).*(\\d+).*$" );
+		private static Pattern timer = Pattern.compile( "^.*(\\d+).*(\\d+).*(\\d+).*$" );
 
 		private String name;
 		private int min;
