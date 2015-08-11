@@ -22,7 +22,13 @@ class Main {
 			CodeManager manager = new CodeManager( codes );
 
 			for ( int i = 0; i < codes; ++i ) {
-				manager.add( new Code( reader.next().charAt( 0 ), reader.next().toCharArray() ) );
+				char c = reader.next().charAt( 0 );
+				String code = reader.next();
+				manager.add( new Code( c, code.toCharArray() ) );
+
+				if ( code.length() == 1 ) {
+					manager.add( new Code( c, ( '0' + code ).toCharArray() ) );
+				}
 			}
 
 			char[] cipherText = reader.next().toCharArray();
@@ -50,33 +56,24 @@ class Main {
 						backtrack( cipherText, manager, plainText, cipheridx + 1, plainidx + 1 );
 						plainText[plainidx] = 0;
 					}
-
-					if ( cipheridx + 1 < cipherText.length && cipherText[cipheridx] == '0' && cipherText[cipheridx + 1] == code.code[0] ) {
-						plainText[plainidx] = code.letter;
-						backtrack( cipherText, manager, plainText, cipheridx + 2, plainidx + 1 );
-						plainText[plainidx] = 0;
-					}
-				} else {
-					if ( cipheridx + 1 < cipherText.length && cipherText[cipheridx] == code.code[0] && cipherText[cipheridx + 1] == code.code[1] ) {
-						plainText[plainidx] = code.letter;
-						backtrack( cipherText, manager, plainText, cipheridx + 2, plainidx + 1 );
-						plainText[plainidx] = 0;
-					}
+				} else if ( cipheridx + 1 < cipherText.length && cipherText[cipheridx] == code.code[0] && cipherText[cipheridx + 1] == code.code[1] ) {
+					plainText[plainidx] = code.letter;
+					backtrack( cipherText, manager, plainText, cipheridx + 2, plainidx + 1 );
+					plainText[plainidx] = 0;
 				}
 			}
 		}
 	}
 
 	private static class CodeManager {
-		private Code[] codes;
-		private int idx;
+		private List<Code> codes;
 
 		public CodeManager( int numCodes ) {
-			codes = new Code[ numCodes ];
+			codes = new ArrayList<Code>( numCodes );
 		}
 
 		public void add( Code code ) {
-			codes[idx++] = code;
+			codes.add( code );
 		}
 	}
 
