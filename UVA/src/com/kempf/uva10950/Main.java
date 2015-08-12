@@ -17,18 +17,19 @@ class Main {
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int codes;
+		StringBuilder buffer = new StringBuilder( 16384 );
+		int caseid = 1;
 
 		while ( ( codes = reader.nextInt() ) != 0 ) {
+			buffer.append( "Case #" ).append( caseid++ ).append( '\n' );
 			CodeManager manager = new CodeManager( codes );
+			manager.sort();
 
 			for ( int i = 0; i < codes; ++i ) {
 				char c = reader.next().charAt( 0 );
 				String code = reader.next();
 				manager.add( new Code( c, code.toCharArray() ) );
-
-				if ( code.length() == 1 ) {
-					manager.add( new Code( c, ( '0' + code ).toCharArray() ) );
-				}
+				manager.add( new Code( c, ( '0' + code ).toCharArray() ) );
 			}
 
 			char[] cipherText = reader.next().toCharArray();
@@ -40,25 +41,37 @@ class Main {
 			int lim = Math.min( cs.size(), 100 );
 
 			for ( int i = 0; i < lim; ++i ) {
-				System.out.println( cs.get( i ) );
+				buffer.append( cs.get( i ) ).append( '\n' );
 			}
+
+			buffer.append( '\n' );
 		}
+
+		System.out.print( buffer );
 	}
 
 	private void backtrack( char[] cipherText, CodeManager manager, char[] plainText, int cipheridx, int plainidx ) {
+		if ( plains.size() > 30000 ) {
+			return;
+		}
 		if ( cipherText.length == cipheridx ) {
 			plains.add( new String( plainText ).trim() );
 		} else {
 			for ( Code code : manager.codes ) {
-				if ( code.isSingleLetter() ) {
-					if ( code.code[0] == cipherText[cipheridx] ) {
-						plainText[plainidx] = code.letter;
-						backtrack( cipherText, manager, plainText, cipheridx + 1, plainidx + 1 );
-						plainText[plainidx] = 0;
-					}
-				} else if ( cipheridx + 1 < cipherText.length && cipherText[cipheridx] == code.code[0] && cipherText[cipheridx + 1] == code.code[1] ) {
+				if ( code.isSingleLetter() && code.code[0] == cipherText[cipheridx] ) {
+					plainText[plainidx] = code.letter;
+					backtrack( cipherText, manager, plainText, cipheridx + 1, plainidx + 1 );
+					plainText[plainidx] = 0;
+				} else if ( code.isDoubleLetter() && cipheridx + 1 < cipherText.length && cipherText[cipheridx] == code.code[0]
+						&& cipherText[cipheridx + 1] == code.code[1] ) {
 					plainText[plainidx] = code.letter;
 					backtrack( cipherText, manager, plainText, cipheridx + 2, plainidx + 1 );
+					plainText[plainidx] = 0;
+				} else if ( cipheridx + 2 < cipherText.length && cipherText[cipheridx] == code.code[0] && cipherText[cipheridx + 1] == code.code[1]
+						&& cipherText[cipheridx + 2] == code.code[2] ) {
+
+					plainText[plainidx] = code.letter;
+					backtrack( cipherText, manager, plainText, cipheridx + 3, plainidx + 1 );
 					plainText[plainidx] = 0;
 				}
 			}
@@ -72,12 +85,16 @@ class Main {
 			codes = new ArrayList<Code>( numCodes );
 		}
 
+		public void sort() {
+			Collections.sort( codes );
+		}
+
 		public void add( Code code ) {
 			codes.add( code );
 		}
 	}
 
-	private static class Code {
+	private static class Code implements Comparable<Code> {
 		private char letter;
 		private char[] code;
 
@@ -86,8 +103,23 @@ class Main {
 			this.code = code;
 		}
 
+		public boolean isDoubleLetter() {
+			return code.length == 2;
+		}
+
 		public boolean isSingleLetter() {
 			return code.length == 1;
+		}
+
+		@Override
+		public int compareTo( Code o ) {
+			int dif = letter - o.letter;
+
+			if ( dif != 0 ) {
+				return dif;
+			}
+
+			return o.code.length - code.length;
 		}
 
 	}
