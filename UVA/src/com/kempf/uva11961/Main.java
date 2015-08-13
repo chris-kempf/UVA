@@ -11,8 +11,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.StringTokenizer;
 
-import com.kempf.algo.codeforces.c300.C;
-
 class Main {
 	private static char[] els = "AGCT".toCharArray();
 
@@ -22,13 +20,25 @@ class Main {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
 		StringBuilder buffer = new StringBuilder( 8096 );
+		Set<String> dnaBuffer = new HashSet<String>();
 
 		for ( int i = 0; i < cases; ++i ) {
 			dna.clear();
 			int len = reader.nextInt();
 			int mutations = reader.nextInt();
-			char[] genome = reader.next().toCharArray();
-			backtrack( genome, len, mutations, 0 );
+			dna.add( reader.next() );
+
+			while ( mutations > 0 ) {
+				dnaBuffer.clear();
+
+				for ( String gene : dna ) {
+					nextMutation( gene.toCharArray(), len, dnaBuffer );
+				}
+
+				dna.addAll( dnaBuffer );
+				--mutations;
+			}
+
 			List<String> genes = new ArrayList<String>( dna );
 			Collections.sort( genes );
 
@@ -41,20 +51,16 @@ class Main {
 		System.out.print( buffer );
 	}
 
-	private void backtrack( char[] genome, int len, int mutations, int start ) {
-		dna.add( new String( genome ) );
+	private void nextMutation( char[] genome, int len, Set<String> dnaBuffer ) {
+		for ( int i = 0; i < len; ++i ) {
+			char orig = genome[i];
 
-		for ( int i = start; i < len; ++i ) {
-			for ( int j = 0; j < mutations; ++j ) {
-				if ( i + j < len ) {
-					for ( char rep : els ) {
-						char orig = genome[i + j];
-						genome[i + j] = rep;
-						backtrack( genome, len, mutations, i + 1 );
-						genome[i + j] = orig;
-					}
-				}
+			for ( char rep : els ) {
+				genome[i] = rep;
+				dnaBuffer.add( new String( genome ) );
 			}
+
+			genome[i] = orig;
 		}
 	}
 

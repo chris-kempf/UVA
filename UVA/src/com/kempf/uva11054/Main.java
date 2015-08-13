@@ -19,19 +19,34 @@ class Main {
 			}
 
 			long moved = 0;
+			long backlog = 0;
 			for ( int i = 0; i < N; ++i ) {
 				if ( wines[i] > 0 ) {
+					if ( backlog < 0 ) {
+						long totalBackfillAmt = Math.min( -backlog, wines[i] );
+						backlog += totalBackfillAmt;
+						wines[i] -= totalBackfillAmt;
+
+						int previdx = i - 1;
+						while ( totalBackfillAmt > 0 ) {
+							moved += totalBackfillAmt;
+							long need = wines[previdx];
+
+							if ( need < 0 ) {
+								long totalFill = Math.min( -need, totalBackfillAmt );
+								totalBackfillAmt -= totalFill;
+								wines[previdx] += totalFill;
+							}
+
+							--previdx;
+						}
+					}
+
 					moved += wines[i];
 					wines[i + 1] += wines[i];
 					wines[i] = 0;
-				}
-			}
-
-			for ( int i = N - 1; i >= 0; --i ) {
-				if ( wines[i] > 0 ) {
-					moved += wines[i];
-					wines[i - 1] += wines[i];
-					wines[i] = 0;
+				} else {
+					backlog += wines[i];
 				}
 			}
 
