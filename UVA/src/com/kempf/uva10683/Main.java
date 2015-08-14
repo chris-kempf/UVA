@@ -7,46 +7,31 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
-
-	private static double D_DAY = 10 * 100 * 100 * 100;
-	private static int D_HOUR = 100 * 100 * 100;
-	private static int D_MIN = 100 * 100;
-
-	private static double C_DAY = 24 * 60 * 60 * 100;
-	private static double C_HOUR = 60 * 60 * 100;
-	private static double C_MIN = 60 * 100;
+	private static long C_HOUR = 60 * 60 * 100;
+	private static long C_MIN = 60 * 100;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		String conv;
+		StringBuilder buffer = new StringBuilder( 8096 );
 
 		while ( ( conv = reader.readln() ) != null ) {
-			if ( "23595999".equals( conv ) ) {
-				System.out.println( "9999999" );
-				continue;
+			if ( "done".equals( conv ) ) {
+				break;
 			}
-			double ct = 0.0;
+
+			long ct = 0;
 			ct += Integer.parseInt( conv.substring( 0, 2 ) ) * C_HOUR;
 			ct += Integer.parseInt( conv.substring( 2, 4 ) ) * C_MIN;
-			ct += Integer.parseInt( conv.substring( 4, 6 ) ) * 100.0;
+			ct += Integer.parseInt( conv.substring( 4, 6 ) ) * 100;
 			ct += Integer.parseInt( conv.substring( 6, 8 ) );
 
-			double perc = ct / C_DAY;
-
-			//			int decimalMillis = (int) Math.round( perc * D_DAY );
-			int decimalMillis = (int) Math.floor( perc * D_DAY * 10 );
-			decimalMillis /= 10;
-			int dh = decimalMillis / D_HOUR;
-			decimalMillis %= D_HOUR;
-
-			int dm = decimalMillis / D_MIN;
-			decimalMillis %= D_MIN;
-
-			int ds = decimalMillis / 100;
-			int dmilli = decimalMillis % 100;
-
-			System.out.println( String.format( "%d%02d%02d%02d", dh, dm, ds, dmilli ) );
+			ct *= 125;
+			ct /= 108;
+			buffer.append( String.format( "%07d\n", ct ) );
 		}
+
+		System.out.print( buffer );
 	}
 
 	static class InputReader {
