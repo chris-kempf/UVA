@@ -10,7 +10,7 @@ class Main {
 
 	private static long[][] changinWays;
 
-	static {
+	static { 
 		changinWays = new long[ 301 ][ 301 ];
 		changinWays[0][0] = 1;
 

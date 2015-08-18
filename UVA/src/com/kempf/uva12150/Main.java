@@ -30,6 +30,7 @@ class Main {
 
 	private void calcPole( Car[] cars, int N, StringBuilder buffer ) {
 		int[] pole = new int[ N ];
+		boolean[] occupied = new boolean[ N ];
 		int left = 0;
 		int right = cars.length - 1;
 		boolean setPole = true;
@@ -38,23 +39,54 @@ class Main {
 			int gl = car.delta;
 
 			if ( gl > 0 ) {
-				if ( right >= gl ) {
-					pole[right--] = car.num;
-				} else {
+				if ( gl >= N ) {
 					setPole = false;
 					break;
+				} else {
+					boolean foundSpot = false;
+
+					for ( int idx = N - 1; idx - gl >= 0; --idx ) {
+						if ( pole[idx] == 0 && !occupied[idx - gl] ) {
+							foundSpot = true;
+							pole[idx] = car.num;
+							occupied[idx - gl] = true;
+							break;
+						}
+					}
+
+					if ( !foundSpot ) {
+						setPole = false;
+						break;
+					}
 				}
 			} else if ( gl < 0 ) {
-				int dif = N - left;
-
-				if ( dif >= Math.abs( gl ) ) {
-					pole[left++] = car.num;
-				} else {
+				if ( Math.abs( gl ) >= N ) {
 					setPole = false;
 					break;
+				} else {
+					boolean foundSpot = false;
+
+					for ( int idx = 0; idx < N + gl; ++idx ) {
+						if ( pole[idx] == 0 && !occupied[idx + Math.abs( gl )] ) {
+							foundSpot = true;
+							pole[idx] = car.num;
+							occupied[idx + Math.abs( gl )] = true;
+							break;
+						}
+					}
+
+					if ( !foundSpot ) {
+						setPole = false;
+						break;
+					}
 				}
 			} else {
-				pole[left++] = car.num;
+				for ( int idx = 0; idx < N; ++idx ) {
+					if ( pole[idx] == 0 ) {
+						pole[idx] = car.num;
+						break;
+					}
+				}
 			}
 		}
 
