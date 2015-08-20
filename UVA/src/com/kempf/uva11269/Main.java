@@ -4,71 +4,132 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.PriorityQueue;
 import java.util.StringTokenizer;
 
 class Main {
+	private static Comparator<Task> gcomp = new GComp();
+	private static Comparator<Task> scomp = new SComp();
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int N;
+		List<Task> tasks = new ArrayList<Task>();
 
 		while ( ( N = reader.nextInt() ) != -1 ) {
-			Task[] t = new Task[ N ];
+			tasks.clear();
 			for ( int i = 0; i < N; ++i ) {
-				t[i] = new Task( reader.nextInt() );
+				tasks.add( new Task( i, reader.nextInt() ) );
 			}
 
 			for ( int i = 0; i < N; ++i ) {
-				t[i].gtime = reader.nextInt();
+				tasks.get( i ).setGTime( reader.nextInt() );
 			}
 
-			Arrays.sort( t );
-			int stime = 0;
-			int gtime = 0;
-			for ( int i = 0; i < N; ++i ) {
-				stime += t[i].stime;
-				
-				if ( gtime < stime ) {
-					gtime = stime;
-				}
-
-				gtime += t[i].gtime;
-			}
-
-			System.out.println( gtime );
+			schedule( tasks );
 		}
 	}
 
-	private static class Task implements Comparable<Task> {
+	private void schedule( List<Task> tasks ) {
+		PriorityQueue<Task> sq = new PriorityQueue<Task>( tasks.size(), scomp );
+		sq.addAll( tasks );
+		PriorityQueue<Task> gq = new PriorityQueue<Task>( tasks.size(), gcomp );
+		gq.addAll( tasks );
+
+		LinkedList<Task> linky = new LinkedList<Task>();
+		while ( !gq.isEmpty() ) {
+			Task s = sq.peek();
+			Task g = gq.peek();
+
+			if ( s.stime <= g.gtime ) {
+				linky.addFirst( s );
+				sq.remove();
+				gq.remove( g );
+			} else {
+				linky.addLast( g );
+				gq.remove();
+				sq.remove( s );
+			}
+		}
+
+		calcElapsed( linky );
+	}
+
+	private void calcElapsed( LinkedList<Task> linky ) {
+		int stime = 0;
+		int gtime = 0;
+
+		for ( Task task : linky ) {
+			stime += task.stime;
+
+			if ( gtime < stime ) {
+				gtime = stime;
+			}
+
+			gtime += task.gtime;
+		}
+
+		System.out.println( gtime );
+	}
+
+	private static class GComp implements Comparator<Task> {
+
+		@Override
+		public int compare( Task o1, Task o2 ) {
+			return o1.gtime - o2.gtime;
+		}
+
+	}
+
+	private static class SComp implements Comparator<Task> {
+
+		@Override
+		public int compare( Task o1, Task o2 ) {
+			return o1.stime - o2.stime;
+		}
+
+	}
+
+	private static class Task {
 		private int stime;
 		private int gtime;
-		private double ratio = Double.NaN;
+		private int id;
 
-		public Task( int stime ) {
+		public Task( int id, int stime ) {
+			this.id = id;
 			this.stime = stime;
 		}
 
-		public double getRatio() {
-			if ( Double.isNaN( ratio ) ) {
-				ratio = (double) stime / (double) gtime;
-			}
-
-			return ratio;
+		public void setGTime( int gtime ) {
+			this.gtime = gtime;
 		}
 
 		@Override
-		public int compareTo( Task o ) {
-			double dif = getRatio() - o.getRatio();
-
-			if ( dif < 0.0 ) {
-				return 1;
-			} else if ( dif > 0.0 ) {
-				return -1;
-			} else {
-				return 0;
-			}
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + id;
+			return result;
 		}
+
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
+				return true;
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			Task other = (Task) obj;
+			if ( id != other.id )
+				return false;
+			return true;
+		}
+
 	}
 
 	static class InputReader {
