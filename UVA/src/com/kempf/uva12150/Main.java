@@ -10,88 +10,36 @@ import java.util.StringTokenizer;
 class Main {
 
 	void solve() throws IOException {
-		StringBuilder buffer = new StringBuilder( 8096 );
-		FastIntInputReader reader = new FastIntInputReader( System.in );
+		InputReader reader = new InputReader( System.in );
+		StringBuilder buffer = new StringBuilder( 16384 );
 		int N;
 
 		while ( ( N = reader.nextInt() ) != 0 ) {
-			Car[] cars = new Car[ N ];
+			int[] pole = new int[ N ];
+			Arrays.fill( pole, -1 );
 
+			boolean setPole = true;
 			for ( int i = 0; i < N; ++i ) {
-				cars[i] = new Car( reader );
+				int car = reader.nextInt();
+				int spots = reader.nextInt();
+
+				int start = i + spots;
+				if ( start < 0 || start >= N || pole[start] != -1 ) {
+					setPole = false;
+				} else {
+					pole[start] = car;
+				}
 			}
 
-			Arrays.sort( cars );
-			calcPole( cars, N, buffer );
+			appendPole( setPole, pole, buffer );
 		}
 
 		System.out.print( buffer );
 	}
 
-	private void calcPole( Car[] cars, int N, StringBuilder buffer ) {
-		int[] pole = new int[ N ];
-		boolean[] occupied = new boolean[ N ];
-		int left = 0;
-		int right = cars.length - 1;
-		boolean setPole = true;
-
-		for ( Car car : cars ) {
-			int gl = car.delta;
-
-			if ( gl > 0 ) {
-				if ( gl >= N ) {
-					setPole = false;
-					break;
-				} else {
-					boolean foundSpot = false;
-
-					for ( int idx = N - 1; idx - gl >= 0; --idx ) {
-						if ( pole[idx] == 0 && !occupied[idx - gl] ) {
-							foundSpot = true;
-							pole[idx] = car.num;
-							occupied[idx - gl] = true;
-							break;
-						}
-					}
-
-					if ( !foundSpot ) {
-						setPole = false;
-						break;
-					}
-				}
-			} else if ( gl < 0 ) {
-				if ( Math.abs( gl ) >= N ) {
-					setPole = false;
-					break;
-				} else {
-					boolean foundSpot = false;
-
-					for ( int idx = 0; idx < N + gl; ++idx ) {
-						if ( pole[idx] == 0 && !occupied[idx + Math.abs( gl )] ) {
-							foundSpot = true;
-							pole[idx] = car.num;
-							occupied[idx + Math.abs( gl )] = true;
-							break;
-						}
-					}
-
-					if ( !foundSpot ) {
-						setPole = false;
-						break;
-					}
-				}
-			} else {
-				for ( int idx = 0; idx < N; ++idx ) {
-					if ( pole[idx] == 0 ) {
-						pole[idx] = car.num;
-						break;
-					}
-				}
-			}
-		}
-
+	private void appendPole( boolean setPole, int[] pole, StringBuilder buffer ) {
 		if ( setPole ) {
-			for ( int i = 0; i < N; ++i ) {
+			for ( int i = 0; i < pole.length; ++i ) {
 				if ( i > 0 ) {
 					buffer.append( ' ' );
 				}
@@ -105,24 +53,41 @@ class Main {
 		buffer.append( '\n' );
 	}
 
-	private static class Car implements Comparable<Car> {
-		private int num;
-		private int delta;
+	static class InputReader {
+		private BufferedReader reader;
+		private StringTokenizer tokenizer;
 
-		public Car( FastIntInputReader reader ) throws IOException {
-			this( reader.nextInt(), reader.nextInt() );
+		public InputReader( InputStream stream ) {
+			reader = new BufferedReader( new InputStreamReader( stream ) );
+			tokenizer = null;
 		}
 
-		public Car( int num, int delta ) {
-			this.num = num;
-			this.delta = delta;
+		public String readln() throws IOException {
+			return reader.readLine();
 		}
 
-		@Override
-		public int compareTo( Car o ) {
-			return Math.abs( o.delta ) - Math.abs( delta );
+		public String next() {
+			while ( tokenizer == null || !tokenizer.hasMoreTokens() ) {
+				try {
+					tokenizer = new StringTokenizer( reader.readLine() );
+				} catch ( Throwable e ) {
+					return null;
+				}
+
+			}
+
+			return tokenizer.nextToken();
 		}
 
+		public int nextInt() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Integer.parseInt( next );
+		}
 	}
 
 	static class FastIntInputReader {
@@ -165,39 +130,6 @@ class Main {
 			}
 
 			return neg ? -num : num;
-		}
-	}
-
-	static class InputReader {
-		private BufferedReader reader;
-		private StringTokenizer tokenizer;
-
-		public InputReader( InputStream stream ) {
-			reader = new BufferedReader( new InputStreamReader( stream ) );
-			tokenizer = null;
-		}
-
-		public String next() {
-			while ( tokenizer == null || !tokenizer.hasMoreTokens() ) {
-				try {
-					tokenizer = new StringTokenizer( reader.readLine() );
-				} catch ( Throwable e ) {
-					return null;
-				}
-
-			}
-
-			return tokenizer.nextToken();
-		}
-
-		public int nextInt() {
-			String next = next();
-
-			if ( next == null ) {
-				return -1;
-			}
-
-			return Integer.parseInt( next );
 		}
 	}
 
