@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.LinkedList;
 import java.util.List;
@@ -23,17 +24,46 @@ class Main {
 		while ( ( N = reader.nextInt() ) != -1 ) {
 			tasks.clear();
 			for ( int i = 0; i < N; ++i ) {
-				tasks.add( new Task( i, reader.nextInt() ) );
+				tasks.add( new Task( reader.nextInt() ) );
 			}
 
 			for ( int i = 0; i < N; ++i ) {
 				tasks.get( i ).setGTime( reader.nextInt() );
 			}
 
-			schedule( tasks );
+			schedule2( tasks );
 		}
 	}
 
+	private void schedule2( List<Task> tasks ) {
+		List<Task> byS = new ArrayList<Task>( tasks );
+		Collections.sort( byS, scomp );
+		List<Task> byG = new ArrayList<Task>( tasks );
+		Collections.sort( byG, gcomp );
+
+		Task[] tasky = new Task[ tasks.size() ];
+		int headIdx = 0;
+		int tailIdx = tasky.length - 1;
+
+		while ( !byS.isEmpty() ) {
+			Task s = byS.get( 0 );
+			Task g = byG.get( 0 );
+
+			if ( s.stime <= g.gtime ) {
+				tasky[headIdx++] = s;
+				byS.remove( s );
+				byG.remove( s );
+			} else {
+				tasky[tailIdx--] = g;
+				byS.remove( g );
+				byG.remove( g );
+			}
+		}
+
+		calcSpan2( tasky );
+	}
+
+	//TODO why dont these fucking qs work??
 	private void schedule( List<Task> tasks ) {
 		PriorityQueue<Task> sq = new PriorityQueue<Task>( tasks.size(), scomp );
 		sq.addAll( tasks );
@@ -56,21 +86,40 @@ class Main {
 			}
 		}
 
-		calcElapsed( linky );
+		calcSpan( linky );
 	}
 
-	private void calcElapsed( LinkedList<Task> linky ) {
-		int stime = 0;
-		int gtime = 0;
+	private void calcSpan2( Task[] orderedTasks ) {
+		int stime = orderedTasks[0].stime;
+		int gtime = stime + orderedTasks[0].gtime;
 
-		for ( Task task : linky ) {
+		for ( int i = 1; i < orderedTasks.length; ++i ) {
+			Task task = orderedTasks[i];
 			stime += task.stime;
 
-			if ( gtime < stime ) {
-				gtime = stime;
+			if ( stime > gtime ) {
+				gtime = stime + task.gtime;
+			} else {
+				gtime += task.gtime;
 			}
+		}
 
-			gtime += task.gtime;
+		System.out.println( gtime );
+	}
+
+	private void calcSpan( LinkedList<Task> linky ) {
+		int stime = linky.getFirst().stime;
+		int gtime = stime + linky.getFirst().gtime;
+
+		for ( int i = 1, lim = linky.size(); i < lim; ++i ) {
+			Task task = linky.get( i );
+			stime += task.stime;
+
+			if ( stime > gtime ) {
+				gtime = stime + task.gtime;
+			} else {
+				gtime += task.gtime;
+			}
 		}
 
 		System.out.println( gtime );
@@ -97,37 +146,13 @@ class Main {
 	private static class Task {
 		private int stime;
 		private int gtime;
-		private int id;
 
-		public Task( int id, int stime ) {
-			this.id = id;
+		public Task( int stime ) {
 			this.stime = stime;
 		}
 
 		public void setGTime( int gtime ) {
 			this.gtime = gtime;
-		}
-
-		@Override
-		public int hashCode() {
-			final int prime = 31;
-			int result = 1;
-			result = prime * result + id;
-			return result;
-		}
-
-		@Override
-		public boolean equals( Object obj ) {
-			if ( this == obj )
-				return true;
-			if ( obj == null )
-				return false;
-			if ( getClass() != obj.getClass() )
-				return false;
-			Task other = (Task) obj;
-			if ( id != other.id )
-				return false;
-			return true;
 		}
 
 	}
