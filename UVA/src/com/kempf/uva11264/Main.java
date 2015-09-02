@@ -4,6 +4,8 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
@@ -16,38 +18,28 @@ class Main {
 			int numCoins = reader.nextInt();
 			long[] coins = new long[ numCoins ];
 			long sum = 0;
-			int maxCollected = 0;
 
 			for ( int j = 0; j < numCoins; ++j ) {
 				coins[j] = reader.nextInt();
 				sum += coins[j];
-				int collected = collect( coins, j + 1, sum );
-
-				if ( collected > maxCollected ) {
-					maxCollected = collected;
-				}
 			}
 
-			System.out.println( maxCollected );
+			System.out.println( collect( coins, sum ) );
 		}
 	}
 
-	private int collect( long[] coins, int numCoins, long sum ) {
-		int col = 0;
+	private int collect( long[] coins, long sum ) {
+		Set<Long> collected = new HashSet<Long>();
 
-		while ( sum > 0 ) {
-			for ( int i = numCoins - 1; i >= 0; --i ) {
-				if ( coins[i] <= sum ) {
-					++col;
-
-					while ( coins[i] <= sum ) {
-						sum -= coins[i];
-					}
-				}
+		for ( int idx = coins.length - 1; idx >= 0; --idx ) {
+			if ( sum >= coins[idx] ) {
+				collected.add( coins[idx] );
+				sum -= coins[idx];
+				++idx;
 			}
 		}
 
-		return col;
+		return collected.size();
 	}
 
 	static class InputReader {
