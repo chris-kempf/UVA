@@ -10,6 +10,8 @@ class Main {
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+		StringBuilder buffer = new StringBuilder( 16384 );
+		int cases = reader.nextInt();
 	}
 
 	static class InputReader {
