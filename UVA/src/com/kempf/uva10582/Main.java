@@ -336,18 +336,15 @@ class Main {
 		LowerLeftCorner,
 		UpperLeftCorner,
 		UpperRightCorner,
-		LowerRightCorner,
-		WildCard;
+		LowerRightCorner;
 
 		public static boolean connectsAbove( LabrynthPiece above, LabrynthPiece below ) {
-			return above == LabrynthPiece.WildCard
-					|| ( above == LabrynthPiece.VertBar || above == LabrynthPiece.LowerLeftCorner || above == LabrynthPiece.LowerRightCorner )
+			return ( above == LabrynthPiece.VertBar || above == LabrynthPiece.LowerLeftCorner || above == LabrynthPiece.LowerRightCorner )
 					&& ( below == LabrynthPiece.VertBar || below == LabrynthPiece.UpperLeftCorner || below == LabrynthPiece.UpperRightCorner );
 		}
 
 		public static boolean connectsWithLeft( LabrynthPiece left, LabrynthPiece right ) {
-			return left == LabrynthPiece.WildCard
-					|| ( left == LabrynthPiece.HorBar || left == LabrynthPiece.UpperRightCorner || left == LabrynthPiece.LowerRightCorner )
+			return ( left == LabrynthPiece.HorBar || left == LabrynthPiece.UpperRightCorner || left == LabrynthPiece.LowerRightCorner )
 					&& ( right == LabrynthPiece.HorBar || right == LabrynthPiece.UpperLeftCorner || right == LabrynthPiece.LowerLeftCorner );
 		}
 
@@ -374,6 +371,35 @@ class Main {
 					return corners;
 			}
 		}
+
+		public static String[] getPieceDescriptor( LabrynthPiece piece ) {
+			switch ( piece ) {
+				case Empty :
+					return emptyP;
+				case VertBar :
+					return hbarP;
+				case HorBar :
+					return vbarP;
+				case LowerLeftCorner :
+					return llP;
+				case UpperLeftCorner :
+					return ulP;
+				case UpperRightCorner :
+					return urP;
+				case LowerRightCorner :
+					return lrP;
+			}
+
+			return null;
+		}
+
+		private static String[] emptyP = new String[] { "   ", "   ", "   " };
+		private static String[] hbarP = new String[] { "   ", "***", "   " };
+		private static String[] vbarP = new String[] { " * ", " * ", " * " };
+		private static String[] llP = new String[] { "   ", "** ", " * " };
+		private static String[] ulP = new String[] { " * ", "** ", "   " };
+		private static String[] urP = new String[] { " * ", " **", "   " };
+		private static String[] lrP = new String[] { "   ", " **", " * " };
 
 		private static LabrynthPiece[] empty = new LabrynthPiece[ 0 ];
 		private static LabrynthPiece[] bars = new LabrynthPiece[] { LabrynthPiece.VertBar, LabrynthPiece.HorBar };
