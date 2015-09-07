@@ -7,11 +7,14 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
+	private StringBuilder aux = new StringBuilder( 128 );
+	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		StringBuilder buffer = new StringBuilder( 16384 );
 		int cases = reader.nextInt();
+
+		System.out.print( buffer );
 	}
 
 	static class InputReader {
