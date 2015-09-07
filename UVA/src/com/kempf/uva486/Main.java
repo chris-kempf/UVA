@@ -4,8 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedList;
 import java.util.StringTokenizer;
 
 class Main {
@@ -13,68 +12,89 @@ class Main {
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+		StringBuilder buffer = new StringBuilder( 16384 );
+		LinkedList<ValueForNumberName> batch = new LinkedList<ValueForNumberName>();
 		String num;
 
 		while ( ( num = reader.readln() ) != null ) {
+			if ( "xyz".equals( num ) ) {
+				break;
+			}
+
 			idx = 0;
-			List<NumName> nums = parse( num );
+			LinkedList<ValueForNumberName> nums = parse( num );
 			int neg = 1;
 
-			if ( nums.get( 0 ) == NumName.negative ) {
+			if ( nums.getFirst() == ValueForNumberName.negative ) {
 				neg = -1;
 				idx = 1;
+				nums.removeFirst();
 			}
 
 			int total = 0;
-			int lim = nums.size();
+			for ( ValueForNumberName salient : ValueForNumberName.calcOrder() ) {
+				batch.clear();
+				int bsz = 0;
 
-			while ( idx < lim ) {
-				total += parseChunk( nums );
+				for ( ValueForNumberName val : nums ) {
+					batch.add( val );
+
+					if ( val == salient ) {
+						total += readNum( batch );
+						bsz = batch.size();
+						batch.clear();
+						break;
+					}
+				}
+
+				for ( int k = 0; k < bsz; ++k ) {
+					nums.removeFirst();
+				}
 			}
 
+			total += readNum( nums );
 			total *= neg;
-			System.out.println( total );
+			buffer.append( total ).append( '\n' );
 		}
+
+		System.out.print( buffer );
 	}
 
-	private int parseChunk( List<NumName> nums ) {
-		int num = 0;
-		NumName prev = NumName.unset;
-		int lim = nums.size();
+	private int readNum( LinkedList<ValueForNumberName> nums ) {
+		if ( nums.size() == 0 ) {
+			return 0;
+		}
 
-		while ( idx < lim ) {
-			NumName next = nums.get( idx++ );
+		ValueForNumberName prev = nums.get( 0 );
+		int val = prev.val;
 
-			if ( prev == NumName.unset ) {
-				num = next.val;
-			} else if ( next.ordinal() > prev.ordinal() ) {
-				num *= next.val;
+		for ( int i = 1; i < nums.size(); ++i ) {
+			ValueForNumberName cur = nums.get( i );
+
+			if ( cur.ordinal() > prev.ordinal() ) {
+				val *= cur.val;
 			} else {
-				num += next.val;
+				val += cur.val;
 			}
 
-			if ( prev != NumName.unset && next.val < 10 ) {
-				return num;
-			}
-
-			prev = next;
+			prev = cur;
 		}
 
-		return num;
+		return val;
 	}
 
-	private List<NumName> parse( String name ) {
-		List<NumName> nums = new ArrayList<NumName>();
+	private LinkedList<ValueForNumberName> parse( String name ) {
+		LinkedList<ValueForNumberName> nums = new LinkedList<ValueForNumberName>();
 		StringTokenizer tokes = new StringTokenizer( name );
 
 		while ( tokes.hasMoreTokens() ) {
-			nums.add( NumName.valueOf( tokes.nextToken() ) );
+			nums.add( ValueForNumberName.valueOf( tokes.nextToken() ) );
 		}
 
 		return nums;
 	}
 
-	private static enum NumName {
+	private static enum ValueForNumberName {
 		unset(
 				2293 ),
 		negative(
@@ -142,11 +162,17 @@ class Main {
 		million(
 				1000000 );
 
+		public static ValueForNumberName[] calcOrder() {
+			return ord;
+		}
+
 		private int val;
 
-		private NumName( int val ) {
+		private ValueForNumberName( int val ) {
 			this.val = val;
 		}
+
+		private static ValueForNumberName[] ord = new ValueForNumberName[] { million, thousand };
 	}
 
 	static class InputReader {
