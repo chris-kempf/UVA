@@ -28,22 +28,23 @@ class Main {
 
 	private void process( int[][] sqTron, int N, InputReader reader ) {
 		int numRings = numRings( N );
-		for ( int i = 0; i < numRings; ++i ) {
+		
+		for ( int ringId = 0; ringId < numRings; ++ringId ) {
 			int T = reader.nextInt();
 
 			for ( int j = 0; j < T; ++j ) {
 				switch ( reader.nextInt() ) {
 					case 1 :
-						upsideDown( sqTron, numRings - i, N );
+						upsideDown( sqTron, ringId, N );
 						break;
 					case 2 :
-						leftRight( sqTron, numRings - i, N );
+						leftRight( sqTron, ringId, N );
 						break;
 					case 3 :
-						mainDiag( sqTron, numRings - i, N );
+						mainDiag( sqTron, ringId, N );
 						break;
 					case 4 :
-						inverseDiag( sqTron, numRings - i, N );
+						inverseDiag( sqTron, ringId, N );
 				}
 			}
 		}
@@ -77,6 +78,10 @@ class Main {
 		return numRings( N ) - ring;
 	}
 
+	private void flipRows( int[][] sqTron, int ringId, int N ) {
+		
+	}
+	
 	private void upsideDown( int[][] sqTron, int ring, int N ) {
 		int start = getStart( N, ring );
 		int end = ( N - start ) / 2;

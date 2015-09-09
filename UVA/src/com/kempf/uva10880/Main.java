@@ -6,7 +6,9 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
@@ -16,7 +18,7 @@ class Main {
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
-		List<Integer> cookiesPerGuest = new ArrayList<Integer>();
+		Set<Integer> cookiesPerGuest = new HashSet<Integer>();
 
 		for ( int i = 1; i <= cases; ++i ) {
 			cookiesPerGuest.clear();
@@ -29,7 +31,7 @@ class Main {
 				continue;
 			}
 			int eaten = baked - left;
-			int lim = (int) Math.round( Math.sqrt( eaten ) );
+			int lim = (int) Math.round( Math.sqrt( eaten ) ) + 1;
 			for ( int j = 1; j <= lim; ++j ) {
 				if ( eaten % j == 0 ) {
 					int cg = eaten / j;
@@ -44,8 +46,9 @@ class Main {
 				}
 			}
 
-			Collections.sort( cookiesPerGuest );
-			for ( int c : cookiesPerGuest ) {
+			List<Integer> ans = new ArrayList<Integer>( cookiesPerGuest );
+			Collections.sort( ans );
+			for ( int c : ans ) {
 				buffer.append( ' ' ).append( c );
 			}
 
