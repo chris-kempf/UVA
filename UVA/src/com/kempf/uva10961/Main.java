@@ -25,9 +25,17 @@ class Main {
 	private Path loadPath( Location start, InputReader reader ) {
 		int stops = reader.nextInt();
 		Path path = new Path( start, stops );
+		int time = 0;
 
 		for ( int idx = 1; idx <= stops; ++idx ) {
-			path.locs[idx] = new Location( reader.nextInt(), reader.nextInt() );
+			Location next = new Location( reader.nextInt(), reader.nextInt() );
+			Location prev = path.locs[idx - 1];
+
+			time += prev.distance( next );
+			next.time = time;
+
+			prev.bearing = Bearing.bearing( prev, next );
+			path.locs[idx] = next;
 		}
 
 		return path;
@@ -46,7 +54,7 @@ class Main {
 			Bearing bearing = Bearing.None;
 
 			for ( int i = 0; i < locs.length; ++i ) {
-                 
+
 			}
 
 			return false;
@@ -54,12 +62,22 @@ class Main {
 	}
 
 	protected static class Location {
+		private int time;
 		private int row;
 		private int col;
+		private Bearing bearing;
 
 		public Location( int row, int col ) {
 			this.row = row;
 			this.col = col;
+		}
+
+		public int distance( Location other ) {
+			if ( col - other.col == 0 ) {
+				return Math.abs( row - other.row );
+			} else {
+				return Math.abs( col - other.col );
+			}
 		}
 
 	}

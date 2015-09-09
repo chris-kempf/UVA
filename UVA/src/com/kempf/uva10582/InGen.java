@@ -7,7 +7,9 @@ import java.util.Random;
 import com.kempf.uva10582.Main.LabrynthPiece;
 
 public class InGen {
-	private static final int COUNT = 250;
+	private static final int COUNT = 10;
+	private static final int MAX_ROW = 5;
+	private static final int MAX_COL = 3;
 
 	public static void main( String[] args ) {
 		Random randy = new Random( System.currentTimeMillis() );
@@ -17,15 +19,14 @@ public class InGen {
 		List<String[]> colsForRow = new ArrayList<String[]>();
 
 		for ( int i = 0; i < COUNT; ++i ) {
-			System.out.println();
-			int rs = randy.nextInt( 20 ) + 2;
-			int cs = randy.nextInt( 64 / rs ) + 2;
+			int rs = randy.nextInt( MAX_ROW ) + 1;
+			int cs = randy.nextInt( MAX_COL ) + 1;
 			String bar = getBarForCs( cs );
 
-			System.out.println( "" + rs + " " + cs );
-			System.out.println( bar );
-
 			if ( rs * cs < 64 ) {
+				System.out.println();
+				System.out.println( "" + rs + " " + cs );
+				System.out.println( bar );
 				for ( int r = 0; r < rs; ++r ) {
 					colsForRow.clear();
 
@@ -53,11 +54,11 @@ public class InGen {
 
 					System.out.println( bar );
 				}
+
+				System.out.println();
 			} else {
 				--i;
 			}
-			
-			System.out.println();
 		}
 	}
 
