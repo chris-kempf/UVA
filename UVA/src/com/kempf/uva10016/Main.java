@@ -107,26 +107,16 @@ class Main {
 	protected void flipHalfCols( int[][] sq, int ring, int N ) {
 		int[] cols = new int[] { ring, N - ring - 1 };
 		int startRow = ring + 1;
-		//		int endRow = ( N - ring - 1 ) / 2;
-		int endRow = ( N - ring ) / 2;
-		int flips = ( endRow - startRow ) / 2;
-
-		//		int endRow = ( N - ring ) / 2 - 1;
-
-		//		if ( startRow > endRow ) {
-		//			endRow = startRow;
-		//		}
+		int endRow = N - ring - 2;
 
 		for ( int col : cols ) {
-			int bottomRow = N - ring - 2;
+			int bottomRow = endRow;
 
-			int flipCount = flips;
-			for ( int r = startRow; r <= endRow && flipCount > 0; ++r ) {
+			for ( int r = startRow; r < bottomRow; ++r ) {
 				int temp = sq[r][col];
 				sq[r][col] = sq[bottomRow][col];
 				sq[bottomRow][col] = temp;
 				--bottomRow;
-				--flipCount;
 			}
 		}
 	}
@@ -134,19 +124,16 @@ class Main {
 	protected void flipHalfRows( int[][] sq, int ring, int N ) {
 		int[] rows = new int[] { ring, N - ring - 1 };
 		int startCol = ring + 1;
-		int endCol = N - ring - 1;
-		int flips = ( endCol - startCol ) / 2;
+		int endCol = N - ring - 2;
 
 		for ( int row : rows ) {
-			int leftCol = N - ring - 2;
-			int flipCount = flips;
+			int rightCol = endCol;
 
-			for ( int c = startCol; c <= endCol && flipCount > 0; ++c ) {
+			for ( int c = startCol; c < rightCol; ++c ) {
 				int temp = sq[row][c];
-				sq[row][c] = sq[row][leftCol];
-				sq[row][leftCol] = temp;
-				--leftCol;
-				--flipCount;
+				sq[row][c] = sq[row][rightCol];
+				sq[row][rightCol] = temp;
+				--rightCol;
 			}
 		}
 	}
