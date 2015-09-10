@@ -7,14 +7,16 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
+	protected StringBuilder buffer = new StringBuilder( 8096 );
+	private StringBuilder aux = new StringBuilder( 1024 );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
-		int[][] sqTron = new int[ 101 ][ 101 ];
 
 		for ( int i = 0; i < cases; ++i ) {
 			int N = reader.nextInt();
+			int[][] sqTron = new int[ N ][ N ];
 
 			for ( int j = 0; j < N; ++j ) {
 				for ( int k = 0; k < N; ++k ) {
@@ -24,11 +26,13 @@ class Main {
 
 			process( sqTron, N, reader );
 		}
+
+		System.out.print( buffer );
 	}
 
 	private void process( int[][] sqTron, int N, InputReader reader ) {
 		int numRings = numRings( N );
-		
+
 		for ( int ringId = 0; ringId < numRings; ++ringId ) {
 			int T = reader.nextInt();
 
@@ -49,135 +53,166 @@ class Main {
 			}
 		}
 
-		printSquareltron( sqTron, N );
+		appendToBuffer( sqTron, N );
 	}
 
-	private void printSquareltron( int[][] sqTron, int N ) {
-		StringBuilder buffer = new StringBuilder( 1024 );
+	protected void appendToBuffer( int[][] sqTron, int N ) {
+		aux.setLength( 0 );
 
 		for ( int i = 0; i < N; ++i ) {
 			for ( int j = 0; j < N; ++j ) {
-				buffer.append( sqTron[i][j] );
+				aux.append( sqTron[i][j] );
 
 				if ( j < N - 1 ) {
-					buffer.append( ' ' );
+					aux.append( ' ' );
 				}
 			}
 
-			buffer.append( '\n' );
+			aux.append( '\n' );
 		}
 
-		System.out.print( buffer );
+		buffer.append( aux.toString() );
 	}
 
 	private int numRings( int N ) {
 		return N / 2 + N % 2;
 	}
 
-	private int getStart( int N, int ring ) {
-		return numRings( N ) - ring;
+	protected void flipRows( int[][] sq, int ring, int N ) {
+		int topRow = ring;
+		int bottomRow = N - ring - 1;
+		int startCol = ring;
+		int endCol = N - ring - 1;
+
+		for ( int c = startCol; c <= endCol; ++c ) {
+			int temp = sq[topRow][c];
+			sq[topRow][c] = sq[bottomRow][c];
+			sq[bottomRow][c] = temp;
+		}
 	}
 
-	private void flipRows( int[][] sqTron, int ringId, int N ) {
-		
+	protected void flipCols( int[][] sq, int ring, int N ) {
+		int leftCol = ring;
+		int rightCol = N - ring - 1;
+		int startRow = ring;
+		int endRow = N - ring - 1;
+
+		for ( int r = startRow; r <= endRow; ++r ) {
+			int temp = sq[r][leftCol];
+			sq[r][leftCol] = sq[r][rightCol];
+			sq[r][rightCol] = temp;
+		}
 	}
-	
-	private void upsideDown( int[][] sqTron, int ring, int N ) {
-		int start = getStart( N, ring );
-		int end = ( N - start ) / 2;
 
-//		if ( N % 2 == 0 ) {
-//			--end;
-//		}
+	protected void flipHalfCols( int[][] sq, int ring, int N ) {
+		int[] cols = new int[] { ring, N - ring - 1 };
+		int startRow = ring + 1;
+		//		int endRow = ( N - ring - 1 ) / 2;
+		int endRow = ( N - ring ) / 2;
+		int flips = ( endRow - startRow ) / 2;
 
-		int endIdx = N - start - 1;
-		int[] bracketIdxs = new int[] { start, N - start - 1 };
+		//		int endRow = ( N - ring ) / 2 - 1;
 
-		for ( int r = start; r <= end; ++r ) {
-			if ( r == start ) {
-				for ( int c = start; c < N - start; ++c ) {
-					int temp = sqTron[r][c];
-					sqTron[r][c] = sqTron[endIdx][c];
-					sqTron[endIdx][c] = temp;
-				}
-			} else {
-				for ( int c : bracketIdxs ) {
-					int temp = sqTron[r][c];
-					sqTron[r][c] = sqTron[endIdx][c];
-					sqTron[endIdx][c] = temp;
-				}
+		//		if ( startRow > endRow ) {
+		//			endRow = startRow;
+		//		}
+
+		for ( int col : cols ) {
+			int bottomRow = N - ring - 2;
+
+			int flipCount = flips;
+			for ( int r = startRow; r <= endRow && flipCount > 0; ++r ) {
+				int temp = sq[r][col];
+				sq[r][col] = sq[bottomRow][col];
+				sq[bottomRow][col] = temp;
+				--bottomRow;
+				--flipCount;
 			}
-
-			--endIdx;
 		}
 	}
 
-	private void leftRight( int[][] sqTron, int ring, int N ) {
-		int start = getStart( N, ring );
-		int end = ( N - start ) / 2;
+	protected void flipHalfRows( int[][] sq, int ring, int N ) {
+		int[] rows = new int[] { ring, N - ring - 1 };
+		int startCol = ring + 1;
+		int endCol = N - ring - 1;
+		int flips = ( endCol - startCol ) / 2;
 
-//		if ( N % 2 == 0 ) {
-//			--end;
-//		}
+		for ( int row : rows ) {
+			int leftCol = N - ring - 2;
+			int flipCount = flips;
 
-		int endIdx = N - start - 1;
-		int[] bracketIdxs = new int[] { start, N - start - 1 };
-
-		for ( int c = start; c <= end; ++c ) {
-			if ( c == start ) {
-				for ( int r = start; r < N - start; ++r ) {
-					int temp = sqTron[r][c];
-					sqTron[r][c] = sqTron[r][endIdx];
-					sqTron[r][endIdx] = temp;
-				}
-			} else {
-				for ( int r : bracketIdxs ) {
-					int temp = sqTron[r][c];
-					sqTron[r][c] = sqTron[r][endIdx];
-					sqTron[r][endIdx] = temp;
-				}
+			for ( int c = startCol; c <= endCol && flipCount > 0; ++c ) {
+				int temp = sq[row][c];
+				sq[row][c] = sq[row][leftCol];
+				sq[row][leftCol] = temp;
+				--leftCol;
+				--flipCount;
 			}
-
-			--endIdx;
 		}
 	}
 
-	private void mainDiag( int[][] sqTron, int ring, int N ) {
-		int start = N - getStart( N, ring ) - 1;
-		int end = getStart( N, ring );
+	protected void upsideDown( int[][] sq, int ring, int N ) {
+		flipRows( sq, ring, N );
+		flipHalfCols( sq, ring, N );
+	}
 
-		for ( int r = start; r >= end; --r ) {
-			int temp = sqTron[r][end];
-			sqTron[r][end] = sqTron[end][r];
-			sqTron[end][r] = temp;
+	protected void leftRight( int[][] sq, int ring, int N ) {
+		flipCols( sq, ring, N );
+		flipHalfRows( sq, ring, N );
+	}
+
+	protected void mainDiag( int[][] sq, int ring, int N ) {
+		int startIdx = ring;
+		int endIdx = N - ring - 1;
+		int[] rowCopy = copyRow( startIdx, sq );
+
+		for ( int col = startIdx; col <= endIdx; ++col ) {
+			sq[startIdx][col] = sq[col][startIdx];
+			sq[col][startIdx] = rowCopy[col];
 		}
 
-		for ( int c = end + 1; c < start; ++c ) {
-			int temp = sqTron[start][c];
-			sqTron[start][c] = sqTron[c][start];
-			sqTron[c][start] = temp;
+		rowCopy = copyRow( endIdx, sq );
+		for ( int col = startIdx + 1; col <= endIdx; ++col ) {
+			sq[endIdx][col] = sq[col][endIdx];
+			sq[col][endIdx] = rowCopy[col];
 		}
 	}
 
-	private void inverseDiag( int[][] sqTron, int ring, int N ) {
-		int start = getStart( N, ring );
-		int end = N - getStart( N, ring );
-		int lastCol = end - 1;
+	protected void inverseDiag( int[][] sq, int ring, int N ) {
+		int startIdx = ring;
+		int endIdx = N - ring - 1;
+		int[] rowCopy = copyRow( startIdx, sq );
 
-		for ( int r = start; r < end; ++r ) {
-			int temp = sqTron[start][r];
-			sqTron[start][r] = sqTron[lastCol][end - 1];
-			sqTron[lastCol][end - 1] = temp;
-			--lastCol;
+		int assCol = startIdx;
+		for ( int col = endIdx; col >= startIdx; --col ) {
+			sq[startIdx][assCol] = sq[col][endIdx];
+			sq[col][endIdx] = rowCopy[assCol];
+			++assCol;
 		}
 
-		lastCol = end - 2;
-		for ( int r = start + 1; r < end - 1; ++r ) {
-			int temp = sqTron[r][start];
-			sqTron[r][start] = sqTron[end - 1][lastCol];
-			sqTron[end - 1][lastCol] = temp;
-			--lastCol;
+		int[] colCopy = copyCol( startIdx, sq );
+		assCol = startIdx + 1;
+		for ( int col = endIdx - 1; col > startIdx; --col ) {
+			sq[assCol][startIdx] = sq[endIdx][col];
+			sq[endIdx][col] = colCopy[assCol];
+			++assCol;
 		}
+	}
+
+	private int[] copyCol( int col, int[][] sq ) {
+		int[] copy = new int[ sq.length ];
+
+		for ( int r = 0; r < sq.length; ++r ) {
+			copy[r] = sq[r][col];
+		}
+
+		return copy;
+	}
+
+	private int[] copyRow( int row, int[][] sq ) {
+		int[] copy = new int[ sq.length ];
+		System.arraycopy( sq[row], 0, copy, 0, sq.length );
+		return copy;
 	}
 
 	static class InputReader {
