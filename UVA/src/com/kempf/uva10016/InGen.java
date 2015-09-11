@@ -9,7 +9,7 @@ public class InGen {
 		Random randy = new Random( System.currentTimeMillis() );
 		System.out.println( C );
 		for ( int i = 0; i < C; ++i ) {
-			int N = randy.nextInt( 10 ) + 1;
+			int N = randy.nextInt( 100 ) + 1;
 			System.out.println( N );
 
 			for ( int j = 0; j < N; ++j ) {
