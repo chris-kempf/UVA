@@ -1,6 +1,9 @@
 package com.kempf.algo.cards;
 
+import java.io.BufferedReader;
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -8,15 +11,13 @@ import java.util.Map;
 import java.util.StringTokenizer;
 
 class Main {
+	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() {
-		String input;
-		StringTokenizer data;
+		InputReader reader = new InputReader( System.in );
 		Deck deck = new Deck();
 
-		while ( ( input = Main.readln( 255 ) ) != null ) {
-
-		}
+		System.out.print( buffer );
 	}
 
 	private static class Deck {
@@ -126,7 +127,10 @@ class Main {
 	}
 
 	private static enum Suit {
-		Clubs, Diamonds, Hearts, Spades;
+		Clubs,
+		Diamonds,
+		Hearts,
+		Spades;
 
 		public static Suit fromChar( char suite ) {
 			switch ( suite ) {
@@ -144,7 +148,31 @@ class Main {
 	}
 
 	private static enum Rank {
-		Two( 2 ), Three( 3 ), Four( 4 ), Five( 5 ), Six( 6 ), Seven( 7 ), Eight( 8 ), Nine( 9 ), Ten( 10 ), Jack( 11 ), Queen( 12 ), King( 13 ), Ace(
+		Two(
+				2 ),
+		Three(
+				3 ),
+		Four(
+				4 ),
+		Five(
+				5 ),
+		Six(
+				6 ),
+		Seven(
+				7 ),
+		Eight(
+				8 ),
+		Nine(
+				9 ),
+		Ten(
+				10 ),
+		Jack(
+				11 ),
+		Queen(
+				12 ),
+		King(
+				13 ),
+		Ace(
 				14 );
 
 		private int value;
@@ -190,29 +218,51 @@ class Main {
 
 	}
 
-	static String readln( int maxLg ) {
-		byte lin[] = new byte[ maxLg ];
-		int lg = 0, car = -1;
+	static class InputReader {
+		private BufferedReader reader;
+		private StringTokenizer tokenizer;
 
-		try {
-			while ( lg < maxLg ) {
-				car = System.in.read();
-				if ( ( car < 0 ) || ( car == '\n' ) )
-					break;
-				lin[lg++] += car;
-			}
-		} catch ( IOException e ) {
-			return ( null );
+		public InputReader( InputStream stream ) {
+			reader = new BufferedReader( new InputStreamReader( stream ) );
+			tokenizer = null;
 		}
 
-		if ( ( car < 0 ) && ( lg == 0 ) )
-			return ( null );
-		return ( new String( lin, 0, lg ) );
+		public String readln() throws IOException {
+			return reader.readLine();
+		}
+
+		public String next() {
+			while ( tokenizer == null || !tokenizer.hasMoreTokens() ) {
+				try {
+					tokenizer = new StringTokenizer( reader.readLine() );
+				} catch ( Throwable e ) {
+					return null;
+				}
+
+			}
+
+			return tokenizer.nextToken();
+		}
+
+		public int nextInt() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Integer.parseInt( next );
+		}
 	}
 
 	public static void main( String args[] ) {
-		Main myWork = new Main();
-		myWork.solve();
+		Main solver = new Main();
+
+		try {
+			solver.solve();
+		} catch ( Throwable t ) {
+			t.printStackTrace();
+		}
 	}
 
 }

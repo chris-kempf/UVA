@@ -17,10 +17,10 @@ class Main {
 
 		for ( int i = 0; i < cases; ++i ) {
 			BigInteger x = BigInteger.valueOf( reader.nextInt() );
-			int y = reader.nextInt();
-			BigInteger modulus = BigInteger.valueOf( reader.nextInt() );
+			BigInteger y = new BigInteger( reader.next() );
+			BigInteger m = BigInteger.valueOf( reader.nextInt() );
 
-			buffer.append( raise( x, y ).mod( modulus ) ).append( '\n' );
+			buffer.append( x.modPow( y, m ) ).append( '\n' );
 		}
 
 		System.out.print( buffer );
