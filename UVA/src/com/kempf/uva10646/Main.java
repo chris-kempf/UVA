@@ -4,9 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import java.util.StringTokenizer;
 
@@ -16,15 +14,48 @@ class Main {
 	void solve() {
 		InputReader reader = new InputReader( System.in );
 		Deck deck = new Deck();
+		int cases = reader.nextInt();
+
+		for ( int i = 1; i <= cases; ++i ) {
+			loadDeck( deck, reader );
+
+			deck.setTopCard( 26 );
+			int y = 0;
+			int burned = 0;
+			for ( int j = 0; j < 3; ++j ) {
+				Card top = deck.top();
+				int x = top.value();
+
+				++burned;
+				if ( top.value() == 2 || top.value() == 9 ) {
+					x = 10;
+				}
+
+				y += x;
+				burned += 10 - x;
+				deck.burn( 10 - x );
+			}
+
+			buffer.append( "Case " ).append( i ).append( ": " ).append( deck.cards[y + burned - 1].card ).append( '\n' );
+		}
 
 		System.out.print( buffer );
+	}
+
+	private void loadDeck( Deck deck, InputReader reader ) {
+		deck.clear();
+
+		for ( int i = 0; i < deck.deckSize; ++i ) {
+			deck.addCard( CardFactory.getCard( reader.next() ) );
+		}
 	}
 
 	private static class Deck {
 		private static final int DEFAULT_DECK_SIZE = 52;
 
-		private List<Card> cards = new ArrayList<Card>();
+		private Card[] cards;
 		private int deckSize;
+		private int idx;
 
 		public Deck() {
 			this( DEFAULT_DECK_SIZE );
@@ -32,18 +63,35 @@ class Main {
 
 		public Deck( int deckSize ) {
 			this.deckSize = deckSize;
+			cards = new Card[ deckSize ];
+		}
+
+		public Card top() {
+			return cards[--idx];
+		}
+
+		public void burn( int cards ) {
+			idx -= cards;
 		}
 
 		public void clear() {
-			cards.clear();
+			idx = 0;
+		}
+
+		public void setTopCard( int idx ) {
+			this.idx = idx;
 		}
 
 		public void addCard( Card card ) {
-			cards.add( card );
+			cards[idx++] = card;
+		}
+
+		public boolean empty() {
+			return idx == 0;
 		}
 
 		public boolean fullDeck() {
-			return cards.size() == deckSize;
+			return idx == deckSize;
 		}
 
 	}
@@ -76,6 +124,14 @@ class Main {
 			this.card = card;
 			rank = Rank.fromChar( card.charAt( 0 ) );
 			suit = Suit.fromChar( card.charAt( 1 ) );
+		}
+
+		public int value() {
+			if ( isFaceCard() ) {
+				return 10;
+			}
+
+			return rank.value;
 		}
 
 		public boolean isFaceCard() {
