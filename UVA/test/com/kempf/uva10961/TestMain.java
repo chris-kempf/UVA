@@ -23,9 +23,13 @@ public class TestMain extends TestCase {
 		Location loc = new Location( 1, 10 );
 		Location other = new Location( 20, 10 );
 		assertEquals( 19, loc.distance( other ) );
-		
+
 		other = new Location( 1, 567 );
 		assertEquals( 557, loc.distance( other ) );
+	}
+
+	public void testSegmentOverlap() {
+        
 	}
 
 }

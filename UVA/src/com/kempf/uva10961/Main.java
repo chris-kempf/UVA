@@ -7,65 +7,101 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
+	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		StringBuilder buffer = new StringBuilder( 16384 );
 		int cases = reader.nextInt();
 
 		for ( int i = 0; i < cases; ++i ) {
+			if ( i > 0 ) {
+				buffer.append( '\n' );
+			}
+
 			Location gioStart = new Location( reader.nextInt(), reader.nextInt() );
 			Location lepStart = new Location( reader.nextInt(), reader.nextInt() );
 
 			Path lepPath = loadPath( lepStart, reader );
 			Path other = loadPath( gioStart, reader );
+
+			if ( lepPath.collides( other ) ) {
+				buffer.append( "Yes\n" );
+			} else {
+				buffer.append( "No\n" );
+			}
 		}
+
+		System.out.print( buffer );
 	}
 
-	private Path loadPath( Location start, InputReader reader ) {
+	private Path loadPath( Location previousLoc, InputReader reader ) {
 		int stops = reader.nextInt();
-		Path path = new Path( start, stops );
+		Path path = new Path( stops );
 		int time = 0;
 
 		for ( int idx = 1; idx <= stops; ++idx ) {
-			Location next = new Location( reader.nextInt(), reader.nextInt() );
-			Location prev = path.locs[idx - 1];
+			Location nextLoc = new Location( reader.nextInt(), reader.nextInt() );
 
-			time += prev.distance( next );
-			next.time = time;
-
-			prev.bearing = Bearing.bearing( prev, next );
-			path.locs[idx] = next;
+			time += previousLoc.distance( nextLoc );
+			path.segments[idx - 1] = new PathSegment( previousLoc, nextLoc, time );
+			previousLoc = nextLoc;
 		}
 
 		return path;
 	}
 
 	protected static class Path {
-		private Location[] locs;
+		private PathSegment[] segments;
 
-		public Path( Location start, int numLocs ) {
-			locs = new Location[ numLocs + 1 ];
-			locs[0] = start;
+		public Path( int numLocs ) {
+			segments = new PathSegment[ numLocs ];
 		}
 
 		public boolean collides( Path other ) {
-			int time = 0;
-			Bearing bearing = Bearing.None;
-
-			for ( int i = 0; i < locs.length; ++i ) {
-
+			for ( PathSegment seg : segments ) {
+				for ( int i = 0; i < other.segments.length; ++i ) {
+					if ( seg.intersects( other.segments[i] ) ) {
+						return true;
+					}
+				}
 			}
 
 			return false;
 		}
 	}
 
+	protected static class PathSegment {
+		protected Location start;
+		protected Location end;
+		protected int startTime;
+		protected int endTime;
+		protected Bearing bearing;
+
+		public PathSegment( Location start, Location end, int startTime ) {
+			this.start = start;
+			this.end = end;
+			this.startTime = startTime;
+
+			endTime = startTime + end.distance( start );
+			bearing = Bearing.bearing( start, end );
+		}
+
+		public boolean intersects( PathSegment other ) {
+			if ( !timeOverlap( other ) ) {
+				return false;
+			}
+
+			return false;
+		}
+
+		protected boolean timeOverlap( PathSegment other ) {
+			return ( startTime <= other.startTime && endTime >= other.startTime ) || ( other.startTime <= startTime && other.endTime >= startTime );
+		}
+	}
+
 	protected static class Location {
-		private int time;
 		private int row;
 		private int col;
-		private Bearing bearing;
 
 		public Location( int row, int col ) {
 			this.row = row;
@@ -83,11 +119,61 @@ class Main {
 	}
 
 	protected static enum Bearing {
-		North,
-		West,
-		South,
-		East,
-		None;
+		North {
+			@Override
+			public boolean horizontal() {
+				return false;
+			}
+
+			@Override
+			public boolean vertical() {
+				return true;
+			}
+		},
+		West {
+			@Override
+			public boolean horizontal() {
+				return true;
+			}
+
+			@Override
+			public boolean vertical() {
+				return false;
+			}
+		},
+		South {
+			@Override
+			public boolean horizontal() {
+				return false;
+			}
+
+			@Override
+			public boolean vertical() {
+				return true;
+			}
+		},
+		East {
+			@Override
+			public boolean horizontal() {
+				return true;
+			}
+
+			@Override
+			public boolean vertical() {
+				return false;
+			}
+		},
+		None {
+			@Override
+			public boolean horizontal() {
+				return false;
+			}
+
+			@Override
+			public boolean vertical() {
+				return false;
+			}
+		};
 
 		public static Bearing bearing( Location start, Location end ) {
 			if ( start.row != end.row ) {
@@ -106,6 +192,10 @@ class Main {
 				return Bearing.None;
 			}
 		}
+
+		public abstract boolean horizontal();
+
+		public abstract boolean vertical();
 	}
 
 	static class InputReader {
