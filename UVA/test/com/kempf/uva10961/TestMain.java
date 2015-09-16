@@ -4,6 +4,7 @@ import junit.framework.TestCase;
 
 import com.kempf.uva10961.Main.Bearing;
 import com.kempf.uva10961.Main.Location;
+import com.kempf.uva10961.Main.PathSegment;
 
 public class TestMain extends TestCase {
 
@@ -28,8 +29,74 @@ public class TestMain extends TestCase {
 		assertEquals( 557, loc.distance( other ) );
 	}
 
-	public void testSegmentOverlap() {
-        
+	public void testSegment() {
+		Location start = new Location( 1, 10 );
+		Location end = new Location( 6, 10 );
+		PathSegment segment = new PathSegment( start, end, 5 );
+		assertEquals( 10, segment.endTime );
+		assertEquals( Bearing.South, segment.bearing );
 	}
 
+	public void testSegmentTimeOverlap() {
+		Location start = new Location( 1, 10 );
+		Location end = new Location( 6, 10 );
+		PathSegment one = new PathSegment( start, end, 5 );
+		PathSegment two = new PathSegment( start, end, 7 );
+
+		assertTrue( one.timeOverlap( two ) );
+
+		two = new PathSegment( start, end, 10 );
+		assertTrue( one.timeOverlap( two ) );
+
+		two = new PathSegment( start, end, 11 );
+		assertFalse( one.timeOverlap( two ) );
+	}
+
+	public void testCrossingSegmentOverlapTimeAndSpace() {
+		Location start1 = new Location( 1, 10 );
+		Location end1 = new Location( 6, 10 );
+		PathSegment one = new PathSegment( start1, end1, 5 );
+
+		Location start2 = new Location( 3, 7 );
+		Location end2 = new Location( 3, 13 );
+
+		PathSegment two = new PathSegment( start2, end2, 5 );
+		assertTrue( one.intersects( two ) );
+	}
+
+	public void testCrossingSegmentOverlapSpaceOnly() {
+		Location start1 = new Location( 1, 10 );
+		Location end1 = new Location( 6, 10 );
+		PathSegment one = new PathSegment( start1, end1, 5 );
+
+		Location start2 = new Location( 3, 7 );
+		Location end2 = new Location( 3, 13 );
+		PathSegment two = new PathSegment( start2, end2, 6 );
+
+		assertFalse( one.intersects( two ) );
+	}
+
+	public void testSameLineNorthSouthIntersection() {
+		Location start1 = new Location( 1, 10 );
+		Location end1 = new Location( 6, 10 );
+		PathSegment one = new PathSegment( start1, end1, 5 );
+
+		Location start2 = new Location( 1, 10 );
+		Location end2 = new Location( 6, 10 );
+		PathSegment two = new PathSegment( start2, end2, 5 );
+		
+		assertTrue( one.intersects( two ) );
+	}
+	
+	public void testSameLineNorthSouthIntersection2() {
+		Location start1 = new Location( 1, 10 );
+		Location end1 = new Location( 6, 10 );
+		PathSegment one = new PathSegment( start1, end1, 5 );
+
+		Location start2 = new Location( 4, 10 );
+		Location end2 = new Location( 1, 10 );
+		PathSegment two = new PathSegment( start2, end2, 6 );
+		
+		assertTrue( two.intersects( one ) );
+	}
 }

@@ -91,7 +91,69 @@ class Main {
 				return false;
 			}
 
+			return linesIntersect( other );
+		}
+
+		protected boolean linesIntersect( PathSegment other ) {
+			if ( possibleCrossingIntersection( other ) ) {
+				return checkCrossingIntersection( other );
+			}
+
+			if ( possibleSameLineIntersection( other ) ) {
+				return checkSameLineIntersection( other );
+			}
+
 			return false;
+		}
+
+		protected boolean checkSameLineIntersection( PathSegment other ) {
+			if ( bearing == other.bearing ) {
+				return start.row == other.start.row && start.col == other.start.col && startTime == other.startTime;
+			}
+
+			switch ( bearing ) {
+				case North :
+					if ( other.bearing != Bearing.South ) {
+						return false;
+					}
+					return haveIntersection( other, new Location( Math.abs( start.row - other.start.row ), start.col ) );
+
+				default:
+					return false;
+			}
+		}
+
+		protected boolean checkCrossingIntersection( PathSegment other ) {
+			switch ( bearing ) {
+				case North :
+				case South :
+					return haveIntersection( other, new Location( other.start.row, start.col ) );
+				case East :
+				case West :
+					return haveIntersection( other, new Location( start.row, other.start.col ) );
+				default:
+					return false;
+			}
+		}
+
+		protected boolean haveIntersection( PathSegment other, Location point ) {
+			if ( onSegment( point ) ) {
+				return startTime + other.start.distance( point ) == other.startTime + other.start.distance( point );
+			}
+
+			return false;
+		}
+
+		protected boolean onSegment( Location point ) {
+			return point.row >= start.row && point.col <= start.col && point.row <= end.row && point.col <= end.col;
+		}
+
+		protected boolean possibleSameLineIntersection( PathSegment other ) {
+			return bearing.isHorizontal() && other.bearing.isHorizontal() || bearing.isVertical() && other.bearing.isVertical();
+		}
+
+		protected boolean possibleCrossingIntersection( PathSegment other ) {
+			return bearing.isVertical() && other.bearing.isHorizontal() || bearing.isHorizontal() && other.bearing.isVertical();
 		}
 
 		protected boolean timeOverlap( PathSegment other ) {
@@ -121,56 +183,56 @@ class Main {
 	protected static enum Bearing {
 		North {
 			@Override
-			public boolean horizontal() {
-				return false;
+			public boolean isVertical() {
+				return true;
 			}
 
 			@Override
-			public boolean vertical() {
-				return true;
+			public boolean isHorizontal() {
+				return false;
 			}
 		},
 		West {
 			@Override
-			public boolean horizontal() {
-				return true;
+			public boolean isVertical() {
+				return false;
 			}
 
 			@Override
-			public boolean vertical() {
-				return false;
+			public boolean isHorizontal() {
+				return true;
 			}
 		},
 		South {
 			@Override
-			public boolean horizontal() {
-				return false;
+			public boolean isVertical() {
+				return true;
 			}
 
 			@Override
-			public boolean vertical() {
-				return true;
+			public boolean isHorizontal() {
+				return false;
 			}
 		},
 		East {
 			@Override
-			public boolean horizontal() {
-				return true;
+			public boolean isVertical() {
+				return false;
 			}
 
 			@Override
-			public boolean vertical() {
-				return false;
+			public boolean isHorizontal() {
+				return true;
 			}
 		},
 		None {
 			@Override
-			public boolean horizontal() {
+			public boolean isVertical() {
 				return false;
 			}
 
 			@Override
-			public boolean vertical() {
+			public boolean isHorizontal() {
 				return false;
 			}
 		};
@@ -193,9 +255,9 @@ class Main {
 			}
 		}
 
-		public abstract boolean horizontal();
+		public abstract boolean isVertical();
 
-		public abstract boolean vertical();
+		public abstract boolean isHorizontal();
 	}
 
 	static class InputReader {

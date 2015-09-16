@@ -19,7 +19,7 @@ class Main {
 			if ( "xyz".equals( hand ) ) {
 				break;
 			}
-			
+
 			BridgeHand bh = new BridgeHand( new StringTokenizer( hand ) );
 
 			if ( bh.score < 14 ) {
@@ -88,7 +88,7 @@ class Main {
 
 		private void score() {
 			for ( Card card : cards ) {
-				int currentSuitCount = suitCount[card.suit.ordinal()];
+				int currentSuitCount = suitCount[card.suit.ordinal()] - 1;
 
 				switch ( card.rank ) {
 					case Ace :
