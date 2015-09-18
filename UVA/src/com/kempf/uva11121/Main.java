@@ -15,20 +15,40 @@ class Main {
 		int cases = reader.nextInt();
 
 		for ( int i = 1; i <= cases; ++i ) {
-			aux.setLength( 0 );
-			int n = reader.nextInt();
-
-			while ( n != 0 ) {
-				int rem = Math.abs( n % 2 );
-				aux.insert( 0, rem );
-
-				n /= -2;
-			}
-
-			buffer.append( aux.toString() ).append( '\n' );
+			buffer.append( "Case #" ).append( i ).append( ": " );
+			negaBinary( reader.nextInt() );
 		}
 
 		System.out.print( buffer );
+	}
+
+	private void negaBinary( long n ) {
+		aux.setLength( 0 );
+
+		while ( true ) {
+			if ( n == 0 ) {
+				aux.append( "0" );
+				break;
+			}
+			if ( n == 1 ) {
+				aux.append( "1" );
+				break;
+			}
+			if ( n == -1 ) {
+				aux.append( "11" );
+				break;
+			}
+			if ( n % 2 == 0 ) {
+				n /= -2;
+				aux.append( "0" );
+			} else {
+				n--;
+				n /= -2;
+				aux.append( "1" );
+			}
+		}
+
+		buffer.append( aux.reverse().toString() ).append( '\n' );
 	}
 
 	static class InputReader {
