@@ -12,6 +12,7 @@ class Main {
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
+		String burn;
 
 		for ( int i = 0; i < cases; ++i ) {
 			if ( i > 0 ) {
@@ -24,10 +25,22 @@ class Main {
 			Path lepPath = loadPath( lepStart, reader );
 			Path other = loadPath( gioStart, reader );
 
+			while ( ( burn = reader.readln() ) != null ) {
+				if ( burn.isEmpty() ) {
+					break;
+				}
+			}
+			
+//			if ( other.collides( lepPath ) ) {
+//				buffer.append( "No\n" );
+//			} else {
+//				buffer.append( "Yes\n" );
+//			}
+			
 			if ( lepPath.collides( other ) ) {
-				buffer.append( "Yes\n" );
-			} else {
 				buffer.append( "No\n" );
+			} else {
+				buffer.append( "Yes\n" );
 			}
 		}
 
@@ -42,8 +55,8 @@ class Main {
 		for ( int idx = 1; idx <= stops; ++idx ) {
 			Location nextLoc = new Location( reader.nextInt(), reader.nextInt() );
 
-			time += previousLoc.distance( nextLoc );
 			path.segments[idx - 1] = new PathSegment( previousLoc, nextLoc, time );
+			time += previousLoc.distance( nextLoc );
 			previousLoc = nextLoc;
 		}
 
@@ -52,15 +65,23 @@ class Main {
 
 	protected static class Path {
 		private PathSegment[] segments;
+		private int endTime;
 
 		public Path( int numLocs ) {
 			segments = new PathSegment[ numLocs ];
 		}
 
 		public boolean collides( Path other ) {
-			for ( PathSegment seg : segments ) {
-				for ( int i = 0; i < other.segments.length; ++i ) {
-					if ( seg.intersects( other.segments[i] ) ) {
+			PathSegment end = segments[segments.length - 1];
+			endTime = end.endTime;
+
+			for ( int i = 0; i < segments.length; ++i ) {
+				PathSegment seg = segments[i];
+
+				for ( int j = 0; j < other.segments.length; ++j ) {
+					int intersect = seg.intersectionTime( other.segments[j] );
+
+					if ( intersect != PathSegment.NO_INTERSECTION && intersect != endTime ) {
 						return true;
 					}
 				}
@@ -71,6 +92,8 @@ class Main {
 	}
 
 	protected static class PathSegment {
+		private static final int NO_INTERSECTION = -1;
+
 		protected Location start;
 		protected Location end;
 		protected int startTime;
@@ -86,66 +109,185 @@ class Main {
 			bearing = Bearing.bearing( start, end );
 		}
 
-		public boolean intersects( PathSegment other ) {
-			if ( !timeOverlap( other ) ) {
-				return false;
-			}
-
-			return linesIntersect( other );
+		public int length() {
+			return start.distance( end );
 		}
 
-		protected boolean linesIntersect( PathSegment other ) {
+		public int intersectionTime( PathSegment other ) {
+			if ( !timeOverlap( other ) ) {
+				return NO_INTERSECTION;
+			}
+
+			return lineIntersectionTime( other );
+		}
+
+		protected int lineIntersectionTime( PathSegment other ) {
 			if ( possibleCrossingIntersection( other ) ) {
-				return checkCrossingIntersection( other );
+				return crossingIntersectionTime( other );
 			}
 
 			if ( possibleSameLineIntersection( other ) ) {
-				return checkSameLineIntersection( other );
+				return sameLineIntersectionTime( other );
 			}
 
-			return false;
+			return NO_INTERSECTION;
 		}
 
-		protected boolean checkSameLineIntersection( PathSegment other ) {
+		protected int sameLineIntersectionTime( PathSegment other ) {
 			if ( bearing == other.bearing ) {
-				return start.row == other.start.row && start.col == other.start.col && startTime == other.startTime;
+				if ( start.row == other.start.row && start.col == other.start.col && startTime == other.startTime ) {
+					return this.startTime;
+				}
+
+				return NO_INTERSECTION;
 			}
 
-			switch ( bearing ) {
-				case North :
-					if ( other.bearing != Bearing.South ) {
-						return false;
-					}
-					return haveIntersection( other, new Location( Math.abs( start.row - other.start.row ), start.col ) );
-
-				default:
-					return false;
+			if ( start.row == other.start.row && start.col == other.start.col && startTime == other.startTime ) {
+				return this.startTime;
 			}
+
+			return haveSameLineIntersection( other );
 		}
 
-		protected boolean checkCrossingIntersection( PathSegment other ) {
+		protected int crossingIntersectionTime( PathSegment other ) {
 			switch ( bearing ) {
 				case North :
 				case South :
-					return haveIntersection( other, new Location( other.start.row, start.col ) );
+					return haveCrossingIntersection( other, new Location( other.start.row, start.col ) );
 				case East :
 				case West :
-					return haveIntersection( other, new Location( start.row, other.start.col ) );
+					return haveCrossingIntersection( other, new Location( start.row, other.start.col ) );
 				default:
-					return false;
+					return NO_INTERSECTION;
 			}
 		}
 
-		protected boolean haveIntersection( PathSegment other, Location point ) {
-			if ( onSegment( point ) ) {
-				return startTime + other.start.distance( point ) == other.startTime + other.start.distance( point );
+		protected int haveSameLineIntersection( PathSegment other ) {
+			if ( bearing == Bearing.South && other.bearing == Bearing.North ) {
+				if ( !onSameCol( other ) ) {
+					return NO_INTERSECTION;
+				}
+
+				return haveSameLineNorthSouthIntersection( other );
 			}
 
-			return false;
+			if ( bearing == Bearing.North && other.bearing == Bearing.South ) {
+				if ( !onSameCol( other ) ) {
+					return NO_INTERSECTION;
+				}
+
+				return other.haveSameLineNorthSouthIntersection( this );
+			}
+
+			if ( bearing == Bearing.East && other.bearing == Bearing.West ) {
+				if ( !onSameRow( other ) ) {
+					return NO_INTERSECTION;
+				}
+
+				return haveSameLineEastWestIntersection( other );
+			}
+
+			if ( bearing == Bearing.West && other.bearing == Bearing.East ) {
+				if ( !onSameRow( other ) ) {
+					return NO_INTERSECTION;
+				}
+
+				return other.haveSameLineEastWestIntersection( this );
+			}
+
+			return NO_INTERSECTION;
+		}
+
+		protected int haveSameLineEastWestIntersection( PathSegment other ) {
+			if ( onSegment( other.start ) || onSegment( other.end ) || other.onSegment( start ) || other.onSegment( end ) ) {
+				int row = (int) start.row;
+				Location segStart = null;
+				Location segEnd = null;
+
+				if ( start.col <= other.end.col ) {
+					segStart = new Location( row, other.end.col );
+				} else {
+					segStart = new Location( row, start.col );
+				}
+
+				if ( end.col >= other.start.col ) {
+					segEnd = new Location( row, other.start.col );
+				} else {
+					segEnd = new Location( row, end.col );
+				}
+
+				int intersectTime = startTime + start.distance( segStart );
+				if ( intersectTime == other.startTime + other.start.distance( segEnd ) ) {
+					return intersectTime;
+				}
+
+				return NO_INTERSECTION;
+			}
+
+			return NO_INTERSECTION;
+		}
+
+		protected int haveSameLineNorthSouthIntersection( PathSegment other ) {
+			if ( onSegment( other.start ) || onSegment( other.end ) || other.onSegment( start ) || other.onSegment( end ) ) {
+				int col = (int) start.col;
+				Location segStart = null;
+				Location segEnd = null;
+
+				if ( start.row <= other.end.row ) {
+					segStart = new Location( other.end.row, col );
+				} else {
+					segStart = new Location( start.row, col );
+				}
+
+				if ( end.row >= other.start.row ) {
+					segEnd = new Location( other.start.row, col );
+				} else {
+					segEnd = new Location( start.row, col );
+				}
+
+				int intersectionTime = startTime + start.distance( segStart );
+				if ( intersectionTime == other.startTime + other.start.distance( segEnd ) ) {
+					return intersectionTime;
+				}
+
+				return NO_INTERSECTION;
+			}
+
+			return NO_INTERSECTION;
+		}
+
+		protected boolean onSameCol( PathSegment other ) {
+			return start.col == other.start.col;
+		}
+
+		protected boolean onSameRow( PathSegment other ) {
+			return start.row == other.start.row;
+		}
+
+		protected int haveCrossingIntersection( PathSegment other, Location point ) {
+			if ( onSegment( point ) ) {
+				if ( startTime + start.distance( point ) == other.startTime + other.start.distance( point ) ) {
+					return startTime + start.distance( point );
+				}
+			}
+
+			return NO_INTERSECTION;
 		}
 
 		protected boolean onSegment( Location point ) {
-			return point.row >= start.row && point.col <= start.col && point.row <= end.row && point.col <= end.col;
+			if ( !point.collinear( start, end ) ) {
+				return false;
+			}
+
+			if ( start.compareTo( end ) < 0 ) {
+				return onSegment( start, end, point );
+			} else {
+				return onSegment( end, start, point );
+			}
+		}
+
+		protected boolean onSegment( Location start, Location end, Location point ) {
+			return point.row >= start.row && point.col >= start.col && point.row <= end.row && point.col <= end.col;
 		}
 
 		protected boolean possibleSameLineIntersection( PathSegment other ) {
@@ -161,21 +303,42 @@ class Main {
 		}
 	}
 
-	protected static class Location {
-		private int row;
-		private int col;
+	protected static class Location implements Comparable<Location> {
+		protected long row;
+		protected long col;
 
-		public Location( int row, int col ) {
+		public Location( long row, long col ) {
 			this.row = row;
 			this.col = col;
 		}
 
 		public int distance( Location other ) {
 			if ( col - other.col == 0 ) {
-				return Math.abs( row - other.row );
+				return (int) Math.abs( row - other.row );
 			} else {
-				return Math.abs( col - other.col );
+				return (int) Math.abs( col - other.col );
 			}
+		}
+
+		public boolean collinear( Location B, Location C ) {
+			return row * ( B.col - C.col ) + B.row * ( C.col - col ) + C.row * ( col - B.col ) == 0;
+		}
+
+		private boolean onSameRow( Location o ) {
+			return row == o.row;
+		}
+
+		private boolean onSameCol( Location o ) {
+			return col == o.col;
+		}
+
+		@Override
+		public int compareTo( Location o ) {
+			if ( onSameCol( o ) ) {
+				return (int) ( row - o.row );
+			}
+
+			return (int) ( col - o.col );
 		}
 
 	}
