@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Stack;
 import java.util.StringTokenizer;
 
 class Main {
@@ -36,25 +37,26 @@ class Main {
 		private void assemble( String exp, StringBuilder buffer ) {
 			int len = exp.length();
 			char[] expar = exp.toCharArray();
+			boolean registerEmpty = true;
+			int registerId = 0;
 
+			Stack<Character> ops = new Stack<Character>();
 			for ( int i = 0; i < len; ++i ) {
 				char token = expar[i];
 				AssOp op = AssOp.parse( token );
 
-				if ( op != null ) {
-                       
-				} else {
-
-				}
+			    
 			}
+			
+//			buffer.append( AssOp.ST ).append( " $" ).append( registerId ).append( '\n' );
 		}
 
 		private char lookahead( int spaces, char[] exp, int curIdx ) {
-             if ( curIdx + spaces < exp.length ) {
-            	 return exp[curIdx + spaces];
-             }
-             
-             return 0;
+			if ( curIdx + spaces < exp.length ) {
+				return exp[curIdx + spaces];
+			}
+
+			return 0;
 		}
 	}
 
@@ -65,6 +67,7 @@ class Main {
 		M,
 		D,
 		N,
+		Operand,
 		ST;
 
 		public static AssOp parse( char ch ) {
@@ -80,7 +83,7 @@ class Main {
 				case '@' :
 					return N;
 				default:
-					return null;
+					return Operand;
 			}
 		}
 	}
