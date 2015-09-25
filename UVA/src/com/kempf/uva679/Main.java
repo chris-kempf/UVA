@@ -7,17 +7,30 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
+	private static int[] leaves;
+
+	static {
+		leaves = new int[ 21 ];
+		leaves[1] = 1;
+
+		for ( int i = 2; i < leaves.length; ++i ) {
+			leaves[i] = leaves[i - 1] << 1;
+		}
+	}
+
+	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
 
 		for ( int i = 0; i < cases; ++i ) {
-			int height = reader.nextInt();
+			int depth = reader.nextInt();
 			int ball = reader.nextInt();
 
+			
 			int spot = 1;
-			for ( int j = 0; j < height; ++j ) {
+			for ( int j = 0; j < depth; ++j ) {
 				if ( ball % 2 == 0 ) {
 					spot *= 2;
 				} else {
