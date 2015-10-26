@@ -4,29 +4,57 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.LinkedList;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
+	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
-		LinkedList<String> turt = new LinkedList<String>();
+		List<String> original = new ArrayList<String>();
+		List<String> desired = new ArrayList<String>();
 
 		for ( int i = 0; i < cases; ++i ) {
 			int tc = reader.nextInt();
-			turt.clear();
+			original.clear();
 
 			for ( int j = 0; j < tc; ++j ) {
-               
+				original.add( reader.readln() );
 			}
 
+			for ( int j = 0; j < tc; ++j ) {
+				desired.add( reader.readln() );
+			}
+
+			order( original, desired );
+			buffer.append( '\n' );
+		}
+
+		System.out.print( buffer );
+	}
+
+	private void order( List<String> original, List<String> desired ) {
+		int endIdx = original.size() - 1;
+
+		for ( int i = endIdx; i >= 0; --i ) {
+			String shell = desired.get( i );
+
+			if ( !shell.equals( original.get( i ) ) ) {
+				for ( int j = endIdx; j > 0; --j ) {
+					if ( shell.equals( original.get( j ) ) ) {
+						original.remove( j );
+						original.add( 0, shell );
+						buffer.append( shell ).append( '\n' );
+						break;
+					}
+				}
+			}
 		}
 	}
 
-	
-	
 	static class InputReader {
 		private BufferedReader reader;
 		private StringTokenizer tokenizer;
