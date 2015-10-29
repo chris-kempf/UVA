@@ -51,25 +51,34 @@ class Main {
 	private void process( SymbolTable table, int[][] adjMatrix, String start, int ttl, int caseid ) {
 		Set<String> reachable = new HashSet<String>();
 		Stack<State> bfsStack = new Stack<State>();
-		bfsStack.add( new State( start, ttl ) );
+
+		if ( table.contains( start ) ) {
+			bfsStack.add( new State( start, ttl ) );
+		}
+
+		int vertCount = table.getSymbolCount();
+		int[] ttlForVert = ttlArrival( table );
 
 		while ( !bfsStack.isEmpty() ) {
 			State next = bfsStack.pop();
-			if ( reachable.contains( next ) ) {
-				continue;
-			}
-			
 			reachable.add( next.node );
 
 			if ( next.ttl > 0 ) {
+				int nextTtl = next.ttl - 1;
 				int vidx = table.getIdForSymbol( next.node );
 
-				for ( int k = 0; k < 30; ++k ) {
+				for ( int k = 0; k < vertCount; ++k ) {
 					if ( adjMatrix[vidx][k] == 1 ) {
 						String node = table.getSymbolForId( k );
-						
+
 						if ( !reachable.contains( node ) ) {
-							bfsStack.push( new State( node, next.ttl - 1 ) );
+							bfsStack.push( new State( node, nextTtl ) );
+							ttlForVert[k] = nextTtl;
+						} else {
+							if ( ttlForVert[k] < nextTtl ) {
+								bfsStack.push( new State( node, nextTtl ) );
+								ttlForVert[k] = nextTtl;
+							}
 						}
 					}
 				}
@@ -79,6 +88,17 @@ class Main {
 		int unreachable = table.getSymbolCount() - reachable.size();
 		buffer.append( "Case " ).append( caseid ).append( ": " ).append( unreachable ).append( " nodes not reachable from node " ).append( start )
 				.append( " with TTL = " ).append( ttl ).append( ".\n" );
+	}
+
+	private int[] ttlArrival( SymbolTable table ) {
+		int verts = table.getSymbolCount();
+		int[] ttl = new int[ verts ];
+
+		for ( int i = 0; i < verts; ++i ) {
+			ttl[i] = verts + 1;
+		}
+
+		return ttl;
 	}
 
 	private static class State {
@@ -99,6 +119,10 @@ class Main {
 
 		public int getSymbolCount() {
 			return nameToId.size();
+		}
+
+		public boolean contains( String symbol ) {
+			return nameToId.containsKey( symbol );
 		}
 
 		public String getSymbolForId( int id ) {
