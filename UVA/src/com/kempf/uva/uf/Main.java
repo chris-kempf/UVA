@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.StringTokenizer;
@@ -18,6 +19,16 @@ public class Main {
 	public class UF {
 		private int[] id;
 		private int[] sz;
+
+		public UF( int N ) {
+			id = new int[ N ];
+			for ( int i = 0; i < N; ++i ) {
+				id[i] = i;
+			}
+
+			sz = new int[ N ];
+			Arrays.fill( sz, 1 );
+		}
 
 		public UF( int[] id, int[] sz ) {
 			this.id = id;

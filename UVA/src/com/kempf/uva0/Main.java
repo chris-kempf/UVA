@@ -43,6 +43,16 @@ class Main {
 			return tokenizer.nextToken();
 		}
 
+		public double nextDouble() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Double.parseDouble( next );
+		}
+
 		public int nextInt() {
 			String next = next();
 
