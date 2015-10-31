@@ -35,9 +35,10 @@ class Main {
 		System.out.print( buffer );
 	}
 
+	//TODO change to dfs
 	private void type( char[] message, char[][] keys, int rows, int cols ) {
-		int minStrokes = Integer.MAX_VALUE;
 		int mlen = message.length;
+		int[] dists = shortest( mlen );
 		Queue<State> bfs = new LinkedList<State>();
 		bfs.add( new State( 0, 0, 0, 0, new StateManager() ) );
 
@@ -45,29 +46,41 @@ class Main {
 			State cur = bfs.remove();
 
 			if ( cur.idx == mlen ) {
-				if ( cur.strokes < minStrokes ) {
-					minStrokes = cur.strokes;
+				if ( cur.strokes < dists[mlen - 1] ) {
+					dists[mlen - 1] = cur.strokes;
 				}
 			} else {
 				char targ = message[cur.idx];
 
 				if ( targ == keys[cur.row][cur.col] ) {
-					bfs.add( new State( cur.idx + 1, cur.strokes + 1, cur.row, cur.col, new StateManager( targ ) ) );
+					if ( cur.strokes <= dists[cur.idx] ) {
+						dists[cur.idx] = cur.strokes;
+						bfs.add( new State( cur.idx + 1, cur.strokes + 1, cur.row, cur.col, new StateManager( targ ) ) );
+					}
 				} else {
 					cur.manager.visit( keys[cur.row][cur.col] );
+					int nextStroke = cur.strokes + 1;
 
-					for ( int d = 0; d < State.dr.length; ++d ) {
-						State next = cur.next( keys, State.dr[d], State.dc[d], rows, cols );
+					if ( nextStroke < dists[cur.idx + 1] ) {
+						for ( int d = 0; d < State.dr.length; ++d ) {
+							State next = cur.next( keys, State.dr[d], State.dc[d], rows, cols );
 
-						if ( next != State.INVALID ) {
-							bfs.add( next );
+							if ( next != State.INVALID ) {
+								bfs.add( next );
+							}
 						}
 					}
 				}
 			}
 		}
 
-		buffer.append( minStrokes ).append( '\n' );
+		buffer.append( dists[mlen - 1] ).append( '\n' );
+	}
+
+	private int[] shortest( int len ) {
+		int[] dists = new int[ len + 1 ];
+		Arrays.fill( dists, Integer.MAX_VALUE );
+		return dists;
 	}
 
 	private static class State {
