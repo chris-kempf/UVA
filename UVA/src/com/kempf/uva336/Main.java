@@ -50,17 +50,17 @@ class Main {
 
 	private void process( SymbolTable table, int[][] adjMatrix, String start, int ttl, int caseid ) {
 		Set<String> reachable = new HashSet<String>();
-		Stack<State> bfsStack = new Stack<State>();
+		Stack<State> dfsStack = new Stack<State>();
 
 		if ( table.contains( start ) ) {
-			bfsStack.add( new State( start, ttl ) );
+			dfsStack.add( new State( start, ttl ) );
 		}
 
 		int vertCount = table.getSymbolCount();
 		int[] ttlForVert = ttlArrival( table );
 
-		while ( !bfsStack.isEmpty() ) {
-			State next = bfsStack.pop();
+		while ( !dfsStack.isEmpty() ) {
+			State next = dfsStack.pop();
 			reachable.add( next.node );
 
 			if ( next.ttl > 0 ) {
@@ -72,11 +72,11 @@ class Main {
 						String node = table.getSymbolForId( k );
 
 						if ( !reachable.contains( node ) ) {
-							bfsStack.push( new State( node, nextTtl ) );
+							dfsStack.push( new State( node, nextTtl ) );
 							ttlForVert[k] = nextTtl;
 						} else {
 							if ( ttlForVert[k] < nextTtl ) {
-								bfsStack.push( new State( node, nextTtl ) );
+								dfsStack.push( new State( node, nextTtl ) );
 								ttlForVert[k] = nextTtl;
 							}
 						}
