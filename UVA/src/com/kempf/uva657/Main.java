@@ -12,6 +12,7 @@ import java.util.StringTokenizer;
 
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private boolean[][] seen;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -26,6 +27,7 @@ class Main {
 				break;
 			}
 
+			seen = new boolean[ R ][ C ];
 			throwVals.clear();
 			buffer.append( "Throw " ).append( throwid++ ).append( '\n' );
 			char[][] grid = new char[ R ][];
@@ -35,11 +37,12 @@ class Main {
 
 			for ( int r = 0; r < R; ++r ) {
 				for ( int c = 0; c < C; ++c ) {
-					if ( grid[r][c] == '*' ) {
+					if ( !seen[r][c] && ( grid[r][c] == '*' || grid[r][c] == 'X' ) ) {
 						throwVals.add( floodDie( grid, new Coord( r, c ), R, C ) );
 					}
 				}
 			}
+
 			Collections.sort( throwVals );
 			for ( int i = 0, limit = throwVals.size(); i < limit; ++i ) {
 				if ( i > 0 ) {
@@ -63,29 +66,38 @@ class Main {
 		while ( !flood.isEmpty() ) {
 			Coord next = flood.pop();
 
+			if ( seen[next.r][next.c] ) {
+				continue;
+			}
+
 			if ( grid[next.r][next.c] == '*' ) {
-				grid[next.r][next.c] = '.';
+				seen[next.r][next.c] = true;
 				flood.addAll( next.surrounds( R, C ) );
 			} else if ( grid[next.r][next.c] == 'X' ) {
 				++pips;
 				flood.addAll( next.surrounds( R, C ) );
-				floodPips( grid, next, R, C );
+				floodPips( grid, next, R, C, flood );
 			}
 		}
 
 		return pips;
 	}
 
-	private void floodPips( char[][] grid, Coord start, int R, int C ) {
+	private void floodPips( char[][] grid, Coord start, int R, int C, Stack<Coord> mainFlood ) {
 		Stack<Coord> flood = new Stack<Coord>();
 		flood.push( start );
 
 		while ( !flood.isEmpty() ) {
 			Coord next = flood.pop();
+			if ( seen[next.r][next.c] ) {
+				continue;
+			}
 
 			if ( grid[next.r][next.c] == 'X' ) {
-				grid[next.r][next.c] = '.';
+				seen[next.r][next.c] = true;
 				flood.addAll( next.surrounds( R, C ) );
+			} else if ( grid[next.r][next.c] == '*' ) {
+				mainFlood.add( next );
 			}
 		}
 	}
