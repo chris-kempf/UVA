@@ -21,6 +21,22 @@ class Main {
 		return new Point( reader.nextDouble(), reader.nextDouble() );
 	}
 
+	protected static class Segment {
+		private Point a;
+		private Point b;
+
+		public Segment( Point a, Point b ) {
+			this.a = a;
+			this.b = b;
+		}
+
+		public boolean intersect( Segment other ) {
+
+			return false;
+		}
+
+	}
+
 	protected static class Line {
 		private static final double EPS = 1e-8;
 		private double slope;

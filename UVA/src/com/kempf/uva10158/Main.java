@@ -4,154 +4,156 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 public class Main {
 
-	private static final int MAX = 10000;
-	private static int[] SELVES = new int[ MAX ];
-	private static int[] SZ = new int[ MAX ];
-
-	static {
-		for ( int i = 0; i < SELVES.length; ++i ) {
-			SELVES[i] = i;
-			SZ[i] = 1;
-		}
-	}
-
 	void solve() throws IOException {
-		InputReader reader = new InputReader( System.in );
-		int[] friends = new int[ MAX ];
-		int[] szFriends = new int[ MAX ];
-		int[] enemies = new int[ MAX ];
-		int[] szEnemies = new int[ MAX ];
-
-		int n = reader.nextInt();
-		System.arraycopy( SELVES, 0, friends, 0, n );
-		System.arraycopy( SZ, 0, szFriends, 0, n );
-		UF ufFriends = new UF( friends, szFriends );
-
-		System.arraycopy( SELVES, 0, enemies, 0, n );
-		System.arraycopy( SZ, 0, szEnemies, 0, n );
-		UF ufEnemies = new UF( enemies, szEnemies );
+		FastIntInputReader reader = new FastIntInputReader( System.in );
+		StringBuilder buffer = new StringBuilder( 8096 );
+		int people = reader.nextInt();
+		Negotiator negs = new SetNegotiator();
 
 		while ( true ) {
 			int c = reader.nextInt();
-			int x = reader.nextInt();
-			int y = reader.nextInt();
+			int p = reader.nextInt();
+			int q = reader.nextInt();
 
-			if ( c == 0 && x == 0 && y == 0 ) {
+			if ( c == 0 && p == 0 && q == 0 ) {
 				break;
 			}
 
+			int sf = 0;
 			switch ( c ) {
 				case 1 :
-					if ( ufEnemies.connected( x, y ) ) {
-						System.out.println( -1 );
-					} else {
-						ufFriends.union( x, y );
+					sf = negs.setFriends( p, q );
+
+					if ( sf == -1 ) {
+						buffer.append( -1 ).append( '\n' );
 					}
+
 					break;
 				case 2 :
-					if ( ufFriends.connected( x, y ) ) {
-						System.out.println( -1 );
-					} else {
-						ufEnemies.union( x, y );
+					sf = negs.setEnemies( p, q );
+
+					if ( sf == -1 ) {
+						buffer.append( -1 ).append( '\n' );
 					}
+
 					break;
 				case 3 :
-					if ( ufFriends.connected( x, y ) ) {
-						System.out.println( 1 );
-					} else {
-						System.out.println( 0 );
-					}
+					buffer.append( negs.areFriends( p, q ) ).append( '\n' );
+
 					break;
 				case 4 :
-					if ( ufEnemies.connected( x, y ) ) {
-						System.out.println( 1 );
-					} else {
-						System.out.println( 0 );
-					}
+					buffer.append( negs.areEnemies( p, q ) ).append( '\n' );
 			}
 		}
+
+		System.out.print( buffer );
 	}
 
-	public class UF {
-		private int[] id;
-		private int[] sz;
+	private static class SetNegotiator implements Negotiator {
+		private Set<Integer> friends = new HashSet<Integer>();
+		private Set<Integer> enemies = new HashSet<Integer>();
 
-		public UF( int[] id, int[] sz ) {
-			this.id = id;
-			this.sz = sz;
-		}
-
-		private int root( int i ) {
-			while ( i != id[i] ) {
-				id[i] = id[id[i]];
-				i = id[i];
-			}
-
-			return i;
-		}
-
-		public int size( int p ) {
-			return sz[root( p )];
-		}
-
-		public boolean connected( int p, int q ) {
-			return root( p ) == root( q );
-		}
-
-		public void union( int p, int q ) {
-			int i = root( p );
-			int j = root( q );
-
-			if ( i == j ) {
-				return;
-			}
-
-			if ( sz[i] < sz[j] ) {
-				id[i] = j;
-				sz[j] += sz[i];
-			} else {
-				id[j] = i;
-				sz[i] += sz[j];
-			}
-		}
-	}
-
-	static class InputReader {
-		private BufferedReader reader;
-		private StringTokenizer tokenizer;
-
-		public InputReader( InputStream stream ) {
-			reader = new BufferedReader( new InputStreamReader( stream ) );
-			tokenizer = null;
-		}
-
-		public String next() {
-			while ( tokenizer == null || !tokenizer.hasMoreTokens() ) {
-				try {
-					tokenizer = new StringTokenizer( reader.readLine() );
-				} catch ( Throwable e ) {
-					return null;
-				}
-
-			}
-
-			return tokenizer.nextToken();
-		}
-
-		public int nextInt() {
-			String next = next();
-
-			if ( next == null ) {
+		@Override
+		public int setFriends( int x, int y ) {
+			if ( enemies.contains( x ) && enemies.contains( y ) ) {
 				return -1;
 			}
 
-			return Integer.parseInt( next );
+			friends.add( x );
+			friends.add( y );
+			return 0;
+		}
+
+		@Override
+		public int setEnemies( int x, int y ) {
+			if ( friends.contains( x ) && friends.contains( y ) ) {
+				return -1;
+			}
+
+			enemies.add( x );
+			enemies.add( y );
+			return 0;
+		}
+
+		@Override
+		public int areFriends( int x, int y ) {
+			// TODO Auto-generated method stub
+			return 0;
+		}
+
+		@Override
+		public int areEnemies( int x, int y ) {
+			// TODO Auto-generated method stub
+			return 0;
+		}
+
+	}
+
+	private static class Person {
+		private Set<Integer> friends = new HashSet<Integer>();
+		private Set<Integer> enemies = new HashSet<Integer>();
+
+	}
+
+	private static interface Negotiator {
+
+		public int setFriends( int x, int y );
+
+		public int setEnemies( int x, int y );
+
+		public int areFriends( int x, int y );
+
+		public int areEnemies( int x, int y );
+
+	}
+
+	static class FastIntInputReader {
+		private BufferedReader reader;
+		private int idx;
+		private String next;
+		private int len;
+
+		public FastIntInputReader( InputStream stream ) {
+			reader = new BufferedReader( new InputStreamReader( stream ) );
+		}
+
+		public void next() throws IOException {
+			next = reader.readLine().trim();
+			idx = 0;
+			len = next.length();
+		}
+
+		public int nextInt() throws IOException {
+			if ( next == null || idx >= len ) {
+				next();
+			}
+
+			while ( idx < len && next.charAt( idx ) == ' ' ) {
+				++idx;
+			}
+
+			int num = 0;
+			char ch;
+			boolean neg = false;
+			while ( idx < len && ( ch = next.charAt( idx ) ) != ' ' ) {
+				if ( ch == '-' ) {
+					neg = true;
+				} else {
+					num *= 10;
+					num += ch - 48;
+				}
+
+				++idx;
+			}
+
+			return neg ? -num : num;
 		}
 	}
 
