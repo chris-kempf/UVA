@@ -15,6 +15,7 @@ class Main {
 	private List<String> contour = new ArrayList<String>();
 	private String demarcation;
 	private int maxC;
+	private char[][] copy;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -31,6 +32,7 @@ class Main {
 				}
 
 				if ( next.contains( "_" ) ) {
+					++maxC;
 					demarcation = next;
 					contour( grid() );
 					contour.clear();
@@ -50,6 +52,7 @@ class Main {
 
 	private char[][] grid() {
 		char[][] grid = new char[ contour.size() ][ maxC ];
+		copy = new char[ grid.length ][ maxC ];
 
 		for ( int r = 0; r < grid.length; ++r ) {
 			String next = contour.get( r );
@@ -57,6 +60,8 @@ class Main {
 			for ( int c = 0, lim = next.length(); c < lim; ++c ) {
 				grid[r][c] = next.charAt( c );
 			}
+
+			System.arraycopy( grid[r], 0, copy[r], 0, maxC );
 		}
 
 		return grid;
@@ -80,18 +85,39 @@ class Main {
 	}
 
 	private void print( char[][] grid, int R, int C ) {
+		int[] highCs = highestVisibleCharCol( grid );
+
 		for ( int r = 0; r < R; ++r ) {
 			for ( int c = 0; c < C; ++c ) {
-				if ( grid[r][c] == 0 ) {
+				if ( c > highCs[r] ) {
 					break;
 				}
 
 				buffer.append( grid[r][c] );
 			}
+			
 			buffer.append( '\n' );
 		}
 
 		buffer.append( demarcation ).append( '\n' );
+	}
+
+	private int[] highestVisibleCharCol( char[][] grid ) {
+		int[] cols = new int[ grid.length ];
+
+		for ( int r = 0; r < grid.length; ++r ) {
+			int highC = -1;
+
+			for ( int c = 0; c < maxC; ++c ) {
+				if ( grid[r][c] != ' ' && grid[r][c] != 0 ) {
+					highC = c;
+				}
+			}
+
+			cols[r] = highC;
+		}
+
+		return cols;
 	}
 
 	private void contour( char[][] grid, Coord start, int R, int C, Coord.SurroundType type ) {
