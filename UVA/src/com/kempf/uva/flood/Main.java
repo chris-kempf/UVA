@@ -15,43 +15,28 @@ class Main {
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+		int cases = reader.nextInt();
 
-		while ( true ) {
+		for ( int i = 1; i <= cases; ++i ) {
 			int R = reader.nextInt();
 			int C = reader.nextInt();
 
-			if ( R == 0 && C == 0 ) {
-				break;
-			}
-
 			seen = new boolean[ R ][ C ];
+
 			char[][] grid = new char[ R ][];
 			for ( int r = 0; r < R; ++r ) {
 				grid[r] = reader.next().toCharArray();
 			}
 
-			int stars = 0;
-			for ( int r = 0; r < R; ++r ) {
-				for ( int c = 0; c < C; ++c ) {
-					if ( !seen[r][c] && grid[r][c] == '*' ) {
-						if ( star( grid, new Coord( r, c ), R, C, Coord.SurroundType.HorizontalVerticalDiagonal ) ) {
-							++stars;
-						}
-					}
-				}
-			}
-
-			buffer.append( stars ).append( '\n' );
 		}
 
 		System.out.print( buffer );
 	}
 
-	private boolean star( char[][] grid, Coord start, int R, int C, Coord.SurroundType type ) {
+	private void flood( char[][] grid, Coord start, int R, int C, Coord.SurroundType type ) {
 		Stack<Coord> flood = new Stack<Coord>();
 		flood.push( start );
 		char targ = grid[start.r][start.c];
-		int sz = 0;
 
 		while ( !flood.isEmpty() ) {
 			Coord next = flood.pop();
@@ -62,12 +47,9 @@ class Main {
 
 			if ( grid[next.r][next.c] == targ ) {
 				seen[next.r][next.c] = true;
-				++sz;
 				flood.addAll( next.surrounds( R, C, type ) );
 			}
 		}
-
-		return sz == 1;
 	}
 
 	private static class Coord {
