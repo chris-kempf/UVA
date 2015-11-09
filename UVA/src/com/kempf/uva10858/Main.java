@@ -8,15 +8,12 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashSet;
-import java.util.LinkedList;
 import java.util.List;
-import java.util.Queue;
 import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
-	private List<Integer> factors = new ArrayList<Integer>();
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -36,49 +33,73 @@ class Main {
 	}
 
 	protected List<UniqueFactors> factor( int N ) {
-		Set<UniqueFactors> facts = new HashSet<UniqueFactors>();
-		Queue<Integer> factQ = new LinkedList<Integer>();
-		int nLimit = (int) Math.ceil( Math.sqrt( N ) );
+		List<Integer> primeFact = prime( N );
 
-		for ( int k = 2; k <= nLimit; ++k ) {
-			if ( N % k == 0 ) {
-				factQ.clear();
-				factQ.add( N / k );
-				factQ.add( k );
-				facts.add( new UniqueFactors( factQ ) );
+		if ( primeFact.size() < 2 ) {
+			return Collections.emptyList();
+		}
 
-				boolean factoredOne = true;
-				while ( factoredOne ) {
-					factoredOne = false;
-					factors.clear();
+		Set<UniqueFactors> uf = new HashSet<UniqueFactors>();
+		UniqueFactors full = new UniqueFactors( primeFact );
+		full.sort();
+		uf.add( full );
+		Set<UniqueFactors> holdingFactors = new HashSet<UniqueFactors>();
 
-					while ( !factQ.isEmpty() && !factoredOne ) {
-						int n = factQ.remove();
-						int limit = (int) Math.ceil( Math.sqrt( n ) );
+		while ( true ) {
+			int sz = uf.size();
+			holdingFactors.clear();
 
-						for ( int i = 2; i <= limit; ++i ) {
-							if ( n % i == 0 && n / i > 1 ) {
-								factors.add( n / i );
-								factors.add( i );
-								factoredOne = true;
-								break;
-							}
-						}
+			for ( UniqueFactors fact : uf ) {
+				int fctcnt = fact.facts.size();
+				if ( fctcnt <= 2 ) {
+					continue;
+				}
 
-						if ( !factoredOne && n != N ) {
-							factors.add( n );
-						}
-					}
+				for ( int j = 0; j < fctcnt; ++j ) {
+					for ( int k = j + 1; k < fctcnt; ++k ) {
+						UniqueFactors nuf = new UniqueFactors( fact.facts );
 
-					factQ.addAll( factors );
-
-					if ( factoredOne ) {
-						facts.add( new UniqueFactors( factQ ) );
+						int kint = nuf.facts.remove( k );
+						int jint = nuf.facts.remove( j );
+						nuf.facts.add( jint * kint );
+						nuf.sort();
+						holdingFactors.add( nuf );
 					}
 				}
 			}
+
+			uf.addAll( holdingFactors );
+			if ( uf.size() == sz ) {
+				break;
+			}
 		}
-		return new ArrayList<UniqueFactors>( facts );
+
+		return new ArrayList<UniqueFactors>( uf );
+	}
+
+	private List<Integer> prime( int N ) {
+		List<Integer> facts = new ArrayList<Integer>();
+
+		while ( N > 1 ) {
+			int limit = (int) Math.ceil( Math.sqrt( N ) );
+			boolean foundFactor = false;
+
+			for ( int i = 2; i <= limit; ++i ) {
+				if ( N % i == 0 ) {
+					facts.add( i );
+					N /= i;
+					foundFactor = true;
+					break;
+				}
+			}
+
+			if ( !foundFactor ) {
+				facts.add( N );
+				N = 1;
+			}
+		}
+
+		return facts;
 	}
 
 	protected static class UniqueFactors implements Comparable<UniqueFactors> {
@@ -86,6 +107,9 @@ class Main {
 
 		public UniqueFactors( Collection<Integer> factors ) {
 			facts.addAll( factors );
+		}
+
+		public void sort() {
 			Collections.sort( facts );
 		}
 
