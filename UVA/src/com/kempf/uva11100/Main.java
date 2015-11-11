@@ -5,104 +5,114 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.StringTokenizer;
 
 class Main {
+	private StringBuilder buffer = new StringBuilder( 8096 );
 
 	void solve() throws IOException {
 		FastIntInputReader reader = new FastIntInputReader( System.in );
 		int N;
-		List<Luggage> luggage = new ArrayList<Luggage>( 10000 );
-		Luggage placeHolder = new Luggage( 10 );
+
+		Map<Integer, Integer> counts = new HashMap<Integer, Integer>();
+		List<Integer> pieces = new ArrayList<Integer>( 10000 );
+		boolean processedOne = false;
 
 		while ( ( N = reader.nextInt() ) != 0 ) {
-			for ( int i = 0; i < N; ++i ) {
-				luggage.add( new Luggage( reader.nextInt() ) );
+			if ( processedOne ) {
+				buffer.append( '\n' );
 			}
 
-			Collections.sort( luggage );
-			while ( true ) {
-				Luggage first = luggage.get( 0 );
-				placeHolder.size = first.size + 1;
-				int idx = Collections.binarySearch( luggage, placeHolder );
+			counts.clear();
+			pieces.clear();
+			int maxCount = 0;
+			int mostOccurringVal = 0;
 
-				if ( idx > 0 ) {
-					luggage.get( idx ).combine( first );
-					luggage.remove( 0 );
-				} else {
-					idx = -idx - 1;
+			for ( int i = 0; i < N; ++i ) {
+				int next = reader.nextInt();
 
-					if ( idx < luggage.size() ) {
-						luggage.get( idx ).combine( first );
-						luggage.remove( 0 );
-					} else {
-						break;
-					}
+				pieces.add( next );
+				Integer count = counts.get( next );
+				if ( count == null ) {
+					count = 0;
+				}
+
+				++count;
+				counts.put( next, count );
+
+				if ( count > maxCount ) {
+					maxCount = count;
+					mostOccurringVal = next;
 				}
 			}
 
-			System.out.println( luggage.size() );
+			Collections.sort( pieces );
+			parcel( mostOccurringVal, maxCount, pieces );
+			processedOne = true;
+		}
+
+		System.out.print( buffer );
+	}
+
+	private void parcel( int mostOccuringVal, int occs, List<Integer> pieces ) {
+		Luggage[] lugs = init( occs );
+		Integer most = new Integer( mostOccuringVal );
+
+		for ( Luggage lug : lugs ) {
+			lug.pieces.add( mostOccuringVal );
+			pieces.remove( most );
+		}
+
+		for ( int i = 0, limit = pieces.size(); i < limit; ++i ) {
+			lugs[i % occs].pieces.add( pieces.get( i ) );
+		}
+
+		output( lugs );
+	}
+
+	private void output( Luggage[] lugs ) {
+		buffer.append( lugs.length ).append( '\n' );
+		Arrays.sort( lugs );
+
+		for ( Luggage lug : lugs ) {
+			lug.sort();
+			for ( int i = 0, limit = lug.pieces.size(); i < limit; ++i ) {
+				if ( i > 0 ) {
+					buffer.append( ' ' );
+				}
+
+				buffer.append( lug.pieces.get( i ) );
+			}
+
+			buffer.append( '\n' );
 		}
 	}
 
-	private static class Luggage implements Comparable<Luggage> {
-		private int size;
-		private ResizingIntArray pieces;
+	private Luggage[] init( int occs ) {
+		Luggage[] lugs = new Luggage[ occs ];
 
-		public Luggage( int size ) {
-			this.size = size;
-			pieces = new ResizingIntArray( 16 );
-			pieces.add( size );
+		for ( int i = 0; i < occs; ++i ) {
+			lugs[i] = new Luggage();
 		}
 
-		public void combine( Luggage other ) {
-			for ( int i = 0; i < other.pieces.size(); ++i ) {
-				pieces.add( other.pieces.get( i ) );
-			}
+		return lugs;
+	}
+
+	private static class Luggage implements Comparable<Luggage> {
+		private List<Integer> pieces = new ArrayList<Integer>();
+
+		public void sort() {
+			Collections.sort( pieces );
 		}
 
 		@Override
 		public int compareTo( Luggage o ) {
-			return size - o.size;
-		}
-	}
-
-	private static class ResizingIntArray {
-		private static final int DEFAULT_SZ = 32;
-
-		private int[] array;
-		private int sz;
-
-		public ResizingIntArray() {
-			this( DEFAULT_SZ );
-		}
-
-		public ResizingIntArray( int size ) {
-			array = new int[ size ];
-		}
-
-		public void add( int i ) {
-			if ( sz == array.length ) {
-				doubleBacking();
-			}
-
-			array[sz++] = i;
-		}
-
-		public int size() {
-			return sz;
-		}
-
-		public int get( int idx ) {
-			return array[idx];
-		}
-
-		private void doubleBacking() {
-			int[] doubled = new int[ array.length * 2 ];
-			System.arraycopy( array, 0, doubled, 0, array.length );
-			array = doubled;
+			return o.pieces.size() - pieces.size();
 		}
 	}
 
