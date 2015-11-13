@@ -10,8 +10,7 @@ import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
-	private static final double EPS = 1e-7;
-	private StringBuilder aux = new StringBuilder( 128 );
+	private static final double EPS = 1e-9;
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -29,32 +28,58 @@ class Main {
 
 			List<Sprinkler> sprinklers = new ArrayList<Sprinkler>();
 			for ( int i = 0; i < n; ++i ) {
-				sprinklers.add( new Sprinkler( reader.nextDouble(), reader.nextDouble(), width ) );
+				Sprinkler sp = new Sprinkler( reader.nextDouble(), reader.nextDouble(), width );
+
+				if ( !sp.useless ) {
+					sprinklers.add( sp );
+				}
 			}
 
 			Collections.sort( sprinklers );
-
-			if ( n == 0 ) {
-				buffer.append( -1 ).append( '\n' );
-			} else {
-				Sprinkler cur = sprinklers.get( 0 );
-
-				if ( cur.leftx > 0.0 || sprinklers.get( n - 1 ).rightx < length ) {
-					buffer.append( -1 ).append( '\n' );
-				} else {
-					int needed = 1;
-					double x = cur.rightx;
-                    int idx = 1;
-                    
-					for ( int i = 1; i < n; ++i ) {
-						Sprinkler next = sprinklers.get( i );
-						
-					}
-				}
-			}
+			buffer.append( water( sprinklers, length ) ).append( '\n' );
 		}
 
 		System.out.print( buffer );
+	}
+
+	private static boolean eq( double x1, double x2, double EPS ) {
+		return Math.abs( x1 - x2 ) < EPS;
+	}
+
+	public int water( List<Sprinkler> sprinks, double length ) {
+		int N = sprinks.size();
+		double rightx = 0.0;
+		int idx = 0;
+		int sprinklers = 0;
+		boolean sprinkled = true;
+
+		while ( rightx < length && sprinkled ) {
+			sprinkled = false;
+			int activeidx = idx;
+			double farthestRight = 0.0;
+
+			for ( int k = idx; k < N; ++k ) {
+				Sprinkler next = sprinks.get( k );
+
+				if ( next.leftx <= rightx || eq( next.leftx, rightx, EPS ) ) {
+					if ( next.rightx > rightx && next.rightx > farthestRight ) {
+						activeidx = k;
+						farthestRight = next.rightx;
+						sprinkled = true;
+					}
+				}
+			}
+
+			++sprinklers;
+			rightx = farthestRight;
+			idx = activeidx;
+		}
+
+		if ( !sprinkled ) {
+			return -1;
+		}
+
+		return sprinklers;
 	}
 
 	private static class Sprinkler implements Comparable<Sprinkler> {
@@ -62,6 +87,7 @@ class Main {
 		private double r;
 		private double leftx;
 		private double rightx;
+		private boolean useless = false;
 
 		public Sprinkler( double x, double r, double width ) {
 			this.x = x;
@@ -71,7 +97,13 @@ class Main {
 		}
 
 		private void init( double width ) {
-			double delx = Math.sqrt( r * r - ( width / 2.0 ) * ( width / 2.0 ) );
+			double dist = r * r - ( width / 2.0 ) * ( width / 2.0 );
+
+			if ( dist < 0.0 ) {
+				useless = true;
+			}
+
+			double delx = Math.sqrt( dist );
 			leftx = x - delx;
 			rightx = x + delx;
 		}
