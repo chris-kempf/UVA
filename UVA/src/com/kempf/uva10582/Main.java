@@ -13,7 +13,8 @@ import java.util.StringTokenizer;
 
 class Main {
 	private int sols;
-	private Set<LabrynthSol> exacts = new HashSet<LabrynthSol>();
+	private int maxRow;
+	private int maxCol;
 
 	void solve() throws IOException {
 		StringBuilder buffer = new StringBuilder( 8096 );
@@ -30,10 +31,13 @@ class Main {
 			if ( rows == 1 && cols == 1 ) {
 				sols = LabrynthPiece.rotationsFirstLast( labrynth[0][0] ).length;
 			} else {
-				exacts.clear();
-				backtrack( labrynth, 0, 0, rows, cols );
-				dump();
-				sols = exacts.size();
+				maxRow = rows - 1;
+				maxCol = cols - 1;
+
+				for ( LabrynthPiece start : LabrynthPiece.rotationsFirstLast( labrynth[0][0] ) ) {
+					labrynth[0][0] = start;
+					backtrack( labrynth, 0, 0 );
+				}
 			}
 
 			buffer.append( "Number of solutions: " ).append( sols ).append( '\n' );
@@ -42,117 +46,77 @@ class Main {
 		System.out.print( buffer );
 	}
 
-	private void dump() {
-		int idx = 1;
-		List<String[]> colsForRow = new ArrayList<String[]>();
+	protected void backtrack( LabrynthPiece[][] labrynth, int r, int c ) {
+		if ( r == maxRow && c == maxCol ) {
+			LabrynthPiece copy = labrynth[r][c];
 
-		for ( LabrynthSol sol : exacts ) {
-			System.out.println( idx++ );
-			int maxr = sol.sol.length;
-			int maxc = sol.sol[0].length;
-			String bar = getBarForCs( maxc );
+			for ( LabrynthPiece piece : LabrynthPiece.rotationsFirstLast( copy ) ) {
+				labrynth[r][c] = piece;
 
-			System.out.println( bar );
-			for ( int r = 0; r < maxr; ++r ) {
-				colsForRow.clear();
-
-				for ( int c = 0; c < maxc; ++c ) {
-					colsForRow.add( LabrynthPiece.getPieceDescriptor( sol.sol[r][c] ) );
+				if ( isSolution( labrynth ) ) {
+					++sols;
 				}
-
-				for ( int k = 0; k < 3; ++k ) {
-					System.out.print( '+' );
-
-					for ( int cidx = 0; cidx < maxc; ++cidx ) {
-						System.out.print( colsForRow.get( cidx )[k] + '+' );
-					}
-
-					System.out.println();
-				}
-
-				System.out.println( bar );
 			}
 
-			System.out.println();
+			labrynth[r][c] = copy;
+		} else {
+			LabrynthPiece cur = labrynth[r][c];
+
+			if ( cur.connectsBelow() && r + 1 <= maxRow ) {
+				for ( LabrynthPiece piece : LabrynthPiece.rotations( labrynth[r + 1][c] ) ) {
+					labrynth[r + 1][c] = piece;
+					backtrack( labrynth, r + 1, c );
+				}
+			} else if ( cur.connectsRight() && c + 1 <= maxCol ) {
+				for ( LabrynthPiece piece : LabrynthPiece.rotations( labrynth[r][c + 1] ) ) {
+					labrynth[r][c + 1] = piece;
+					backtrack( labrynth, r, c + 1 );
+				}
+			}
 		}
 	}
 
-	private static String getBarForCs( int cs ) {
-		String bar = "+";
+	private boolean isSolution( LabrynthPiece[][] labrynth ) {
+		boolean moved = true;
+		int r = 0;
+		int c = 0;
+		boolean[][] seen = new boolean[ maxRow + 1 ][ maxCol + 1 ];
 
-		for ( int i = 0; i < cs; ++i ) {
-			bar += "---+";
-		}
+		while ( r != maxRow && c != maxCol && moved ) {
+			moved = false;
+			LabrynthPiece cur = labrynth[r][c];
+			seen[r][c] = true;
 
-		return bar;
-	}
-
-	private void backtrack( LabrynthPiece[][] labrynth, int row, int col, int maxRow, int maxCol ) {
-		if ( row == maxRow - 1 && col == maxCol - 1 ) {
-			if ( row - 1 >= 0 ) {
-				LabrynthPiece above = labrynth[row - 1][col];
-
-				for ( LabrynthPiece piece : LabrynthPiece.rotationsFirstLast( labrynth[row][col] ) ) {
-					if ( LabrynthPiece.connectsAbove( above, piece ) ) {
-						labrynth[row][col] = piece;
-						exacts.add( new LabrynthSol( labrynth ) );
-					}
-				}
+			int rowBelow = r + 1;
+			if ( rowBelow <= maxRow && cur.connectsBelow() && labrynth[rowBelow][c].connectsAbove() && !seen[rowBelow][c] ) {
+				moved = true;
+				++r;
 			}
 
-			if ( col - 1 >= 0 ) {
-				LabrynthPiece left = labrynth[row][col - 1];
-				for ( LabrynthPiece piece : LabrynthPiece.rotationsFirstLast( labrynth[row][col] ) ) {
-					if ( LabrynthPiece.connectsWithLeft( left, piece ) ) {
-						labrynth[row][col] = piece;
-						exacts.add( new LabrynthSol( labrynth ) );
-					}
-				}
+			int columnRight = c + 1;
+			if ( columnRight <= maxCol && cur.connectsRight() && labrynth[r][columnRight].connectsLeft() && !seen[r][columnRight] ) {
+				moved = true;
+				++c;
 			}
-		} else if ( row == 0 && col == 0 ) {
-			for ( LabrynthPiece piece : LabrynthPiece.rotationsFirstLast( labrynth[row][col] ) ) {
-				labrynth[row][col] = piece;
-				backtrack( labrynth, row + 1, col, maxRow, maxCol );
-				backtrack( labrynth, row, col + 1, maxRow, maxCol );
+
+			int columnLeft = c - 1;
+			if ( columnLeft >= 0 && cur.connectsLeft() && labrynth[r][columnLeft].connectsRight() && !seen[r][columnLeft] ) {
+				moved = true;
+				--c;
 			}
-		} else if ( row > 0 && row < maxRow && col == 0 ) {
-			for ( LabrynthPiece piece : LabrynthPiece.rotations( labrynth[row][col] ) ) {
-				LabrynthPiece above = labrynth[row - 1][0];
 
-				if ( LabrynthPiece.connectsAbove( above, piece ) ) {
-					labrynth[row][col] = piece;
-					backtrack( labrynth, row + 1, col, maxRow, maxCol );
-					backtrack( labrynth, row, col + 1, maxRow, maxCol );
-				}
-			}
-		} else if ( row == 0 && col > 0 && col < maxCol ) {
-			for ( LabrynthPiece piece : LabrynthPiece.rotations( labrynth[row][col] ) ) {
-				LabrynthPiece left = labrynth[0][col - 1];
-
-				if ( LabrynthPiece.connectsWithLeft( left, piece ) ) {
-					labrynth[row][col] = piece;
-					backtrack( labrynth, row + 1, col, maxRow, maxCol );
-					backtrack( labrynth, row, col + 1, maxRow, maxCol );
-				}
-			}
-		} else if ( row > 0 && col > 0 && row < maxRow && col < maxCol ) {
-			for ( LabrynthPiece piece : LabrynthPiece.rotations( labrynth[row][col] ) ) {
-				LabrynthPiece above = labrynth[row - 1][col];
-				LabrynthPiece left = labrynth[row][col - 1];
-
-				if ( LabrynthPiece.connectsWithLeft( left, piece ) ) {
-					labrynth[row][col] = piece;
-					backtrack( labrynth, row, col + 1, maxRow, maxCol );
-					backtrack( labrynth, row + 1, col, maxRow, maxCol );
-				}
-
-				if ( LabrynthPiece.connectsAbove( above, piece ) ) {
-					labrynth[row][col] = piece;
-					backtrack( labrynth, row, col + 1, maxRow, maxCol );
-					backtrack( labrynth, row + 1, col, maxRow, maxCol );
-				}
+			int rowAbove = r - 1;
+			if ( rowAbove >= 0 && cur.connectsAbove() && labrynth[rowAbove][c].connectsBelow() && !seen[rowAbove][c] ) {
+				moved = true;
+				--r;
 			}
 		}
+
+		if ( r == maxRow && c == maxCol ) {
+			return labrynth[r][c].connectsBelow() || labrynth[r][c].connectsLeft();
+		}
+
+		return false;
 	}
 
 	private LabrynthPiece[][] loadLabrynth( InputReader reader, int rows, int cols ) throws IOException {
@@ -206,68 +170,162 @@ class Main {
 		return labRow;
 	}
 
-	protected static class LabrynthSol {
-		private LabrynthPiece[][] sol;
-
-		public LabrynthSol( LabrynthPiece[][] lab ) {
-			sol = new LabrynthPiece[ lab.length ][ lab[0].length ];
-
-			for ( int r = 0; r < lab.length; ++r ) {
-				System.arraycopy( lab[r], 0, sol[r], 0, lab[0].length );
-			}
-		}
-
-		@Override
-		public int hashCode() {
-			int result = 31;
-
-			int maxr = sol.length;
-			int maxc = sol[0].length;
-
-			for ( int r = 0; r < maxr; ++r ) {
-				for ( int c = 0; c < maxc; ++c ) {
-					if ( sol[r][c] != null ) {
-						result *= sol[r][c].hashCode();
-					}
-				}
-			}
-
-			return result;
-		}
-
-		@Override
-		public boolean equals( Object obj ) {
-			if ( this == obj )
-				return true;
-			if ( obj == null )
-				return false;
-			if ( getClass() != obj.getClass() )
-				return false;
-			LabrynthSol other = (LabrynthSol) obj;
-
-			int maxr = sol.length;
-			int maxc = sol[0].length;
-
-			for ( int r = 0; r < maxr; ++r ) {
-				for ( int c = 0; c < maxc; ++c ) {
-					if ( sol[r][c] != other.sol[r][c] ) {
-						return false;
-					}
-				}
-			}
-
-			return true;
-		}
-	}
-
 	protected static enum LabrynthPiece {
-		Empty,
-		VertBar,
-		HorBar,
-		LowerLeftCorner,
-		UpperLeftCorner,
-		UpperRightCorner,
-		LowerRightCorner;
+		Empty {
+			@Override
+			public boolean connectsRight() {
+				return false;
+			}
+
+			@Override
+			public boolean connectsLeft() {
+				return false;
+			}
+
+			@Override
+			public boolean connectsAbove() {
+				return false;
+			}
+
+			@Override
+			public boolean connectsBelow() {
+				return false;
+			}
+		},
+		VertBar {
+			@Override
+			public boolean connectsRight() {
+				return false;
+			}
+
+			@Override
+			public boolean connectsLeft() {
+				return false;
+			}
+
+			@Override
+			public boolean connectsAbove() {
+				return true;
+			}
+
+			@Override
+			public boolean connectsBelow() {
+				return true;
+			}
+		},
+		HorBar {
+			@Override
+			public boolean connectsRight() {
+				return true;
+			}
+
+			@Override
+			public boolean connectsLeft() {
+				return true;
+			}
+
+			@Override
+			public boolean connectsAbove() {
+				return false;
+			}
+
+			@Override
+			public boolean connectsBelow() {
+				return false;
+			}
+		},
+		LowerLeftCorner {
+			@Override
+			public boolean connectsRight() {
+				return false;
+			}
+
+			@Override
+			public boolean connectsLeft() {
+				return true;
+			}
+
+			@Override
+			public boolean connectsAbove() {
+				return false;
+			}
+
+			@Override
+			public boolean connectsBelow() {
+				return true;
+			}
+		},
+		UpperLeftCorner {
+			@Override
+			public boolean connectsRight() {
+				return false;
+			}
+
+			@Override
+			public boolean connectsLeft() {
+				return true;
+			}
+
+			@Override
+			public boolean connectsAbove() {
+				return true;
+			}
+
+			@Override
+			public boolean connectsBelow() {
+				return false;
+			}
+		},
+		UpperRightCorner {
+			@Override
+			public boolean connectsRight() {
+				return true;
+			}
+
+			@Override
+			public boolean connectsLeft() {
+				return false;
+			}
+
+			@Override
+			public boolean connectsAbove() {
+				return true;
+			}
+
+			@Override
+			public boolean connectsBelow() {
+				return false;
+			}
+		},
+		LowerRightCorner {
+			@Override
+			public boolean connectsRight() {
+				return true;
+			}
+
+			@Override
+			public boolean connectsLeft() {
+				return false;
+			}
+
+			@Override
+			public boolean connectsAbove() {
+				return false;
+			}
+
+			@Override
+			public boolean connectsBelow() {
+				return true;
+			}
+		};
+
+		public abstract boolean connectsRight();
+
+		public abstract boolean connectsLeft();
+
+		public abstract boolean connectsAbove();
+
+		public abstract boolean connectsBelow();
 
 		public static boolean isCornerPiece( LabrynthPiece piece ) {
 			switch ( piece ) {
@@ -289,16 +347,6 @@ class Main {
 				default:
 					return false;
 			}
-		}
-
-		public static boolean connectsAbove( LabrynthPiece above, LabrynthPiece below ) {
-			return ( above == LabrynthPiece.VertBar || above == LabrynthPiece.LowerLeftCorner || above == LabrynthPiece.LowerRightCorner )
-					&& ( below == LabrynthPiece.VertBar || below == LabrynthPiece.UpperLeftCorner || below == LabrynthPiece.UpperRightCorner );
-		}
-
-		public static boolean connectsWithLeft( LabrynthPiece left, LabrynthPiece right ) {
-			return ( left == LabrynthPiece.HorBar || left == LabrynthPiece.UpperRightCorner || left == LabrynthPiece.LowerRightCorner )
-					&& ( right == LabrynthPiece.HorBar || right == LabrynthPiece.UpperLeftCorner || right == LabrynthPiece.LowerLeftCorner );
 		}
 
 		public static LabrynthPiece[] rotationsFirstLast( LabrynthPiece piece ) {
