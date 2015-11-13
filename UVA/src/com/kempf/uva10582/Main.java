@@ -4,17 +4,12 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
 	private int sols;
-	private int maxRow;
-	private int maxCol;
+	protected int maxRow;
+	protected int maxCol;
 
 	void solve() throws IOException {
 		StringBuilder buffer = new StringBuilder( 8096 );
@@ -64,25 +59,31 @@ class Main {
 
 			if ( cur.connectsBelow() && r + 1 <= maxRow ) {
 				for ( LabrynthPiece piece : LabrynthPiece.rotations( labrynth[r + 1][c] ) ) {
-					labrynth[r + 1][c] = piece;
-					backtrack( labrynth, r + 1, c );
+					if ( piece.connectsAbove() ) {
+						labrynth[r + 1][c] = piece;
+						backtrack( labrynth, r + 1, c );
+						labrynth[r][c] = cur;
+					}
 				}
 			} else if ( cur.connectsRight() && c + 1 <= maxCol ) {
 				for ( LabrynthPiece piece : LabrynthPiece.rotations( labrynth[r][c + 1] ) ) {
-					labrynth[r][c + 1] = piece;
-					backtrack( labrynth, r, c + 1 );
+					if ( piece.connectsLeft() ) {
+						labrynth[r][c + 1] = piece;
+						backtrack( labrynth, r, c + 1 );
+						labrynth[r][c] = cur;
+					}
 				}
 			}
 		}
 	}
 
-	private boolean isSolution( LabrynthPiece[][] labrynth ) {
+	protected boolean isSolution( LabrynthPiece[][] labrynth ) {
 		boolean moved = true;
 		int r = 0;
 		int c = 0;
 		boolean[][] seen = new boolean[ maxRow + 1 ][ maxCol + 1 ];
 
-		while ( r != maxRow && c != maxCol && moved ) {
+		while ( r <= maxRow && c <= maxCol && moved ) {
 			moved = false;
 			LabrynthPiece cur = labrynth[r][c];
 			seen[r][c] = true;
@@ -110,10 +111,14 @@ class Main {
 				moved = true;
 				--r;
 			}
+
+			if ( r == maxRow && c == maxCol ) {
+				break;
+			}
 		}
 
 		if ( r == maxRow && c == maxCol ) {
-			return labrynth[r][c].connectsBelow() || labrynth[r][c].connectsLeft();
+			return labrynth[r][c].connectsBelow() || labrynth[r][c].connectsRight();
 		}
 
 		return false;

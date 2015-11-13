@@ -1,69 +1,41 @@
 package com.kempf.uva10582;
 
-import java.util.HashSet;
-import java.util.Set;
+import static org.junit.Assert.*;
 
-import junit.framework.TestCase;
+import org.junit.Test;
 
 import com.kempf.uva10582.Main.LabrynthPiece;
-import com.kempf.uva10582.Main.LabrynthSol;
 
-public class TestMain extends TestCase {
+public class TestMain {
 
-	public void testPieceConnections() {
-		LabrynthPiece llc = LabrynthPiece.LowerLeftCorner;
-		LabrynthPiece urc = LabrynthPiece.UpperRightCorner;
-		assertTrue( LabrynthPiece.connectsAbove( llc, urc ) );
+	//@Test
+	public void testSolutionCheck() {
+		Main main = new Main();
+		main.maxRow = 1;
+		main.maxCol = 0;
 
-		LabrynthPiece urc1 = LabrynthPiece.UpperRightCorner;
-		LabrynthPiece urc2 = LabrynthPiece.UpperRightCorner;
-		assertFalse( LabrynthPiece.connectsAbove( urc1, urc2 ) );
+		LabrynthPiece[][] lab = new LabrynthPiece[ 2 ][ 1 ];
+		lab[0][0] = LabrynthPiece.VertBar;
+		lab[1][0] = LabrynthPiece.VertBar;
 
-		LabrynthPiece ulc = LabrynthPiece.UpperLeftCorner;
-		assertFalse( LabrynthPiece.connectsAbove( urc, ulc ) );
-		assertTrue( LabrynthPiece.connectsAbove( LabrynthPiece.LowerRightCorner, LabrynthPiece.UpperRightCorner ) );
-		assertFalse( LabrynthPiece.connectsAbove( LabrynthPiece.UpperLeftCorner, LabrynthPiece.UpperRightCorner ) );
+		assertTrue( main.isSolution( lab ) );
+
+		lab[1][0] = LabrynthPiece.UpperRightCorner;
+		assertTrue( main.isSolution( lab ) );
+	}
+
+	@Test
+	public void testSolutionCheck2() {
+		Main main = new Main();
+		main.maxRow = 1;
+		main.maxCol = 1;
 		
-		assertFalse( LabrynthPiece.connectsWithLeft( LabrynthPiece.HorBar, LabrynthPiece.UpperRightCorner ) );
+		LabrynthPiece[][] lab = new LabrynthPiece[ 2 ][ 2 ];
+		lab[0][0] = LabrynthPiece.UpperRightCorner;
+		lab[0][1] = LabrynthPiece.LowerLeftCorner;
+		lab[1][0] = LabrynthPiece.UpperLeftCorner;
+		lab[1][1] = LabrynthPiece.UpperRightCorner;
+
+		assertTrue( main.isSolution( lab ) );
 	}
-
-	public void testSimpleSol() {
-		LabrynthPiece[][] ans = new LabrynthPiece[ 1 ][ 1 ];
-		ans[0][0] = LabrynthPiece.HorBar;
-		LabrynthSol sol = new LabrynthSol( ans );
-
-		assertEquals( sol, new LabrynthSol( ans ) );
-	}
-
-	public void testBiggerSol() {
-		LabrynthPiece[][] ans = new LabrynthPiece[ 2 ][ 2 ];
-		ans[0][0] = LabrynthPiece.HorBar;
-		ans[1][0] = LabrynthPiece.Empty;
-		ans[1][1] = LabrynthPiece.VertBar;
-		LabrynthSol sol = new LabrynthSol( ans );
-
-		assertEquals( sol, new LabrynthSol( ans ) );
-	}
-
-	public void testSetSol() {
-		LabrynthPiece[][] ans = new LabrynthPiece[ 2 ][ 2 ];
-		ans[0][0] = LabrynthPiece.HorBar;
-		ans[1][0] = LabrynthPiece.Empty;
-		ans[1][1] = LabrynthPiece.VertBar;
-
-		Set<LabrynthSol> sols = new HashSet<LabrynthSol>();
-		sols.add( new LabrynthSol( ans ) );
-		sols.add( new LabrynthSol( ans ) );
-		sols.add( new LabrynthSol( ans ) );
-		sols.add( new LabrynthSol( ans ) );
-
-		LabrynthPiece[][] ans2 = new LabrynthPiece[ 2 ][ 2 ];
-		ans2[0][0] = LabrynthPiece.Empty;
-		ans2[1][0] = LabrynthPiece.HorBar;
-		ans2[1][1] = LabrynthPiece.VertBar;
-		sols.add( new LabrynthSol( ans2 ) );
-
-		assertEquals( 2, sols.size() );
-	}
-
 }
