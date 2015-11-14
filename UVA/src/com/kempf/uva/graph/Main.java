@@ -7,6 +7,7 @@ import java.io.InputStreamReader;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringTokenizer;
@@ -32,7 +33,7 @@ class Main {
 
 		public void addEdge( int v1, int v2 );
 
-		public boolean connected( int v1, int v2 );
+		public boolean haveEdge( int v1, int v2 );
 
 	}
 
@@ -60,6 +61,10 @@ class Main {
 
 		public DirectedGraph( int V ) {
 			adjSets = new Set[ V ];
+
+			for ( int i = 0; i < V; ++i ) {
+				adjSets[i] = new HashSet<Integer>();
+			}
 		}
 
 		@Override
@@ -86,7 +91,7 @@ class Main {
 		}
 
 		@Override
-		public boolean connected( int v1, int v2 ) {
+		public boolean haveEdge( int v1, int v2 ) {
 			return adjSets[v1].contains( v2 );
 		}
 
