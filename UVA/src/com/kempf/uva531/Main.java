@@ -10,6 +10,7 @@ import java.util.Stack;
 import java.util.StringTokenizer;
 
 class Main {
+	private StringBuilder aux = new StringBuilder( 16384 );
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -17,12 +18,15 @@ class Main {
 
 		while ( true ) {
 			List<String> toks1 = loadUntilHash( reader );
-
 			if ( toks1 == null ) {
 				break;
 			}
 
 			List<String> toks2 = loadUntilHash( reader );
+			if ( toks2 == null ) {
+				break;
+			}
+
 			process( toks1, toks2 );
 		}
 
@@ -40,11 +44,26 @@ class Main {
 				return null;
 			}
 
+			next = next.trim();
 			if ( "#".equals( next ) ) {
 				break;
 			} else {
-				for ( String s : next.split( "\\s+" ) ) {
-					words.add( s );
+				aux.setLength( 0 );
+
+				for ( char c : next.toLowerCase().toCharArray() ) {
+					if ( c != ' ' ) {
+						aux.append( c );
+					} else {
+						if ( aux.length() > 0 ) {
+							words.add( aux.toString() );
+						}
+
+						aux.setLength( 0 );
+					}
+				}
+
+				if ( aux.length() > 0 ) {
+					words.add( aux.toString() );
 				}
 			}
 		}
@@ -63,17 +82,18 @@ class Main {
 		int num = grid[m][n];
 
 		while ( num > 0 ) {
-			if ( grid[m][n] != grid[m - 1][n - 1] ) {
+			if ( grid[m - 1][n] == grid[m][n] ) {
+				--m;
+			} else if ( grid[m][n - 1] == grid[m][n] ) {
+				--n;
+			} else if ( grid[m][n] == grid[m - 1][n - 1] ) {
+				--m;
+				--n;
+			} else {
 				--m;
 				--n;
 				commonWords.push( toks1.get( m ) );
 				--num;
-			} else {
-				if ( grid[m - 1][n] == grid[m][n] ) {
-					--m;
-				} else {
-					--n;
-				}
 			}
 		}
 
@@ -90,6 +110,10 @@ class Main {
 
 			buffer.append( commonWords.pop() );
 			appendedOne = true;
+		}
+
+		if ( appendedOne ) {
+			buffer.append( '\n' );
 		}
 	}
 
