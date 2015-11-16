@@ -28,14 +28,11 @@ class Main {
 				break;
 			}
 
-			if ( caseid > 1 ) {
-				buffer.append( '\n' );
-			}
-
 			buffer.append( "Case #" ).append( caseid++ ).append( ": Dilbert should drink beverages in this order: " );
 			SymbolTable table = buildTable( drinks, reader );
 			Graph G = buildGraph( table, reader.nextInt(), reader );
 			drink( table, G );
+			buffer.append( '\n' );
 		}
 
 		System.out.print( buffer );

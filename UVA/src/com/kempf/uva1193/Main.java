@@ -4,25 +4,83 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
-	private StringBuilder aux = new StringBuilder( 128 );
+	private static double EPS = 1e-9;
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+		int caseid = 1;
+
 		while ( true ) {
 			int islands = reader.nextInt();
-			int stations = reader.nextInt();
+			int d = reader.nextInt();
 
-			if ( islands == 0 && stations == 0 ) {
+			if ( islands == 0 && d == 0 ) {
 				break;
 			}
-			
-			
+
+			List<Island> islandList = new ArrayList<Island>();
+			for ( int i = 0; i < islands; ++i ) {
+				islandList.add( new Island( reader.nextDouble(), reader.nextDouble() ) );
+			}
+
+			Collections.sort( islandList );
+			buffer.append( "Case " ).append( caseid++ ).append( ": " );
+			installRadar( islandList, d );
 		}
+
 		System.out.print( buffer );
+	}
+
+	private void installRadar( List<Island> islands, double d ) {
+		double stationx = -1e60;
+		int stationCount = 0;
+		double rsq = d * d;
+
+		for ( Island island : islands ) {
+			if ( !stationCovers( stationx, island, d ) ) {
+				if ( island.y > d ) {
+					buffer.append( -1 ).append( '\n' );
+					return;
+				} else {
+					stationx = island.x + Math.sqrt( rsq - island.y * island.y );
+					++stationCount;
+				}
+			}
+		}
+
+		buffer.append( stationCount ).append( '\n' );
+	}
+
+	private boolean stationCovers( double station, Island island, double d ) {
+		double dist = Math.sqrt( ( station - island.x ) * ( station - island.x ) + island.y * island.y );
+		return dist < d || eq( dist, d, EPS );
+	}
+
+	public static boolean eq( double x1, double x2, double EPS ) {
+		return Math.abs( x1 - x2 ) < EPS;
+	}
+
+	private static class Island implements Comparable<Island> {
+		private double x;
+		private double y;
+
+		public Island( double x, double y ) {
+			this.x = x;
+			this.y = y;
+		}
+
+		@Override
+		public int compareTo( Island o ) {
+			return Double.compare( x, o.x );
+		}
+
 	}
 
 	static class InputReader {
