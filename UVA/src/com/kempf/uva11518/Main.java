@@ -5,12 +5,18 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedList;
 import java.util.Map;
+import java.util.Queue;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 public class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private boolean[] marked;
 
 	void solve() throws IOException {
 		FastIntInputReader reader = new FastIntInputReader( System.in );
@@ -21,20 +27,146 @@ public class Main {
 			int links = reader.nextInt();
 			int tips = reader.nextInt();
 
-			UF uf = new UF( dominoes );
+			DirectedGraph dg = new DirectedGraph( dominoes );
 			for ( int k = 0; k < links; ++k ) {
-				uf.union( reader.nextInt() - 1, reader.nextInt() - 1 );
+				dg.addEdge( reader.nextInt() - 1, reader.nextInt() - 1 );
 			}
 
+			marked = new boolean[ dg.V() ];
+			int tipped = 0;
 			for ( int t = 0; t < tips; ++t ) {
-				buffer.append( uf.size( reader.nextInt() - 1 ) ).append( '\n' );
+				tipped += bfs( dg, reader.nextInt() - 1 );
 			}
+
+			buffer.append( tipped ).append( '\n' );
 		}
 
 		System.out.print( buffer );
 	}
 
-	public class UF {
+	private int bfs( Graph G, int start ) {
+		int tipped = 0;
+		Queue<Integer> bfsQ = new LinkedList<Integer>();
+		bfsQ.add( start );
+
+		while ( !bfsQ.isEmpty() ) {
+			int next = bfsQ.remove();
+
+			if ( !marked[next] ) {
+				++tipped;
+				marked[next] = true;
+
+				for ( int adj : G.adj( next ) ) {
+					bfsQ.add( adj );
+				}
+			}
+		}
+
+		return tipped;
+	}
+
+	protected static interface Graph {
+
+		public int V();
+
+		public int E();
+
+		public Collection<Integer> adj( int vertex );
+
+		public void addEdge( int v1, int v2 );
+
+		public boolean haveEdge( int v1, int v2 );
+
+	}
+
+	protected static class UndirectedGraph extends DirectedGraph {
+
+		public UndirectedGraph( int V ) {
+			super( V );
+		}
+
+		@SuppressWarnings("unchecked")
+		@Override
+		public void addEdge( int v1, int v2 ) {
+			super.addEdge( v1, v2 );
+
+			++E;
+			adjSets[v2].add( v1 );
+		}
+
+	}
+
+	@SuppressWarnings("rawtypes")
+	protected static class DirectedGraph implements Graph {
+		protected Set[] adjSets;
+		protected int E;
+
+		public DirectedGraph( int V ) {
+			adjSets = new Set[ V ];
+
+			for ( int i = 0; i < V; ++i ) {
+				adjSets[i] = new HashSet<Integer>();
+			}
+		}
+
+		@Override
+		public int V() {
+			return adjSets.length;
+		}
+
+		@Override
+		public int E() {
+			return E;
+		}
+
+		@SuppressWarnings("unchecked")
+		@Override
+		public Collection<Integer> adj( int vertex ) {
+			return adjSets[vertex];
+		}
+
+		@SuppressWarnings("unchecked")
+		@Override
+		public void addEdge( int v1, int v2 ) {
+			++E;
+			adjSets[v1].add( v2 );
+		}
+
+		@Override
+		public boolean haveEdge( int v1, int v2 ) {
+			return adjSets[v1].contains( v2 );
+		}
+
+	}
+
+	protected static class SymbolTable {
+		private Map<String, Integer> nameToId = new HashMap<String, Integer>();
+		private Map<Integer, String> idToName = new HashMap<Integer, String>();
+		private int nextId;
+
+		public int getSymbolCount() {
+			return nameToId.size();
+		}
+
+		public String getSymbolForId( int id ) {
+			return idToName.get( id );
+		}
+
+		public int getIdForSymbol( String symbol ) {
+			Integer id = nameToId.get( symbol );
+
+			if ( id == null ) {
+				id = nextId;
+				nameToId.put( symbol, id );
+				idToName.put( id, symbol );
+				++nextId;
+			}
+
+			return id;
+		}
+	}
+
+	protected static class UF {
 		private int[] id;
 		private int[] sz;
 
@@ -86,23 +218,6 @@ public class Main {
 				sz[i] += sz[j];
 			}
 		}
-	}
-
-	private static class SymbolTable {
-		private Map<String, Integer> symbolToId = new HashMap<String, Integer>();
-		private int nextId;
-
-		public int getId( String symbol ) {
-			Integer id = symbolToId.get( symbol );
-
-			if ( id == null ) {
-				id = nextId;
-				symbolToId.put( symbol, nextId++ );
-			}
-
-			return id;
-		}
-
 	}
 
 	static class FastIntInputReader {
