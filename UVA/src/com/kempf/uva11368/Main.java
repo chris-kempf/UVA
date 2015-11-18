@@ -10,129 +10,82 @@ import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
+	private List<Doll> dolls = new ArrayList<Doll>( 20000 );
+	private List<Integer> ws = new ArrayList<Integer>( 20000 );
+	private StringBuilder buffer = new StringBuilder( 8096 );
 
 	void solve() throws IOException {
-		InputReader reader = new InputReader( System.in );
-		int cases = reader.nextInt();
-		List<NestedDoll> dolls = new ArrayList<NestedDoll>( 20000 );
+		FastIntInputReader reader = new FastIntInputReader( System.in );
 
+		int cases = reader.nextInt();
 		for ( int i = 0; i < cases; ++i ) {
 			dolls.clear();
-			int numDolls = reader.nextInt();
+			int dollCount = reader.nextInt();
 
-			for ( int j = 0; j < numDolls; ++j ) {
-				dolls.add( new NestedDoll( reader.nextInt(), reader.nextInt() ) );
+			for ( int j = 0; j < dollCount; ++j ) {
+				dolls.add( new Doll( reader.nextInt(), reader.nextInt() ) );
 			}
 
-			putDollsTogether( dolls, numDolls );
+			Collections.sort( dolls );
+			russianDolls();
 		}
+
+		System.out.print( buffer );
 	}
 
-	private void putDollsTogether( List<NestedDoll> dolls, int numDolls ) {
-		Collections.sort( dolls );
-		WidthWrapper widthKey = new WidthWrapper();
-		List<WidthWrapper> widths = loadWrappers( numDolls );
-		int built = 1;
-		widths.get( 0 ).w = dolls.get( 0 ).w;
+	private void russianDolls() {
+		ws.clear();
 
-		for ( int i = 1; i < numDolls; ++i ) {
-			int nextW = dolls.get( i ).w;
-			widthKey.w = nextW;
-			int nextWIdx = Collections.binarySearch( widths, widthKey );
+		for ( Doll doll : dolls ) {
+			int wn = ws.size();
+			int curw = doll.w;
+			int bidx = Collections.binarySearch( ws, curw );
 
-			if ( nextWIdx == 0 ) {
-				for ( int j = built; j > 0; --j ) {
-					widths.get( j ).w = widths.get( j - 1 ).w;
-				}
+			if ( bidx < 0 ) {
+				bidx = -( bidx + 1 );
 
-				widths.get( 0 ).w = nextW;
-				++built;
-			} else if ( nextWIdx > 0 ) {
-				while ( nextWIdx < numDolls && nextW == widths.get( nextWIdx ).w ) {
-					++nextWIdx;
-				}
-
-				if ( nextWIdx >= built ) {
-					widths.get( built ).w = nextW;
-					++built;
+				if ( bidx == 0 && wn == 0 ) {
+					ws.add( curw );
+				} else if ( bidx >= wn ) {
+					ws.add( curw );
 				} else {
-					widths.get( nextWIdx ).w = nextW;
+					ws.remove( bidx );
+					ws.add( bidx, Integer.valueOf( curw ) );
 				}
 			} else {
-				nextWIdx = -( nextWIdx + 1 );
+				++bidx;
 
-				if ( nextWIdx >= built ) {
-					widths.get( built ).w = nextW;
-					++built;
-				} else if ( nextWIdx == 0 ) {
-					for ( int j = built; j > 0; --j ) {
-						widths.get( j ).w = widths.get( j - 1 ).w;
-					}
+				while ( bidx < wn && ws.get( bidx ) == curw ) {
+					++bidx;
+				}
 
-					widths.get( 0 ).w = nextW;
-					++built;
+				if ( bidx >= wn ) {
+					ws.add( curw );
 				} else {
-					widths.get( built ).w = nextW;
-
-					while ( nextWIdx > 0 && nextW < widths.get( nextWIdx - 1 ).w ) {
-						int temp = widths.get( nextWIdx - 1 ).w;
-						widths.get( nextWIdx - 1 ).w = widths.get( nextWIdx ).w;
-						widths.get( nextWIdx ).w = temp;
-					}
+					ws.remove( bidx );
+					ws.add( bidx, Integer.valueOf( curw ) );
 				}
 			}
 		}
 
-		System.out.println( built );
+		buffer.append( ws.size() ).append( '\n' );
 	}
 
-	private List<WidthWrapper> loadWrappers( int N ) {
-		List<WidthWrapper> wrappers = new ArrayList<WidthWrapper>( N );
-
-		for ( int i = 0; i < N; ++i ) {
-			wrappers.add( new WidthWrapper() );
-		}
-
-		return wrappers;
-	}
-
-	private static class WidthWrapper implements Comparable<WidthWrapper> {
-		private int w;
-
-		public WidthWrapper() {
-			this( Integer.MAX_VALUE );
-		}
-
-		public WidthWrapper( int w ) {
-			this.w = w;
-		}
-
-		@Override
-		public int compareTo( WidthWrapper o ) {
-			return w - o.w;
-		}
-
-	}
-
-	private static class NestedDoll implements Comparable<NestedDoll> {
+	private static class Doll implements Comparable<Doll> {
 		private int w;
 		private int h;
 
-		public NestedDoll( int w, int h ) {
+		public Doll( int w, int h ) {
 			this.w = w;
 			this.h = h;
 		}
 
-		public boolean fitsIn( NestedDoll other ) {
-			return h < other.h && w < other.w;
-		}
-
 		@Override
-		public int compareTo( NestedDoll o ) {
-			int dif = o.h - h;
+		public int compareTo( Doll o ) {
+			int hdif = o.h - h;
 
-			if ( dif != 0 ) {
-				return dif;
+			if ( hdif != 0 ) {
+				return hdif;
 			}
 
 			return w - o.w;
@@ -166,6 +119,16 @@ class Main {
 			return tokenizer.nextToken();
 		}
 
+		public double nextDouble() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Double.parseDouble( next );
+		}
+
 		public int nextInt() {
 			String next = next();
 
@@ -174,6 +137,49 @@ class Main {
 			}
 
 			return Integer.parseInt( next );
+		}
+	}
+
+	static class FastIntInputReader {
+		private BufferedReader reader;
+		private int idx;
+		private String next;
+		private int len;
+
+		public FastIntInputReader( InputStream stream ) {
+			reader = new BufferedReader( new InputStreamReader( stream ) );
+		}
+
+		public void next() throws IOException {
+			next = reader.readLine().trim();
+			idx = 0;
+			len = next.length();
+		}
+
+		public int nextInt() throws IOException {
+			if ( next == null || idx >= len ) {
+				next();
+			}
+
+			while ( idx < len && next.charAt( idx ) == ' ' ) {
+				++idx;
+			}
+
+			int num = 0;
+			char ch;
+			boolean neg = false;
+			while ( idx < len && ( ch = next.charAt( idx ) ) != ' ' ) {
+				if ( ch == '-' ) {
+					neg = true;
+				} else {
+					num *= 10;
+					num += ch - 48;
+				}
+
+				++idx;
+			}
+
+			return neg ? -num : num;
 		}
 	}
 
