@@ -11,6 +11,10 @@ import java.util.StringTokenizer;
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 	private List<PrefList> prefs = new ArrayList<PrefList>();
+	private boolean[] inc;
+	private boolean[] ex;
+	private boolean[] sol = new boolean[ 16 ];
+	private boolean madeOrder;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -24,7 +28,7 @@ class Main {
 			if ( ".".equals( next ) ) {
 				makePie();
 				prefs.clear();
-			} else {
+			} else if ( !next.isEmpty() ) {
 				prefs.add( new PrefList( next.substring( 0, next.length() - 1 ) ) );
 			}
 		}
@@ -33,20 +37,68 @@ class Main {
 	}
 
 	private void makePie() {
-		boolean[] tops = new boolean[ 16 ];
+		inc = new boolean[ 16 ];
+		ex = new boolean[ 16 ];
 
-		for ( int i = 0; i < 16; ++i ) {
-			for ( PrefList list : prefs ) {
+		madeOrder = false;
 
+		backtrack( 0 );
+
+		if ( madeOrder ) {
+			outputToppings( sol );
+		} else {
+			buffer.append( "No pizza can satisfy these requests.\n" );
+		}
+	}
+
+	private void backtrack( int idx ) {
+		if ( madeOrder ) {
+			return;
+		}
+
+		if ( idx < prefs.size() ) {
+			PrefList list = prefs.get( idx );
+
+			for ( int i = 0; i < 16; ++i ) {
+				if ( list.loves( i ) ) {
+					if ( !ex[i] && !inc[i] ) {
+						inc[i] = true;
+						backtrack( idx + 1 );
+						inc[i] = false;
+					} else if ( inc[i] ) {
+						backtrack( idx + 1 );
+					}
+				} else if ( list.hates( i ) ) {
+					if ( !inc[i] && !ex[i] ) {
+						ex[i] = true;
+						backtrack( idx + 1 );
+						ex[i] = false;
+					} else if ( ex[i] ) {
+						backtrack( idx + 1 );
+					}
+				}
+			}
+		} else {
+			boolean satisfied = true;
+			for ( PrefList p : prefs ) {
+				if ( !p.consistentWith( inc ) ) {
+					satisfied = false;
+					break;
+				}
+			}
+
+			if ( satisfied ) {
+				madeOrder = true;
+				System.arraycopy( inc, 0, sol, 0, 16 );
 			}
 		}
 	}
 
-	private void outputToppings( boolean[] tops ) {
+	private void outputToppings( boolean[] inc ) {
 		buffer.append( "Toppings: " );
 
-		for ( int i = 0; i < 16; ++i ) {
-			if ( tops[i] ) {
+		for ( int i = 0; i < inc.length; ++i ) {
+			if ( inc[i] ) {
 				buffer.append( (char) ( i + 'A' ) );
 			}
 		}
@@ -63,30 +115,20 @@ class Main {
 				int tidx = prefs.charAt( i + 1 ) - 'A';
 
 				if ( lh == '+' ) {
-					this.prefs[tidx] = PrefType.Like;
+					this.prefs[tidx] = PrefType.Love;
 				} else if ( lh == '-' ) {
 					this.prefs[tidx] = PrefType.Hate;
-				} else {
-					this.prefs[tidx] = PrefType.NoPref;
 				}
 			}
 		}
 
-		public boolean wants( int top ) {
-			return prefs[top] == PrefType.Like;
-		}
-
-		public boolean hates( int top ) {
-			return prefs[top] == PrefType.Hate;
-		}
-
-		public boolean satisfied( boolean[] top ) {
+		public boolean consistentWith( boolean[] pies ) {
 			boolean satisfied = false;
 
 			for ( int i = 0; i < prefs.length; ++i ) {
 				if ( prefs[i] != PrefType.NoPref ) {
-					if ( top[i] ) {
-						if ( prefs[i] == PrefType.Like ) {
+					if ( pies[i] ) {
+						if ( prefs[i] == PrefType.Love ) {
 							satisfied = true;
 						}
 					} else {
@@ -99,10 +141,19 @@ class Main {
 
 			return satisfied;
 		}
+
+		public boolean loves( int top ) {
+			return prefs[top] == PrefType.Love;
+		}
+
+		public boolean hates( int top ) {
+			return prefs[top] == PrefType.Hate;
+		}
+
 	}
 
 	private static enum PrefType {
-		Like,
+		Love,
 		Hate,
 		NoPref;
 	}
