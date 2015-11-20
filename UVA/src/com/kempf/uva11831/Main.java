@@ -7,22 +7,77 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
-	private StringBuilder aux = new StringBuilder( 128 );
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private char[][] grid;
+	private Coord loc;
+	private Dir heading;
+	private int stickers;
+	private int rows;
+	private int cols;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+
 		while ( true ) {
-			int rows = reader.nextInt();
-			int cols = reader.nextInt();
+			rows = reader.nextInt();
+			cols = reader.nextInt();
 			int ins = reader.nextInt();
 
 			if ( rows == 0 && cols == 0 && ins == 0 ) {
 				break;
 			}
+
+			stickers = 0;
+			grid = new char[ rows ][];
+			for ( int r = 0; r < rows; ++r ) {
+				grid[r] = reader.next().toCharArray();
+
+				for ( int c = 0; c < cols; ++c ) {
+					if ( Character.isAlphabetic( grid[r][c] ) ) {
+						loc = new Coord( r, c );
+						heading = Dir.valueOf( String.valueOf( grid[r][c] ) );
+					}
+				}
+			}
+
+			collect( reader.readln() );
+			buffer.append( stickers ).append( '\n' );
 		}
 
 		System.out.print( buffer );
+	}
+
+	private void collect( String moves ) {
+		for ( int midx = 0, lim = moves.length(); midx < lim; ++midx ) {
+			switch ( moves.charAt( midx ) ) {
+				case 'F' :
+					forward();
+					break;
+				case 'D' :
+					heading = heading.turnRight();
+					break;
+				case 'E' :
+					heading = heading.turnLeft();
+					break;
+			}
+		}
+	}
+
+	private void forward() {
+		Coord next = Dir.move( loc, heading );
+
+		if ( onBoard( next ) && grid[next.r][next.c] != '#' ) {
+			loc = next;
+
+			if ( grid[next.r][next.c] == '*' ) {
+				++stickers;
+				grid[next.r][next.c] = '.';
+			}
+		}
+	}
+
+	private boolean onBoard( Coord coord ) {
+		return coord.r >= 0 && coord.r < rows && coord.c >= 0 && coord.c < cols;
 	}
 
 	private static enum Dir {

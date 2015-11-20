@@ -23,9 +23,54 @@ class Main {
 		for ( int i = 0; i < cases; ++i ) {
 			plotSum = 0;
 			plow( reader );
+
+			for ( int dfront = 0; dfront < depth; ++dfront ) {
+				for ( int dback = dfront; dback < depth; ++dback ) {
+
+				}
+			}
 		}
 
 		System.out.print( buffer );
+	}
+
+	private void mineTrash() {
+		int max = 0;
+
+		for ( int d = 0; d < depth; ++d ) {
+			for ( int left = 0; left < cols; ++left ) {
+				int[] rowSums = new int[ rows ];
+
+				for ( int right = left; right < cols; ++right ) {
+					for ( int m = 0; m < rows; ++m ) {
+						rowSums[m] += farm[d][m][right];
+					}
+
+					int cur = kandane( rowSums );
+					if ( cur > max ) {
+						max = cur;
+					}
+				}
+			}
+		}
+	}
+
+	private int kandane( int[] ints ) {
+		int maxSoFar = 0;
+		int maxEndingHere = 0;
+
+		for ( int i = 0; i < ints.length; i++ ) {
+			maxEndingHere = maxEndingHere + ints[i];
+
+			if ( maxEndingHere < 0 ) {
+				maxEndingHere = 0;
+			}
+			if ( maxEndingHere > maxSoFar ) {
+				maxSoFar = maxEndingHere;
+			}
+		}
+
+		return maxSoFar;
 	}
 
 	private void plow( InputReader reader ) {
