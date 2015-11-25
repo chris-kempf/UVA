@@ -16,10 +16,8 @@ import java.util.StringTokenizer;
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 	private KempfBitSet marked;
-	private KempfBitSet onStack;
 	private int sz;
 	private Stack<Integer> topological;
-	private boolean cycleDetected;
 
 	void solve() throws IOException {
 		FastIntInputReader reader = new FastIntInputReader( System.in );
@@ -27,13 +25,12 @@ class Main {
 
 		for ( int i = 0; i < cases; ++i ) {
 			int V = reader.nextInt();
-			Graph G = new DirectedGraph( V );
+			DirectedGraph G = new DirectedGraph( V );
 
 			for ( int j = 0; j < V; ++j ) {
 				G.addEdge( reader.nextInt() - 1, reader.nextInt() - 1 );
 			}
 
-			onStack = new KempfBitSet( V );
 			marked = new KempfBitSet( V );
 			topological = new Stack<Integer>();
 			topologicalSort( G, V );
@@ -49,24 +46,11 @@ class Main {
 					continue;
 				}
 
-				cycleDetected = false;
-				KempfBitSet copy = new KempfBitSet( marked );
 				sz = 0;
 				dfsComponentSz( G, v );
 
 				if ( sz > maxComp ) {
-					if ( cycleDetected ) {
-						KempfBitSet xor = KempfBitSet.xor( copy, marked );
-
-						for ( int m = 0; m < V; ++m ) {
-							if ( xor.isBitSet( m ) ) {
-								startVert = m;
-								break;
-							}
-						}
-					} else {
-						startVert = v;
-					}
+					startVert = v;
 					maxComp = sz;
 				} else if ( sz == maxComp && v < startVert ) {
 					startVert = v;
@@ -79,7 +63,7 @@ class Main {
 		System.out.print( buffer );
 	}
 
-	private void topologicalSort( Graph G, int V ) {
+	private void topologicalSort( DirectedGraph G, int V ) {
 		for ( int vert = 0; vert < V; ++vert ) {
 			if ( !marked.isBitSet( vert ) ) {
 				dfs( G, vert );
@@ -87,29 +71,20 @@ class Main {
 		}
 	}
 
-	private void dfsComponentSz( Graph G, int start ) {
+	private void dfsComponentSz( DirectedGraph G, int start ) {
 		marked.setBit( start );
-		onStack.setBit( start );
 		++sz;
 
-		for ( int adj : G.adj( start ) ) {
-			if ( !marked.isBitSet( adj ) ) {
-				dfsComponentSz( G, adj );
-			} else if ( onStack.isBitSet( start ) ) {
-				cycleDetected = true;
-			}
+		if ( !marked.isBitSet( G.adj( start ) ) ) {
+			dfsComponentSz( G, G.adj( start ) );
 		}
-
-		onStack.clearBit( start );
 	}
 
-	private void dfs( Graph G, int start ) {
+	private void dfs( DirectedGraph G, int start ) {
 		marked.setBit( start );
 
-		for ( int adj : G.adj( start ) ) {
-			if ( !marked.isBitSet( adj ) ) {
-				dfs( G, adj );
-			}
+		if ( !marked.isBitSet( G.adj( start ) ) ) {
+			dfs( G, G.adj( start ) );
 		}
 
 		topological.push( start );
@@ -232,62 +207,21 @@ class Main {
 
 	}
 
-	protected static class UndirectedGraph extends DirectedGraph {
-
-		public UndirectedGraph( int V ) {
-			super( V );
-		}
-
-		@SuppressWarnings("unchecked")
-		@Override
-		public void addEdge( int v1, int v2 ) {
-			super.addEdge( v1, v2 );
-
-			++E;
-			adjSets[v2].add( v1 );
-		}
-
-	}
-
-	@SuppressWarnings("rawtypes")
-	protected static class DirectedGraph implements Graph {
-		protected Set[] adjSets;
+	protected static class DirectedGraph {
+		protected int[] adjSets;
 		protected int E;
 
 		public DirectedGraph( int V ) {
-			adjSets = new Set[ V ];
-
-			for ( int i = 0; i < V; ++i ) {
-				adjSets[i] = new HashSet<Integer>();
-			}
+			adjSets = new int[ V ];
 		}
 
-		@Override
-		public int V() {
-			return adjSets.length;
-		}
-
-		@Override
-		public int E() {
-			return E;
-		}
-
-		@SuppressWarnings("unchecked")
-		@Override
-		public Collection<Integer> adj( int vertex ) {
+		public int adj( int vertex ) {
 			return adjSets[vertex];
 		}
 
-		@SuppressWarnings("unchecked")
-		@Override
 		public void addEdge( int v1, int v2 ) {
 			++E;
-			adjSets[v1].add( v2 );
-		}
-
-		@Override
-		public boolean haveEdge( int v1, int v2 ) {
-			return adjSets[v1].contains( v2 );
+			adjSets[v1] = v2;
 		}
 
 	}
