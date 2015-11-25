@@ -16,7 +16,7 @@ import java.util.StringTokenizer;
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 	private KempfBitSet marked;
-	private boolean[] onStack;
+	private KempfBitSet onStack;
 	private int sz;
 	private Stack<Integer> topological;
 	private boolean cycleDetected;
@@ -33,22 +33,42 @@ class Main {
 				G.addEdge( reader.nextInt() - 1, reader.nextInt() - 1 );
 			}
 
-			onStack = new boolean[ V ];
+			onStack = new KempfBitSet( V );
 			marked = new KempfBitSet( V );
 			topological = new Stack<Integer>();
 			topologicalSort( G, V );
 
 			int startVert = 0;
 			int maxComp = 0;
+			marked.clear();
 
 			while ( !topological.isEmpty() ) {
-				marked.clear();
 				int v = topological.pop();
+
+				if ( marked.isBitSet( v ) ) {
+					continue;
+				}
+
+				cycleDetected = false;
+				KempfBitSet copy = new KempfBitSet( marked );
 				sz = 0;
 				dfsComponentSz( G, v );
 
 				if ( sz > maxComp ) {
+					if ( cycleDetected ) {
+						KempfBitSet xor = KempfBitSet.xor( copy, marked );
+
+						for ( int m = 0; m < V; ++m ) {
+							if ( xor.isBitSet( m ) ) {
+								startVert = m;
+								break;
+							}
+						}
+					} else {
+						startVert = v;
+					}
 					maxComp = sz;
+				} else if ( sz == maxComp && v < startVert ) {
 					startVert = v;
 				}
 			}
@@ -69,18 +89,18 @@ class Main {
 
 	private void dfsComponentSz( Graph G, int start ) {
 		marked.setBit( start );
-		onStack[start] = true;
+		onStack.setBit( start );
 		++sz;
 
 		for ( int adj : G.adj( start ) ) {
 			if ( !marked.isBitSet( adj ) ) {
 				dfsComponentSz( G, adj );
-			} else if ( onStack[adj] ) {
+			} else if ( onStack.isBitSet( start ) ) {
 				cycleDetected = true;
 			}
 		}
 
-		onStack[start] = false;
+		onStack.clearBit( start );
 	}
 
 	private void dfs( Graph G, int start ) {
@@ -95,17 +115,51 @@ class Main {
 		topological.push( start );
 	}
 
-	private static class KempfBitSet {
+	protected static class KempfBitSet {
 		private static long[] bitOffsets;
+		private static long[] bitMasks;
+
+		public static KempfBitSet xor( KempfBitSet a, KempfBitSet b ) {
+			KempfBitSet aCopy = new KempfBitSet( a );
+
+			for ( int i = 0; i < a.bits.length; ++i ) {
+				aCopy.bits[i] ^= b.bits[i];
+			}
+
+			return aCopy;
+		}
+
+		public static KempfBitSet or( KempfBitSet a, KempfBitSet b ) {
+			KempfBitSet aCopy = new KempfBitSet( a );
+
+			for ( int i = 0; i < a.bits.length; ++i ) {
+				aCopy.bits[i] |= b.bits[i];
+			}
+
+			return aCopy;
+		}
+
+		public static KempfBitSet and( KempfBitSet a, KempfBitSet b ) {
+			KempfBitSet aCopy = new KempfBitSet( a );
+
+			for ( int i = 0; i < a.bits.length; ++i ) {
+				aCopy.bits[i] &= b.bits[i];
+			}
+
+			return aCopy;
+		}
 
 		static {
 			bitOffsets = new long[ 64 ];
+			bitMasks = new long[ 64 ];
 			long offset = 1;
 
 			for ( int i = 0; i < 64; ++i ) {
 				bitOffsets[i] = offset;
+				bitMasks[i] = Long.MAX_VALUE - offset;
 				offset <<= 1;
 			}
+
 		}
 
 		private int capacity;
@@ -138,6 +192,12 @@ class Main {
 			int offset = bit % 64;
 
 			return ( bits[idx] & bitOffsets[offset] ) == bitOffsets[offset];
+		}
+
+		public void clearBit( int bit ) {
+			int idx = bit / 64;
+			int offset = bit % 64;
+			bits[idx] &= bitMasks[offset];
 		}
 
 		public void setBit( int bit ) {
