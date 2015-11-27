@@ -3,11 +3,11 @@ package com.kempf.uva12442;
 import java.util.Random;
 
 public class InGen {
-	private static final int CASES = 5;
+	private static final int CASES = 1000;
 	private static Random randy = new Random( System.currentTimeMillis() );
 
 	public static void main( String[] args ) {
-		int V = 50000;
+		int V = 75;
 
 		System.out.println( CASES );
 
@@ -15,7 +15,13 @@ public class InGen {
 			System.out.println( V );
 
 			for ( int i = 0; i < V; ++i ) {
-				System.out.println( i + 1 + " " + intInRange( 1, V ) );
+				int next = intInRange( 1, V );
+
+				if ( next != i + 1 ) {
+					System.out.println( i + 1 + " " + next );
+				} else {
+					--i;
+				}
 			}
 		}
 	}

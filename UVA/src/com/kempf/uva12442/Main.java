@@ -7,17 +7,20 @@ import java.io.InputStreamReader;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 import java.util.Stack;
 import java.util.StringTokenizer;
 
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 	private KempfBitSet marked;
+	private KempfBitSet onStack;
 	private int sz;
 	private Stack<Integer> topological;
+	private int[] cycleLens;
+	private int startVert;
+	private boolean processedCycle;
+	private int maxComp;
 
 	void solve() throws IOException {
 		FastIntInputReader reader = new FastIntInputReader( System.in );
@@ -32,16 +35,21 @@ class Main {
 			}
 
 			marked = new KempfBitSet( V );
+			cycleLens = new int[ V ];
+			onStack = new KempfBitSet( V );
 			topological = new Stack<Integer>();
 			topologicalSort( G, V );
 
-			int startVert = 0;
-			int maxComp = 0;
+			startVert = 0;
+			maxComp = 0;
 			marked.clear();
+			markCycleBits( V );
+			KempfBitSet cycles = new KempfBitSet( marked );
 
 			while ( !topological.isEmpty() ) {
 				int v = topological.pop();
 
+				marked = new KempfBitSet( cycles );
 				if ( marked.isBitSet( v ) ) {
 					continue;
 				}
@@ -63,8 +71,24 @@ class Main {
 		System.out.print( buffer );
 	}
 
+	private void markCycleBits( int V ) {
+		for ( int v = 0; v < V; ++v ) {
+			if ( cycleLens[v] != 0 ) {
+				if ( cycleLens[v] > maxComp ) {
+					startVert = v;
+					maxComp = cycleLens[v];
+				}
+
+				marked.setBit( v );
+			}
+		}
+	}
+
 	private void topologicalSort( DirectedGraph G, int V ) {
 		for ( int vert = 0; vert < V; ++vert ) {
+			processedCycle = false;
+			onStack.clear();
+
 			if ( !marked.isBitSet( vert ) ) {
 				dfs( G, vert );
 			}
@@ -75,19 +99,45 @@ class Main {
 		marked.setBit( start );
 		++sz;
 
-		if ( !marked.isBitSet( G.adj( start ) ) ) {
-			dfsComponentSz( G, G.adj( start ) );
+		int adj = G.adj( start );
+		if ( !marked.isBitSet( adj ) ) {
+			dfsComponentSz( G, adj );
+		} else {
+			cycleLens[start] = cycleLens[adj] + 1;
+			sz += cycleLens[adj];
 		}
 	}
 
 	private void dfs( DirectedGraph G, int start ) {
 		marked.setBit( start );
+		onStack.setBit( start );
 
-		if ( !marked.isBitSet( G.adj( start ) ) ) {
-			dfs( G, G.adj( start ) );
+		int adj = G.adj( start );
+		if ( !marked.isBitSet( adj ) ) {
+			dfs( G, adj );
+		} else if ( onStack.isBitSet( adj ) ) {
+			if ( !processedCycle ) {
+				processCycle( G, adj );
+			}
+
+			processedCycle = true;
 		}
 
 		topological.push( start );
+		onStack.clearBit( start );
+	}
+
+	private void processCycle( DirectedGraph G, int cycleStart ) {
+		int cycleSz = 0;
+		int v = cycleStart;
+
+		do {
+			++cycleSz;
+		} while ( ( v = G.adj( v ) ) != cycleStart );
+
+		do {
+			cycleLens[v] = cycleSz;
+		} while ( ( v = G.adj( v ) ) != cycleStart );
 	}
 
 	protected static class KempfBitSet {

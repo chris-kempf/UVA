@@ -182,6 +182,16 @@ class Main {
 		private static long[] bitOffsets;
 		private static long[] bitMasks;
 
+		public static KempfBitSet xor( KempfBitSet a, KempfBitSet b ) {
+			KempfBitSet aCopy = new KempfBitSet( a );
+
+			for ( int i = 0; i < a.bits.length; ++i ) {
+				aCopy.bits[i] ^= b.bits[i];
+			}
+
+			return aCopy;
+		}
+
 		public static KempfBitSet or( KempfBitSet a, KempfBitSet b ) {
 			KempfBitSet aCopy = new KempfBitSet( a );
 
