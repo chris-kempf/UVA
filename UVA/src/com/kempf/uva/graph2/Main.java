@@ -59,6 +59,19 @@ class Main {
 		protected Set[] adjSets;
 		protected int E;
 
+		public static DirectedGraph GR( DirectedGraph G ) {
+			int V = G.V();
+			DirectedGraph GR = new DirectedGraph( V );
+
+			for ( int v = 0; v < V; ++v ) {
+				for ( int adj : G.adj( v ) ) {
+					GR.addEdge( adj, v );
+				}
+			}
+
+			return GR;
+		}
+
 		public DirectedGraph( int V ) {
 			adjSets = new Set[ V ];
 

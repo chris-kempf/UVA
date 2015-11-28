@@ -5,6 +5,7 @@ import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
+import com.kempf.uva.graph2.Main.DirectedGraph;
 import com.kempf.uva.graph2.Main.KempfBitSet;
 
 /**
@@ -66,6 +67,21 @@ public class TestMain {
 		for ( int i = 33; i < 200; ++i ) {
 			assertFalse( nitty.isBitSet( i ) );
 		}
+	}
+
+	@Test
+	public void testGR() {
+		DirectedGraph G = new DirectedGraph( 3 );
+		G.addEdge( 0, 1 );
+		G.addEdge( 0, 2 );
+		G.addEdge( 2, 0 );
+
+		DirectedGraph GR = DirectedGraph.GR( G );
+		assertTrue( GR.haveEdge( 1, 0 ) );
+		assertTrue( GR.haveEdge( 2, 0 ) );
+		assertTrue( GR.haveEdge( 0, 2 ) );
+
+		assertFalse( GR.haveEdge( 0, 1 ) );
 	}
 
 	protected KempfBitSet loadBits( int sz, int startBitSet, int endBitSet ) {
