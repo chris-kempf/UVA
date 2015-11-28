@@ -13,14 +13,149 @@ import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
-	private StringBuilder aux = new StringBuilder( 128 );
+	private static final int[] dr = new int[] { -1, -1, 1, 1 };
+	private static final int[] dc = new int[] { 1, -1, 1, -1 };
+
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private int R;
+	private int C;
+	private int M;
+	private int N;
+	private Set<Coord> ponds = new HashSet<Coord>();
+	private boolean[][] marked;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
 
+		for ( int i = 0; i < cases; ++i ) {
+			R = reader.nextInt();
+			C = reader.nextInt();
+			M = reader.nextInt();
+			N = reader.nextInt();
+
+			ponds.clear();
+			int np = reader.nextInt();
+			for ( int p = 0; p < np; ++p ) {
+				ponds.add( new Coord( reader.nextInt(), reader.nextInt() ) );
+			}
+
+			knightCircuit( i + 1 );
+		}
+
 		System.out.print( buffer );
+	}
+
+	private void knightCircuit( int caseid ) {
+		marked = new boolean[ R ][ C ];
+		dfs( new Coord( 0, 0 ) );
+
+		int odds = 0;
+		int evens = 0;
+
+		for ( int r = 0; r < R; ++r ) {
+			for ( int c = 0; c < C; ++c ) {
+				if ( marked[r][c] ) {
+					Set<Coord> surround = new Coord( r, c ).surrounds( R, C );
+					int adj = 0;
+
+					for ( Coord sur : surround ) {
+						if ( marked[sur.r][sur.c] ) {
+							++adj;
+						}
+					}
+
+					if ( adj % 2 == 0 ) {
+						++evens;
+					} else {
+						++odds;
+					}
+				}
+			}
+		}
+
+		buffer.append( "Case " ).append( caseid ).append( ": " ).append( evens ).append( ' ' ).append( odds ).append( '\n' );
+	}
+
+	private void dfs( Coord coord ) {
+		marked[coord.r][coord.c] = true;
+
+		for ( Coord adj : coord.surrounds( R, C ) ) {
+			if ( !marked[adj.r][adj.c] ) {
+				dfs( adj );
+			}
+		}
+	}
+
+	private class Coord {
+		private int r;
+		private int c;
+
+		public Coord( int r, int c ) {
+			this.r = r;
+			this.c = c;
+		}
+
+		public Set<Coord> surrounds( int R, int C ) {
+			Set<Coord> cs = new HashSet<Coord>();
+
+			for ( int i = 0; i < dr.length; ++i ) {
+				int nr = r + M * dr[i];
+				int nc = c + N * dc[i];
+
+				if ( nr >= 0 && nr < R && nc >= 0 && nc < C ) {
+					addCoord( new Coord( nr, nc ), cs );
+				}
+
+				nr = r + N * dr[i];
+				nc = c + M * dc[i];
+
+				if ( nr >= 0 && nr < R && nc >= 0 && nc < C ) {
+					addCoord( new Coord( nr, nc ), cs );
+				}
+			}
+
+			return cs;
+		}
+
+		private void addCoord( Coord coord, Set<Coord> cs ) {
+			if ( !ponds.contains( coord ) ) {
+				cs.add( coord );
+			}
+		}
+
+		@Override
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + getOuterType().hashCode();
+			result = prime * result + c;
+			result = prime * result + r;
+			return result;
+		}
+
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
+				return true;
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			Coord other = (Coord) obj;
+			if ( !getOuterType().equals( other.getOuterType() ) )
+				return false;
+			if ( c != other.c )
+				return false;
+			if ( r != other.r )
+				return false;
+			return true;
+		}
+
+		private Main getOuterType() {
+			return Main.this;
+		}
+
 	}
 
 	protected static interface Graph {

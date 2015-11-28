@@ -72,7 +72,7 @@ class Main {
 
 		public List<Coord> surrounds( int R, int C, SurroundType type ) {
 			int[] dr = drhv;
-			int dc[] = dchv;
+			int[] dc = dchv;
 
 			if ( type == SurroundType.HorizontalVerticalDiagonal ) {
 				dr = drhvd;
