@@ -4,10 +4,12 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.StringTokenizer;
@@ -21,6 +23,125 @@ class Main {
 		int cases = reader.nextInt();
 
 		System.out.print( buffer );
+	}
+
+	protected static interface EdgeWeightedGraph<T> {
+
+		public int V();
+
+		public int E();
+
+		public Collection<Edge<T>> edges();
+
+		public Collection<Edge<T>> adj( int vertex );
+
+		public void addEdge( int v1, Edge<T> e );
+
+		public boolean haveEdge( int v1, int v2 );
+
+	}
+
+	protected static class UndirectedEdgeWeightedGraph<T> extends DirectedEdgeWeightedGraph<T> {
+
+		public UndirectedEdgeWeightedGraph( int V ) {
+			super( V );
+		}
+
+		@SuppressWarnings("unchecked")
+		@Override
+		public void addEdge( int v1, Edge<T> e ) {
+			edges.add( e );
+			edgeLists[v1].add( e );
+			edgeLists[e.other( v1 )].add( e );
+			E += 2;
+		}
+
+	}
+
+	@SuppressWarnings("rawtypes")
+	protected static class DirectedEdgeWeightedGraph<T> implements EdgeWeightedGraph<T> {
+		protected List<Edge<T>> edges = new ArrayList<Edge<T>>();
+		protected List[] edgeLists;
+		protected int E;
+
+		public DirectedEdgeWeightedGraph( int V ) {
+			edgeLists = new List[ V ];
+
+			for ( int i = 0; i < V; ++i ) {
+				edgeLists[i] = new ArrayList<Integer>();
+			}
+		}
+
+		@Override
+		public int V() {
+			return edgeLists.length;
+		}
+
+		@Override
+		public int E() {
+			return E;
+		}
+
+		@Override
+		public Collection<Edge<T>> edges() {
+			return edges;
+		}
+
+		@SuppressWarnings("unchecked")
+		@Override
+		public Collection<Edge<T>> adj( int vertex ) {
+			return edgeLists[vertex];
+		}
+
+		@SuppressWarnings("unchecked")
+		@Override
+		public void addEdge( int v1, Edge<T> e ) {
+			edges.add( e );
+			edgeLists[v1].add( e );
+			++E;
+		}
+
+		@SuppressWarnings("unchecked")
+		@Override
+		public boolean haveEdge( int v1, int v2 ) {
+			for ( Edge<T> e : (List<Edge<T>>) edgeLists[v1] ) {
+				if ( e.other( v1 ) == v2 ) {
+					return true;
+				}
+			}
+
+			return false;
+		}
+
+	}
+
+	protected static class Edge<T> {
+		private int v1;
+		private int v2;
+		private T weight;
+
+		public Edge( int v1, int v2, T weight ) {
+			this.v1 = v1;
+			this.v2 = v2;
+			this.weight = weight;
+		}
+
+		public T getWeight() {
+			return weight;
+		}
+
+		public int either() {
+			return v1;
+		}
+
+		public int other( int v ) {
+			if ( v == v1 ) {
+				return v2;
+			} else {
+				return v1;
+			}
+		}
+
 	}
 
 	protected static interface Graph {
