@@ -60,41 +60,34 @@ class Main {
 
 	private void findSubDictionary() {
 		topSortReversedGraph();
-		outputComponents( findComponents() );
+		findComponents();
+		outputDictionary();
 	}
 
-	private void outputComponents( int nc ) {
+	private void outputDictionary() {
+		List<String> dict = new ArrayList<String>();
 		int V = G.V();
-		List<String> largestDict = new ArrayList<String>();
 
-		for ( int comp = 0; comp < nc; ++comp ) {
-			List<String> currentDict = new ArrayList<String>();
-
-			for ( int v = 0; v < V; ++v ) {
-				if ( comps[v] == comp ) {
-					currentDict.add( table.getSymbolForId( v ) );
-				}
-			}
-
-			if ( currentDict.size() > 1 ) {
-				largestDict.addAll( currentDict );
+		for ( int v = 0; v < V; ++v ) {
+			if ( marked.isBitSet( v ) ) {
+				dict.add( table.getSymbolForId( v ) );
 			}
 		}
 
-		Collections.sort( largestDict );
-		buffer.append( largestDict.size() ).append( '\n' );
-		for ( int i = 0, lim = largestDict.size(); i < lim; ++i ) {
+		Collections.sort( dict );
+		buffer.append( dict.size() ).append( '\n' );
+		for ( int i = 0, lim = dict.size(); i < lim; ++i ) {
 			if ( i > 0 ) {
 				buffer.append( ' ' );
 			}
 
-			buffer.append( largestDict.get( i ) );
+			buffer.append( dict.get( i ) );
 		}
 
 		buffer.append( '\n' );
 	}
 
-	private int findComponents() {
+	private void findComponents() {
 		int V = G.V();
 		marked = new KempfBitSet( V );
 		comps = new int[ V ];
@@ -107,8 +100,6 @@ class Main {
 				dfsComp( G, v, comp++ );
 			}
 		}
-
-		return comp;
 	}
 
 	private void dfsComp( Graph G, int vert, int comp ) {
@@ -124,14 +115,13 @@ class Main {
 	}
 
 	private void topSortReversedGraph() {
-		DirectedGraph GR = DirectedGraph.GR( G );
-		marked = new KempfBitSet( GR.V() );
+		marked = new KempfBitSet( G.V() );
 		topological = new Stack<Integer>();
-		int V = GR.V();
+		int V = G.V();
 
 		for ( int v = 0; v < V; ++v ) {
 			if ( !marked.isBitSet( v ) ) {
-				dfsTop( GR, v );
+				dfsTop( G, v );
 			}
 		}
 	}
