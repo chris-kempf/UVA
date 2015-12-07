@@ -6,13 +6,11 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.Stack;
 import java.util.StringTokenizer;
 
-class CopyOfMain {
+class Copy_2_of_Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 	private boolean[][] seen;
 
@@ -25,15 +23,12 @@ class CopyOfMain {
 			int C = reader.nextInt();
 
 			char[][] grid = new char[ R ][ C ];
-			Set<Coord> coords = fill( grid, reader.readln() );
-			debug( grid, R, C );
-			List<Integer> nim1 = nimrod( coords, grid, R, C );
+			fill( grid, reader.readln() );
+			List<Integer> nim1 = nimrod( grid, R, C );
 
 			grid = new char[ R ][ C ];
-			coords = fill( grid, reader.readln() );
-			System.out.println();
-			debug( grid, R, C );
-			List<Integer> nim2 = nimrod( coords, grid, R, C );
+			fill( grid, reader.readln() );
+			List<Integer> nim2 = nimrod( grid, R, C );
 
 			if ( nim2.equals( nim1 ) ) {
 				buffer.append( "YES\n" );
@@ -55,31 +50,66 @@ class CopyOfMain {
 		}
 	}
 
-	private Set<Coord> fill( char[][] grid, String coords ) {
-		Set<Coord> cs = new HashSet<Coord>();
+	private void fill( char[][] grid, String coords ) {
 		String[] chunks = coords.split( " " );
 
 		for ( int i = 0; i < chunks.length; i += 2 ) {
 			Coord next = new Coord( Integer.parseInt( chunks[i] ), Integer.parseInt( chunks[i + 1] ) );
 			grid[next.r][next.c] = '1';
-			cs.add( next );
 		}
-
-		return cs;
 	}
 
-	private List<Integer> nimrod( Set<Coord> coords, char[][] grid, int R, int C ) {
-		seen = new boolean[ R ][ C ];
+	private List<Integer> nimrod( char[][] grid, int R, int C ) {
 		List<Integer> szs = new ArrayList<Integer>();
-
-		for ( Coord coord : coords ) {
-			if ( !seen[coord.r][coord.c] ) {
-				szs.add( flood( grid, coord, R, C, Coord.SurroundType.HorizontalVertical ) );
-			}
-		}
+		colRuns( grid, R, C, szs );
+		rowRuns( grid, R, C, szs );
 
 		Collections.sort( szs );
 		return szs;
+	}
+
+	private void rowRuns( char[][] grid, int R, int C, List<Integer> szs ) {
+		for ( int c = 0; c < C; ++c ) {
+			int run = 0;
+
+			for ( int r = 0; r < R; ++r ) {
+				if ( grid[r][c] == '1' ) {
+					++run;
+				} else {
+					if ( run > 0 ) {
+						szs.add( run );
+					}
+
+					run = 0;
+				}
+			}
+
+			if ( run > 0 ) {
+				szs.add( run );
+			}
+		}
+	}
+
+	private void colRuns( char[][] grid, int R, int C, List<Integer> szs ) {
+		for ( int r = 0; r < R; ++r ) {
+			int run = 0;
+
+			for ( int c = 0; c < C; ++c ) {
+				if ( grid[r][c] == '1' ) {
+					++run;
+				} else {
+					if ( run > 0 ) {
+						szs.add( run );
+					}
+
+					run = 0;
+				}
+			}
+
+			if ( run > 0 ) {
+				szs.add( run );
+			}
+		}
 	}
 
 	private int flood( char[][] grid, Coord start, int R, int C, Coord.SurroundType type ) {
@@ -237,7 +267,7 @@ class CopyOfMain {
 	}
 
 	public static void main( String args[] ) {
-		CopyOfMain solver = new CopyOfMain();
+		Copy_2_of_Main solver = new Copy_2_of_Main();
 
 		try {
 			solver.solve();
