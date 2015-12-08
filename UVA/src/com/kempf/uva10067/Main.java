@@ -25,6 +25,7 @@ class Main {
 	private int V = 10000;
 	private List<Integer> next = new ArrayList<Integer>();
 	private Set<Integer> illegal = new HashSet<Integer>();
+	private StringBuilder aux = new StringBuilder( 32 );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -36,23 +37,28 @@ class Main {
 			marked = new KempfBitSet( V );
 			illegal.clear();
 
-			int s = nextInt( reader.readln() );
-			int t = nextInt( reader.readln() );
+			int s = nextInt( reader );
+			int t = nextInt( reader );
 
 			int offLimits = reader.nextInt();
 			for ( int q = 0; q < offLimits; ++q ) {
-				illegal.add( nextInt( reader.readln() ) );
+				illegal.add( nextInt( reader ) );
 			}
 
 			buffer.append( bfs( s, t ) ).append( '\n' );
-			reader.readln();
 		}
 
 		System.out.print( buffer );
 	}
 
-	private int nextInt( String s ) {
-		return Integer.parseInt( s.replaceAll( " ", "" ) );
+	private int nextInt( InputReader reader ) {
+		aux.setLength( 0 );
+		aux.append( reader.next() );
+		aux.append( reader.next() );
+		aux.append( reader.next() );
+		aux.append( reader.next() );
+		
+		return Integer.parseInt( aux.toString() );
 	}
 
 	private int bfs( int s, int t ) {
