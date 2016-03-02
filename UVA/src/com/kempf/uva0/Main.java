@@ -107,14 +107,8 @@ class Main {
 		}
 	}
 
-	public static void main( String args[] ) {
-		Main solver = new Main();
-
-		try {
-			solver.solve();
-		} catch ( Throwable t ) {
-			t.printStackTrace();
-		}
+	public static void main( String args[] ) throws IOException {
+		new Main().solve();
 	}
 
 }
