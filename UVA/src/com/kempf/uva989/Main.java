@@ -38,7 +38,7 @@ class Main {
 			backtrack( 0, 0, dims );
 
 			if ( !solved ) {
-				buffer.append( "NO SOLUTION" );
+				buffer.append( "NO SOLUTION\n" );
 			}
 
 			first = false;
@@ -63,11 +63,13 @@ class Main {
 		if ( c < dims ) {
 			if ( sudoku[r][c] != 0 ) {
 				backtrack( r, c + 1, dims );
-			}
-
-			for ( int pos : getPos( r, c, dims ) ) {
-				sudoku[r][c] = pos;
-				backtrack( r, c + 1, dims );
+			} else {
+				for ( int pos : getPos( r, c, dims ) ) {
+					int store = sudoku[r][c];
+					sudoku[r][c] = pos;
+					backtrack( r, c + 1, dims );
+					sudoku[r][c] = store;
+				}
 			}
 		}
 	}
