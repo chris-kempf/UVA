@@ -7,14 +7,34 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
-	private StringBuilder aux = new StringBuilder( 128 );
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		int cases = reader.nextInt();
+		int N;
+
+		while ( ( N = reader.nextInt() ) != -1 ) {
+			findSeries( N );
+		}
 
 		System.out.print( buffer );
+	}
+
+	private void findSeries( int N ) {
+		int det = (int) Math.sqrt( 1 - ( 4 * ( 2 * N - N * ( N - 1 ) ) ) );
+		int m = ( -1 + det ) / 2;
+		int sum = m + 1;
+
+		int i = sum;
+		for ( ; sum != N; ++i ) {
+			sum += i;
+		}
+
+		output( N, m + 1, i );
+	}
+
+	private void output( int N, int start, int end ) {
+		buffer.append( N ).append( " = " ).append( start ).append( " + ... + " ).append( end ).append( '\n' );
 	}
 
 	static class InputReader {
