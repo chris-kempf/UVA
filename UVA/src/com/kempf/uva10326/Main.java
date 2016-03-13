@@ -28,9 +28,9 @@ class Main {
 	}
 
 	private static class Poly {
-		private int[] exps;
+		private long[] exps;
 
-		public Poly( int... exps ) {
+		public Poly( long... exps ) {
 			this.exps = exps;
 		}
 
@@ -43,7 +43,7 @@ class Main {
 				if ( exps[i] != 0 ) {
 					buffer.append( ' ' ).append( exps[i] < 0 ? '-' : '+' ).append( ' ' );
 
-					int x = Math.abs( exps[i] );
+					long x = Math.abs( exps[i] );
 					if ( deg > 1 ) {
 						buffer.append( x > 1 ? x : "" ).append( "x^" ).append( deg );
 					} else if ( deg == 1 ) {
@@ -66,7 +66,7 @@ class Main {
 		}
 
 		public Poly mult( Poly other ) {
-			int[] mult = new int[ degree() + 2 ];
+			long[] mult = new long[ degree() + 2 ];
 
 			System.arraycopy( exps, 0, mult, 0, exps.length );
 			for ( int i = 1; i < mult.length; ++i ) {
