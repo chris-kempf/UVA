@@ -7,47 +7,11 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
-	private static String[] POWS;
-
-	static {
-		POWS = new String[ 32 ];
-		int pow = 2;
-		POWS[1] = String.valueOf( pow );
-
-		for ( int i = 2; i < POWS.length; ++i ) {
-			pow *= 2;
-			POWS[i] = String.valueOf( pow );
-		}
-	}
-
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-
-		while ( true ) {
-			String next = reader.next();
-
-			if ( next == null || "-1".equals( next ) ) {
-				break;
-			}
-
-			boolean found = false;
-			int minLen = next.length() * 2 + 1;
-			for ( int i = 1; i < POWS.length; ++i ) {
-				if ( POWS[i].length() >= minLen ) {
-					if ( POWS[i].startsWith( next ) ) {
-						found = true;
-						buffer.append( i ).append( '\n' );
-						break;
-					}
-				}
-			}
-
-			if ( !found ) {
-				buffer.append( "no power of 2\n" );
-			}
-		}
+		int cases = reader.nextInt();
 
 		System.out.print( buffer );
 	}
@@ -142,14 +106,8 @@ class Main {
 		}
 	}
 
-	public static void main( String args[] ) {
-		Main solver = new Main();
-
-		try {
-			solver.solve();
-		} catch ( Throwable t ) {
-			t.printStackTrace();
-		}
+	public static void main( String args[] ) throws IOException {
+		new Main().solve();
 	}
 
 }
