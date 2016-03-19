@@ -92,14 +92,9 @@ class Main {
 		}
 	}
 
-	public static void main( String args[] ) {
+	public static void main( String args[] ) throws IOException {
 		Main solver = new Main();
-
-		try {
-			solver.solve();
-		} catch ( Throwable t ) {
-			t.printStackTrace();
-		}
+		solver.solve();
 	}
 
 }
