@@ -9,7 +9,6 @@ import java.util.Map;
 import java.util.StringTokenizer;
 
 class Main {
-	private StringBuilder aux = new StringBuilder( 128 );
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -46,7 +45,7 @@ class Main {
 			} else if ( cents < 10 ) {
 				centStr = '0' + centStr;
 			}
-			
+
 			buffer.append( dif / 100 ).append( '.' ).append( centStr ).append( '\n' );
 		}
 
@@ -65,15 +64,23 @@ class Main {
 
 		public void tax( String desc, String amt ) {
 			Tax tax = nt.get( desc );
-			double cost = Double.parseDouble( amt.substring( 1 ) );
+			double c = Double.parseDouble( amt.substring( 1 ) );
 
-			pst += getTax( tax.pst, cost );
-			gst += getTax( tax.gst, cost );
-			hst += getTax( tax.hst, cost );
+			pst += getTax( tax.pst, c );
+			gst += getTax( tax.gst, c );
+			hst += getTax( tax.hst, c );
 		}
 
 		private long getTax( double rate, double amt ) {
-			return Math.round( rate * amt * 100.0 );
+			double tax = rate * amt * 100.0;
+			double rem = tax - Math.floor( tax );
+			long paid = (long) Math.floor( tax );
+
+			if ( rem > 0.4999 ) {
+				++paid;
+			}
+
+			return paid;
 		}
 
 	}
@@ -90,7 +97,7 @@ class Main {
 		}
 
 		private double perc( String st ) {
-			return Double.parseDouble( st.substring( 0, st.length() - 1 ) ) / 100.0;
+			return ( Double.parseDouble( st.substring( 0, st.length() - 1 ) ) / 100.0 );
 		}
 
 	}

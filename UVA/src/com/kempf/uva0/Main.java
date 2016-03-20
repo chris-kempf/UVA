@@ -53,6 +53,16 @@ class Main {
 			return Double.parseDouble( next );
 		}
 
+		public long nextLong() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Long.parseLong( next );
+		}
+
 		public int nextInt() {
 			String next = next();
 
