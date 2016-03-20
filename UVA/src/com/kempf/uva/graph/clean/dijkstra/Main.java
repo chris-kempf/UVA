@@ -108,7 +108,7 @@ class Main {
 				int w = vitty.next();
 
 				if ( !seen[w] ) {
-					pq.add( new EdgeKey( w, v, weights.getWeight( v, w ) ) );
+					pq.add( new EdgeKey( w, v, cost[v] + weights.getWeight( v, w ) ) );
 				}
 			}
 		}
