@@ -7,18 +7,21 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
+	private StringBuilder buffer = new StringBuilder( 16384 );
 
-	/**
-	 * nway(n, s, pdl)  = nway(n-1, s, 0) + nway(n-1, s-1, 1)    if pdl=1
-	                    = nway(n-1, s, 0) + nway(n-1, s, 1) if pdl =0
-
-	n = number of drawer 
-	s = number of drawer to be secured 
-	pdl = last drawer locked or not [1 means locked]
-	 * @throws IOException
-	 */
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+
+		while ( true ) {
+			int drawer = reader.nextInt();
+			int sec = reader.nextInt();
+
+			if ( drawer == -1 && sec == -1 ) {
+				break;
+			}
+		}
+
+		System.out.print( buffer );
 	}
 
 	static class InputReader {
