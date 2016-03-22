@@ -14,6 +14,7 @@ class Main {
 	private int[][] grid;
 	private int R;
 	private int C;
+	private int endCol;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -23,7 +24,7 @@ class Main {
 			if ( i > 0 ) {
 				buffer.append( '\n' );
 			}
-			
+
 			R = reader.nextInt();
 			C = reader.nextInt();
 
@@ -35,6 +36,22 @@ class Main {
 			}
 
 			seen = new boolean[ R ][ C ];
+			boolean done = false;
+			for ( int c = 0; c < C && !done; ++c ) {
+				if ( grid[0][c] == 1 ) {
+					endCol = Integer.MAX_VALUE;
+					seen[0][c] = true;
+					backtrack( 0, c, 1, 2 );
+					seen[0][c] = false;
+
+					if ( endCol != Integer.MAX_VALUE ) {
+						buffer.append( 1 ).append( ' ' ).append( c + 1 ).append( '\n' );
+						buffer.append( R ).append( ' ' ).append( endCol + 1 ).append( '\n' );
+						done = true;
+						break;
+					}
+				}
+			}
 		}
 
 		System.out.print( buffer );
@@ -42,20 +59,21 @@ class Main {
 
 	private void backtrack( int r, int c, int digit, int len ) {
 		if ( r == R - 1 ) {
-			//solved - save solution
+			if ( c < endCol ) {
+				endCol = c;
+			}
 		} else {
+			int nextDigit = digit + 1;
+			if ( nextDigit > len ) {
+				nextDigit = 1;
+				++len;
+			}
+
 			for ( int del = 0; del < dr.length; ++del ) {
 				int nr = r + dr[del];
 				int nc = c + dc[del];
 
-				if ( onBoard( nr, nc ) && grid[r][c] == digit && !seen[nr][nc] ) {
-					int nextDigit = digit + 1;
-
-					if ( nextDigit > len ) {
-						nextDigit = 1;
-						len = 1;
-					}
-
+				if ( onBoard( nr, nc ) && grid[nr][nc] == digit && !seen[nr][nc] ) {
 					seen[nr][nc] = true;
 					backtrack( nr, nc, nextDigit, len );
 					seen[nr][nc] = false;
