@@ -18,19 +18,17 @@ class Main {
 		int nps = ps.size();
 
 		for ( int pidx = 0; pidx < nps; ++pidx ) {
-			int np = ps.get( pidx );
-
-			dp[np][1] = 1;
+			dp[ps.get( pidx )][1] = 1;
 		}
 
 		for ( int k = 2; k <= 14; ++k ) {
 			for ( int pidx = 0; pidx < nps; ++pidx ) {
-				int np = ps.get( pidx );
+				int prime = ps.get( pidx );
 
 				for ( int idx = 1; idx <= MAX_P; ++idx ) {
 					if ( dp[idx][k - 1] != 0 ) {
-						if ( idx + np <= MAX_P ) {
-                               
+						if ( idx + prime <= MAX_P ) {
+							dp[idx + prime][k] += dp[idx][k - 1];
 						}
 					}
 				}
