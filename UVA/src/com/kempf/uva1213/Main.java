@@ -9,12 +9,12 @@ import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
-	private static final int MAX_P = 1120;
+	private static final int MAX_P = 26;
 	private static int[][] dp;
 
 	static {
-		dp = new int[ 1121 ][ 15 ];
-		List<Integer> ps = primesToN( 1121 );
+		dp = new int[ MAX_P + 1 ][ 15 ];
+		List<Integer> ps = primesToN( MAX_P );
 		int nps = ps.size();
 
 		for ( int pidx = 0; pidx < nps; ++pidx ) {
@@ -26,33 +26,30 @@ class Main {
 				int prime = ps.get( pidx );
 
 				for ( int idx = 1; idx <= MAX_P; ++idx ) {
-					if ( dp[idx][k - 1] != 0 ) {
-						if ( idx + prime <= MAX_P ) {
-							dp[idx + prime][k] += dp[idx][k - 1];
-						}
+					if ( idx - prime > 0 && idx - prime != prime && idx + prime <= MAX_P && dp[idx - prime][k - 1] > 0 ) {
+						dp[idx][k] += dp[idx - prime][k - 1] + 1;
 					}
 				}
-			}
-		}
-		for ( int pidx = 0; pidx < nps; ++pidx ) {
-			for ( int j = 1; j <= MAX_P; ++j ) {
-				int np = ps.get( j );
-
-				if ( np >= j ) {
-					//					dp[ ]
-				}
-
-				//				if ( diveTimes[i - 1] <= j ) {
-				//					recoveredTreasure[i][j] = Math.max( recoveredTreasure[i - 1][j], recoveredTreasure[i - 1][j - diveTimes[i - 1]] + coins[i - 1] );
-				//				} else {
-				//					recoveredTreasure[i][j] = recoveredTreasure[i - 1][j];
-				//				}
 			}
 		}
 	}
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+		StringBuilder buffer = new StringBuilder( 2048 );
+
+		while ( true ) {
+			int n = reader.nextInt();
+			int k = reader.nextInt();
+
+			if ( n == 0 && k == 0 ) {
+				break;
+			}
+
+			buffer.append( dp[n][k] ).append( '\n' );
+		}
+
+		System.out.print( buffer );
 	}
 
 	private static List<Integer> primesToN( int N ) {
