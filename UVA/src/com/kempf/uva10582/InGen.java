@@ -7,9 +7,9 @@ import java.util.Random;
 import com.kempf.uva10582.Main.LabrynthPiece;
 
 public class InGen {
-	private static final int COUNT = 10;
-	private static final int MAX_ROW = 5;
-	private static final int MAX_COL = 3;
+	private static final int COUNT = 125;
+	private static final int MAX_ROW = 8;
+	private static final int MAX_COL = 8;
 
 	public static void main( String[] args ) {
 		Random randy = new Random( System.currentTimeMillis() );
