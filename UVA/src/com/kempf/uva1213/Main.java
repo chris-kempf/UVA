@@ -9,35 +9,17 @@ import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
-	private static final int MAX_P = 26;
-	private static int[][] dp;
+	private static int MAX_P = 1121;
+	private static int SET_SZ = 14;
 
-	static {
-		dp = new int[ MAX_P + 1 ][ 15 ];
-		List<Integer> ps = primesToN( MAX_P );
-		int nps = ps.size();
-
-		for ( int pidx = 0; pidx < nps; ++pidx ) {
-			dp[ps.get( pidx )][1] = 1;
-		}
-
-		for ( int k = 2; k <= 14; ++k ) {
-			for ( int pidx = 0; pidx < nps; ++pidx ) {
-				int prime = ps.get( pidx );
-
-				for ( int idx = 1; idx <= MAX_P; ++idx ) {
-					if ( idx - prime > 0 && idx - prime != prime && idx + prime <= MAX_P && dp[idx - prime][k - 1] > 0 ) {
-						dp[idx][k] += dp[idx - prime][k - 1] + 1;
-					}
-				}
-			}
-		}
-	}
+	private int dp[][] = new int[ MAX_P + 1 ][ SET_SZ + 1 ];
+	private List<Integer> ps = primesToN( MAX_P );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		StringBuilder buffer = new StringBuilder( 2048 );
-
+		init();
+		
 		while ( true ) {
 			int n = reader.nextInt();
 			int k = reader.nextInt();
@@ -46,13 +28,31 @@ class Main {
 				break;
 			}
 
-			buffer.append( dp[n][k] ).append( '\n' );
+			buffer.append( waysToMakeSum( n, k ) ).append( '\n' );
 		}
 
 		System.out.print( buffer );
 	}
 
-	private static List<Integer> primesToN( int N ) {
+	private void init() {
+		dp[0][0] = 1;
+
+		for ( int num = 0, lim = ps.size(); num < lim; num++ ) {
+			int p = ps.get( num );
+
+			for ( int i = MAX_P; i >= p; i-- ) {
+				for ( int j = 1; j <= SET_SZ; j++ ) {
+					dp[i][j] += dp[i - p][j - 1];
+				}
+			}
+		}
+	}
+
+	protected int waysToMakeSum( int sum, int numPrimes ) {
+		return dp[sum][numPrimes];
+	}
+
+	private List<Integer> primesToN( int N ) {
 		List<Integer> primes = new ArrayList<Integer>();
 		int[] sieve = new int[ N ];
 		int limit = (int) Math.sqrt( N );
