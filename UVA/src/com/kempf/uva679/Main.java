@@ -7,40 +7,40 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
-	private static int[] leaves;
-
-	static {
-		leaves = new int[ 21 ];
-		leaves[1] = 1;
-
-		for ( int i = 2; i < leaves.length; ++i ) {
-			leaves[i] = leaves[i - 1] << 1;
-		}
-	}
-
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private int[][] memo = new int[ 21 ][ 524289 ];
+	private boolean[] switches = new boolean[ 524289 ];
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+		precalc();
 		int cases = reader.nextInt();
 
 		for ( int i = 0; i < cases; ++i ) {
-			int depth = reader.nextInt();
-			int ball = reader.nextInt();
+			int D = reader.nextInt();
+			int B = reader.nextInt();
 
-			
-			int spot = 1;
-			for ( int j = 0; j < depth; ++j ) {
-				if ( ball % 2 == 0 ) {
-					spot *= 2;
+			buffer.append( memo[D][B] ).append( '\n' );
+		}
+
+		System.out.print( buffer );
+	}
+
+	private void precalc() {
+		for ( int ball = 1; ball <= 524288; ++ball ) {
+			int idx = 1;
+
+			for ( int d = 2; d <= 20; ++d ) {
+				if ( switches[idx] ) {
+					switches[idx] = false;
+					idx = idx * 2 + 1;
 				} else {
-					spot = spot * 2 + 1;
+					switches[idx] = true;
+					idx *= 2;
 				}
 
-				ball >>= 1;
+				memo[d][ball] = idx;
 			}
-
-			System.out.println( spot );
 		}
 	}
 
@@ -70,6 +70,26 @@ class Main {
 			return tokenizer.nextToken();
 		}
 
+		public double nextDouble() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Double.parseDouble( next );
+		}
+
+		public long nextLong() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Long.parseLong( next );
+		}
+
 		public int nextInt() {
 			String next = next();
 
@@ -81,14 +101,51 @@ class Main {
 		}
 	}
 
-	public static void main( String args[] ) {
-		Main solver = new Main();
+	static class FastIntInputReader {
+		private BufferedReader reader;
+		private int idx;
+		private String next;
+		private int len;
 
-		try {
-			solver.solve();
-		} catch ( Throwable t ) {
-			t.printStackTrace();
+		public FastIntInputReader( InputStream stream ) {
+			reader = new BufferedReader( new InputStreamReader( stream ) );
 		}
+
+		public void next() throws IOException {
+			next = reader.readLine().trim();
+			idx = 0;
+			len = next.length();
+		}
+
+		public int nextInt() throws IOException {
+			if ( next == null || idx >= len ) {
+				next();
+			}
+
+			while ( idx < len && next.charAt( idx ) == ' ' ) {
+				++idx;
+			}
+
+			int num = 0;
+			char ch;
+			boolean neg = false;
+			while ( idx < len && ( ch = next.charAt( idx ) ) != ' ' ) {
+				if ( ch == '-' ) {
+					neg = true;
+				} else {
+					num *= 10;
+					num += ch - 48;
+				}
+
+				++idx;
+			}
+
+			return neg ? -num : num;
+		}
+	}
+
+	public static void main( String args[] ) throws IOException {
+		new Main().solve();
 	}
 
 }
