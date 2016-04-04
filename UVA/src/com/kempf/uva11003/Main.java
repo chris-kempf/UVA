@@ -4,11 +4,10 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.Arrays;
 import java.util.StringTokenizer;
 
 class Main {
-	private static final int UNSET = -1;
+	private static final int MAX_LOAD = 3000;
 
 	private StringBuilder buffer = new StringBuilder( 16384 );
 	private int[][] memo;
@@ -20,8 +19,8 @@ class Main {
 		InputReader reader = new InputReader( System.in );
 
 		while ( ( N = reader.nextInt() ) != 0 ) {
-			weights = new int[ 1000 ];
-			maxLoads = new int[ 1000 ];
+			weights = new int[ N ];
+			maxLoads = new int[ N ];
 
 			for ( int i = 0; i < N; ++i ) {
 				weights[i] = reader.nextInt();
@@ -35,31 +34,28 @@ class Main {
 	}
 
 	private int maxStack() {
-		memo = new int[ N + 1 ][ N + 1 ];
-		for ( int i = 1; i < N; ++i ) {
-			memo[i][1] = maxLoads[i-1];
+		memo = new int[ N ][ MAX_LOAD + 1 ];
+		for ( int i = 0; i <= maxLoads[0]; ++i ) {
+			memo[0][i] = 1;
 		}
 
-		int max = 1;
+		for ( int i = 1; i < N; ++i ) {
+			for ( int j = 0; j <= MAX_LOAD; j++ ) {
+				int li = maxLoads[i];
+				int wi = weights[i];
+				if ( j <= li ) {
+					memo[i][j] = 1;
+				}
 
-		for ( int i = 1; i <= N; ++i ) {
-			for ( int j = 0; j < 3001; ++j ) {
-				if ( memo[i - 1][j] > 0 ) {
-					if ( j - weights[i] >= 0 ) {
-						int k = Math.min( maxLoads[i], j - weights[i] );
-						memo[i][k] = Math.max( memo[i][k], memo[i][j] );
+				memo[i][j] = Math.max( memo[i][j], memo[i - 1][j] );
 
-						if ( memo[i][k] > max ) {
-							max = memo[i][k];
-						}
-					} else {
-						memo[i][j] = Math.max( memo[i][j], memo[i - 1][j] );
-					}
+				if ( j <= li && j + wi <= MAX_LOAD ) {
+					memo[i][j] = Math.max( memo[i][j], memo[i - 1][j + wi] + 1 );
 				}
 			}
 		}
 
-		return max;
+		return memo[N - 1][0];
 	}
 
 	static class InputReader {
@@ -140,6 +136,7 @@ class Main {
 
 			return neg ? -num : num;
 		}
+
 	}
 
 	public static void main( String args[] ) {
