@@ -43,7 +43,7 @@ class Main {
 			super( V );
 		}
 
-		@SuppressWarnings("unchecked")
+		@SuppressWarnings( "unchecked" )
 		@Override
 		public void addEdge( int v1, int v2 ) {
 			super.addEdge( v1, v2 );
@@ -54,7 +54,7 @@ class Main {
 
 	}
 
-	@SuppressWarnings("rawtypes")
+	@SuppressWarnings( "rawtypes" )
 	protected static class DirectedGraph implements Graph {
 		protected Set[] adjSets;
 		protected int E;
@@ -77,13 +77,13 @@ class Main {
 			return E;
 		}
 
-		@SuppressWarnings("unchecked")
+		@SuppressWarnings( "unchecked" )
 		@Override
 		public Collection<Integer> adj( int vertex ) {
 			return adjSets[vertex];
 		}
 
-		@SuppressWarnings("unchecked")
+		@SuppressWarnings( "unchecked" )
 		@Override
 		public void addEdge( int v1, int v2 ) {
 			++E;

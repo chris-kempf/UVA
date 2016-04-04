@@ -30,13 +30,35 @@ class Main {
 
 	}
 
+	protected static interface EdgeWeightProvider {
+
+		public int getWeight( int v, int w );
+
+	}
+
+	protected static class GridEdgeWeightProvider implements EdgeWeightProvider {
+		private int[][] weights;
+
+		public GridEdgeWeightProvider( int[][] weights ) {
+			this.weights = weights;
+		}
+
+		@Override
+		public int getWeight( int v, int w ) {
+			return weights[v][w];
+		}
+
+	}
+
 	protected static class Graph implements IGraph {
 		public static enum GraphType {
 			Undirected, Directed;
 		}
 
 		@SuppressWarnings( "rawtypes" )
-		private Bag[] verts;
+		private Bag[] outVerts;
+		@SuppressWarnings( "rawtypes" )
+		private Bag[] inVerts;
 		private GraphType type;
 
 		public Graph( int V ) {
@@ -44,19 +66,20 @@ class Main {
 		}
 
 		public Graph( int V, GraphType type ) {
-			verts = new Bag[ V ];
+			outVerts = new Bag[ V ];
+			inVerts = new Bag[ V ];
 			this.type = type;
 		}
 
 		@Override
 		public int V() {
-			return verts.length;
+			return outVerts.length;
 		}
 
 		@SuppressWarnings( "unchecked" )
 		@Override
 		public Iterator<Integer> adj( int v ) {
-			return verts[v].iterator();
+			return outVerts[v].iterator();
 		}
 
 		@Override
@@ -70,11 +93,15 @@ class Main {
 
 		@SuppressWarnings( "unchecked" )
 		private void addDirectedEdge( int v, int w ) {
-			if ( verts[v] == null ) {
-				verts[v] = new Bag<Integer>();
+			if ( outVerts[v] == null ) {
+				outVerts[v] = new Bag<Integer>();
 			}
+			outVerts[v].add( w );
 
-			verts[v].add( w );
+			if ( inVerts[w] == null ) {
+				inVerts[w] = new Bag<Integer>();
+			}
+			inVerts[w].add( v );
 		}
 
 	}
