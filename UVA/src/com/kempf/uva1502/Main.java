@@ -12,30 +12,43 @@ class Main {
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		int cases = Integer.parseInt( reader.readln().trim() );
+		int cases = reader.nextInt();
 
 		for ( int i = 1; i <= cases; ++i ) {
 			buffer.append( "Case #" ).append( i ).append( ": " );
 			Trie trie = new Trie();
 
-			int sz = Integer.parseInt( reader.readln().trim() );
+			int sz = reader.nextInt();
 			int max = 0;
 			for ( int j = 0; j < sz; ++j ) {
-				String[] nextLine = reader.readln().trim().split( "\\s+" );
+				String nextWord = reader.readln();
+
+				if ( nextWord == null ) {
+					break;
+				}
+
+				String[] nextLine = nextWord.trim().split( "\\s+" );
 
 				if ( nextLine.length >= 2 ) {
 					String gre = nextLine[0].toLowerCase();
 					int score = Integer.parseInt( nextLine[1].trim() );
 
 					if ( score > 0 ) {
-						int next = trie.insert( gre.toLowerCase(), score );
+						int next = trie.insert( gre, score );
 
 						if ( next > max ) {
 							max = next;
 						}
 					}
+				} else if ( nextLine.length == 1 ) {
+					if ( nextLine[0].matches( "[0-9]+" ) ) {
+						int next = trie.insert( "", Integer.parseInt( nextLine[0] ) );
+						
+						if ( next > max ) {
+							max = next;
+						}
+					}
 				}
-
 			}
 
 			buffer.append( max ).append( '\n' );
@@ -149,7 +162,11 @@ class Main {
 				return -1;
 			}
 
-			return Integer.parseInt( next );
+			try {
+				return Integer.parseInt( next );
+			} catch ( Throwable t ) {
+				return -1;
+			}
 		}
 	}
 
