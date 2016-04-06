@@ -26,6 +26,11 @@ class Main {
 		int cases = reader.nextInt();
 
 		for ( int i = 0; i < cases; ++i ) {
+			if ( i > 0 ) {
+				buffer.append( '\n' );
+			}
+
+			buffer.append( "Scenario #" ).append( i + 1 ).append( '\n' );
 			int V = reader.nextInt();
 			table = new SymbolTable();
 
@@ -51,16 +56,20 @@ class Main {
 			wp = new GridEdgeWeightProvider( weights );
 			bf();
 
-			int Q = reader.nextInt();
-			int t = table.getIdForSymbol( "Fredericton" );
+			int[] is = inty( reader.readln() );
+			int Q = is[0];
+			int idx = 1;
+			int t = V - 1;
 
 			for ( int q = 0; q < Q; ++q ) {
-				int stops = reader.nextInt() + 1;
+				int rawStops = is[idx++];
+				int stops = rawStops + 1;
+				stops = stops >= V ? V - 1 : stops;
 
-				if ( dists[stops][t] == INF ) {
-					buffer.append( "no" ).append( '\n' );
+				if ( rawStops < 0 || t >= V || dists[stops][t] == INF ) {
+					buffer.append( "No satisfactory flights" ).append( '\n' );
 				} else {
-					buffer.append( dists[stops][t] ).append( '\n' );
+					buffer.append( "Total cost of flight(s) is $" ).append( dists[stops][t] ).append( '\n' );
 				}
 			}
 		}
@@ -68,10 +77,25 @@ class Main {
 		System.out.print( buffer );
 	}
 
+	private int[] inty( String line ) {
+		String[] cs = line.trim().split( "\\s+" );
+		int[] is = new int[ cs.length ];
+
+		for ( int i = 0; i < is.length; ++i ) {
+			is[i] = Integer.parseInt( cs[i] );
+		}
+
+		return is;
+	}
+
 	private void bf() {
 		int V = G.V();
-		int s = table.getIdForSymbol( "Calgary" );
 		dists = new int[ V ][ V ];
+		if ( V == 0 ) {
+			return;
+		}
+
+		int s = 0;
 		Arrays.fill( dists[0], INF );
 
 		dists[0][s] = 0;
@@ -127,9 +151,9 @@ class Main {
 			Undirected, Directed;
 		}
 
-		@SuppressWarnings( "rawtypes" )
+		@SuppressWarnings("rawtypes")
 		private Set[] outVerts;
-		@SuppressWarnings( "rawtypes" )
+		@SuppressWarnings("rawtypes")
 		private Set[] inVerts;
 		private GraphType type;
 
@@ -148,7 +172,7 @@ class Main {
 			return outVerts.length;
 		}
 
-		@SuppressWarnings( "unchecked" )
+		@SuppressWarnings("unchecked")
 		@Override
 		public Iterator<Integer> adj( int v ) {
 			if ( outVerts[v] == null ) {
@@ -158,7 +182,7 @@ class Main {
 			return outVerts[v].iterator();
 		}
 
-		@SuppressWarnings( "unchecked" )
+		@SuppressWarnings("unchecked")
 		@Override
 		public Iterator<Integer> ins( int v ) {
 			if ( inVerts[v] == null ) {
@@ -177,7 +201,7 @@ class Main {
 			}
 		}
 
-		@SuppressWarnings( "unchecked" )
+		@SuppressWarnings("unchecked")
 		private void addDirectedEdge( int v, int w ) {
 			if ( outVerts[v] == null ) {
 				outVerts[v] = new HashSet<Integer>();
@@ -238,6 +262,12 @@ class Main {
 				return val;
 			}
 
+			@Override
+			public void remove() {
+				
+
+			}
+
 		}
 
 		private static class Node<T> {
@@ -258,6 +288,8 @@ class Main {
 		public String getSymbolForId( int id );
 
 		public int getIdForSymbol( String symbol );
+
+		public boolean haveId( String symbol );
 
 	}
 
@@ -288,6 +320,11 @@ class Main {
 			}
 
 			return id;
+		}
+
+		@Override
+		public boolean haveId( String symbol ) {
+			return nameToId.containsKey( symbol );
 		}
 	}
 
