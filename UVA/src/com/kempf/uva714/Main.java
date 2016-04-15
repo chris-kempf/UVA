@@ -17,57 +17,70 @@ class Main {
 		for ( int i = 0; i < cases; ++i ) {
 			int books = reader.nextInt();
 			int scribes = reader.nextInt();
+			long[] sortable = new long[ books ];
 			long[] lens = new long[ books ];
 			long total = 0;
-			int shortest = Integer.MAX_VALUE;
+			long minPartition = 0;
 
 			for ( int j = 0; j < lens.length; ++j ) {
 				lens[j] = reader.nextInt();
+				sortable[j] = lens[j];
 				total += lens[j];
 
-				if ( lens[j] < shortest ) {
-					shortest = (int) lens[j];
+				if ( lens[j] > minPartition ) {
+					minPartition = (int) lens[j];
 				}
 			}
 
-			partition( lens, books, scribes, total, shortest, total );
+			partition( lens, books, scribes, total, minPartition, maxPartition( sortable, scribes, books ) );
 		}
 
 		System.out.print( buffer );
 	}
 
-	private void partition( long[] lens, int books, int scribes, long total, long left, long right ) {
-		long opt = total / scribes;
-		if ( total % scribes != 0 ) {
-			++opt;
+	private long maxPartition( long[] sortable, int scribes, int books ) {
+		int maxBooks = books / scribes;
+		if ( scribes % books != 0 ) {
+			++maxBooks;
 		}
 
-		while ( left <= right ) {
-			long mid = ( left + right ) / 2;
-			long ldist = dist( left, assign( left, lens, scribes ) );
-			long rdist = dist( right, assign( right, lens, scribes ) );
+		Arrays.sort( sortable );
+		long maxPart = 0;
+		for ( int i = books - 1; i >= books - maxBooks; --i ) {
+			maxPart += sortable[i];
+		}
 
-			if ( ldist < rdist ) {
-				right = mid;
-			} else if ( rdist < ldist ) {
-				left = mid; 
-			} else {
+		return maxPart;
+	}
+
+	private void partition( long[] lens, int books, int scribes, long total, long left, long right ) {
+		while ( left < right ) {
+			long mid = ( left + right ) / 2;
+			Partition leftp = assign( left, lens, scribes );
+			Partition midp = assign( mid, lens, scribes );
+			Partition rightp = assign( right, lens, scribes );
+
+			long leftw = leftp.wasted();
+			long rightw = rightp.wasted();
+
+			if ( !leftp.fit || leftw > rightw ) {
 				left = mid;
-				break;
+			} else {
+				right = mid;
 			}
 		}
 
 		System.out.println( left );
 	}
 
-	private long[] assign( long part, long[] lens, int scribes ) {
+	private Partition assign( long part, long[] lens, int scribes ) {
 		long[] parts = new long[ scribes ];
 		long cur = 0;
-		int sidx = 0;
+		int sidx = scribes - 1;
 
 		for ( int i = 0; i < lens.length; ++i ) {
 			if ( cur + lens[i] > part && scribes > 1 ) {
-				parts[sidx++] = cur;
+				parts[sidx--] = cur;
 				cur = lens[i];
 				--scribes;
 			} else {
@@ -76,21 +89,33 @@ class Main {
 		}
 
 		parts[sidx] = cur;
-		return parts;
-	}
-
-	private long dist( long opt, long[] parts ) {
-		long max = 0;
-
-		for ( int i = 0; i < parts.length; ++i ) {
-			long cur = Math.abs( parts[i] - opt );
-
-			if ( cur > max ) {
-				max = cur;
-			}
+		if ( parts[sidx] > part ) {
+			return new Partition( false, parts, part );
 		}
 
-		return max;
+		return new Partition( true, parts, part );
+	}
+
+	private static class Partition {
+		private boolean fit;
+		private long[] parts;
+		private long part;
+
+		public Partition( boolean fit, long[] parts, long part ) {
+			this.fit = fit;
+			this.parts = parts;
+			this.part = part;
+		}
+
+		public long wasted() {
+			int wasted = 0;
+
+			for ( int i = 0; i < parts.length; ++i ) {
+				wasted += part - parts[i];
+			}
+
+			return wasted;
+		}
 	}
 
 	static class InputReader {

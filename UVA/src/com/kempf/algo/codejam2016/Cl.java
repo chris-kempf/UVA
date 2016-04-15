@@ -23,7 +23,7 @@ class Cl {
 
 		int np = 0;
 		for ( JamCoin coin : coins ) {
-			if ( np >= 300 ) {
+			if ( np >= 500 ) {
 				break;
 			}
 			List<Integer> nts = coin.nontrivial();

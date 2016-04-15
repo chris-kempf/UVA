@@ -8,20 +8,52 @@ import java.util.StringTokenizer;
 
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private long[][] memo;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 
 		while ( true ) {
-			int drawer = reader.nextInt();
+			int drawers = reader.nextInt();
 			int sec = reader.nextInt();
 
-			if ( drawer == -1 && sec == -1 ) {
+			if ( drawers == -1 && sec == -1 ) {
 				break;
 			}
+
+			memo = new long[ drawers + 1 ][ sec + 1 ];
+
+			ways( drawers, sec, true );
+			int ways = 0;
+			for ( int i = 1; i <= sec; ++i ) {
+				ways += memo[drawers][i];
+			}
+			buffer.append( ways ).append( '\n' );
+			//			nway(n, s, pdl)  = nway(n-1, s, 0) + nway(n-1, s-1, 1)    if pdl=1
+			//            = nway(n-1, s, 0) + nway(n-1, s, 1) if pdl =0
 		}
 
 		System.out.print( buffer );
+	}
+
+	public long ways( int totalDrawers, int sec, boolean locked ) {
+		if ( totalDrawers < 1 || sec < 0 ) {
+			return 0;
+		}
+
+		if ( memo[totalDrawers][sec] > 0 ) {
+			return memo[totalDrawers][sec];
+		}
+
+		if ( locked && sec == 1 ) {
+			return 1;
+		}
+
+		if ( locked ) {
+			return memo[totalDrawers][sec] = ways( totalDrawers - 1, sec, false ) + ways( totalDrawers - 1, sec - 1, true );
+		} else {
+			return memo[totalDrawers][sec] = ways( totalDrawers - 1, sec, false ) + ways( totalDrawers - 1, sec, true );
+		}
 	}
 
 	static class InputReader {
