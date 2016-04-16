@@ -1,52 +1,88 @@
-package com.kempf.algo.codejam2016;
+package com.kempf.algo.codejam201611a;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.StringTokenizer;
 
-class As {
+class Bs {
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private int[][] grid;
+	private int N;
+	private List<Soldiers> arrayed = new ArrayList<Soldiers>();
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
 
 		for ( int i = 1; i <= cases; ++i ) {
-			buffer.append( "Case #" ).append( i ).append( ": " );
 			int N = reader.nextInt();
+			List<Soldiers> battalion = new ArrayList<Soldiers>();
+			Set<Integer> heights = new HashSet<Integer>();
 
-			if ( N == 0 ) {
-				buffer.append( "INSOMNIA\n" );
-				continue;
-			}
+			for ( int j = 0, lim = 2 * N - 1; j < lim; ++j ) {
+				int[] line = new int[ N ];
 
-			int need = 10;
-			int[] cts = new int[ 10 ];
-			int j = 1;
-			while ( need > 0 ) {
-				int c = N * j;
-
-				while ( c > 0 ) {
-					int d = c % 10;
-
-					if ( cts[d] == 0 ) {
-						--need;
-					}
-
-					++cts[d];
-					c /= 10;
+				for ( int k = 0; k < N; ++k ) {
+					line[k] = reader.nextInt();
 				}
 
-				if ( need == 0 ) {
-					buffer.append( N * j ).append( '\n' );
-				}
-				++j;
+				Soldiers s = new Soldiers( line );
+				battalion.add( s );
 			}
+
+			Collections.sort( battalion );
+			grid = new int[ N ][ N ];
 		}
 
 		System.out.print( buffer );
+	}
+
+	public void backtrack( int idx ) {
+		if ( idx == 2 * N ) {
+			collectSoldiers();
+		} else {
+			if ( idx % 2 == 0 ) {
+
+			}
+		}
+	}
+
+	private void collectSoldiers() {
+		arrayed.clear();
+
+		for ( int r = 0; r < N; ++r ) {
+			int[] row = new int[ N ];
+			System.arraycopy( grid[r], 0, row, 0, N );
+			arrayed.add( new Soldiers( row ) );
+
+			int[] col = new int[ N ];
+			for ( int c = 0; c < N; ++c ) {
+				col[c] = grid[c][r];
+			}
+
+			arrayed.add( new Soldiers( col ) );
+		}
+	}
+
+	private static class Soldiers implements Comparable<Soldiers> {
+		private int[] line;
+
+		public Soldiers( int[] line ) {
+			this.line = line;
+		}
+
+		@Override
+		public int compareTo( Soldiers o ) {
+			return line[0] - o.line[0];
+		}
+
 	}
 
 	static class InputReader {
@@ -150,7 +186,7 @@ class As {
 	}
 
 	public static void main( String args[] ) throws IOException {
-		new As().solve();
+		new Bs().solve();
 	}
 
 }

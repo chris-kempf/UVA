@@ -1,4 +1,4 @@
-package com.kempf.algo.codejam2016;
+package com.kempf.algo.codejam2016qual;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.StringTokenizer;
 
-class Ds {
+class DsOrig {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -40,22 +40,15 @@ class Ds {
 		if ( len == 1 ) {
 			return cs;
 		}
-
-		if ( complexity == 1 ) {
-			for ( long i = 2; i <= len; ++i ) {
-				cs.add( i );
-			}
-
-			return cs;
-		}
+		
 		for ( int i = 1; i < len - 1; ++i ) {
 			long idx = 0;
 
-			for ( int level = 0; level < complexity - 1; ++level ) {
+			for ( int level = 0; level < complexity; ++level ) {
 				idx += toTheLeftOnLevel( i, level, len, complexity );
 			}
 
-			cs.add( idx + i + 1 );
+			cs.add( idx );
 		}
 
 		cs.add( (long) Math.pow( len, complexity ) );
@@ -63,9 +56,15 @@ class Ds {
 	}
 
 	protected long toTheLeftOnLevel( int idx, int level, int len, int complexity ) {
-		long leaves = (long) Math.pow( len, complexity - level );
+		long left = 0;
+		long branch = len;
 
-		return leaves / len * idx;
+		for ( int i = level + 1; i < complexity; ++i ) {
+			left += branch;
+			branch *= len;
+		}
+
+		return left * idx + idx;
 	}
 
 	static class InputReader {
@@ -126,7 +125,7 @@ class Ds {
 	}
 
 	public static void main( String args[] ) throws IOException {
-		new Ds().solve();
+		new DsOrig().solve();
 	}
 
 }

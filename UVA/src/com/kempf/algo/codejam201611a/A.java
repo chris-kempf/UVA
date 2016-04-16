@@ -1,14 +1,13 @@
-package com.kempf.algo.codejam2016;
+package com.kempf.algo.codejam201611a;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.StringTokenizer;
 
-class DsOrig {
+class A {
+	private StringBuilder aux = new StringBuilder( 128 );
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -16,55 +15,24 @@ class DsOrig {
 		int cases = reader.nextInt();
 
 		for ( int i = 1; i <= cases; ++i ) {
-			int len = reader.nextInt();
-			int complexity = reader.nextInt();
-			int students = reader.nextInt();
+			aux.setLength( 0 );
 
-			buffer.append( "Case #" ).append( i ).append( ':' );
-			List<Long> cs = tilesToClean( len, complexity, students );
+			char[] lets = reader.next().toCharArray();
+			aux.append( lets[0] );
 
-			for ( long c : cs ) {
-				buffer.append( ' ' ).append( c );
+			for ( int j = 1; j < lets.length; ++j ) {
+				char first = aux.charAt( 0 );
+				if ( lets[j] < first ) {
+					aux.append( lets[j] );
+				} else {
+					aux.insert( 0, lets[j] );
+				}
 			}
 
-			buffer.append( '\n' );
+			buffer.append( "Case #" ).append( i ).append( ": " ).append( aux.toString() ).append( '\n' );
 		}
 
 		System.out.print( buffer );
-	}
-
-	private List<Long> tilesToClean( int len, int complexity, int students ) {
-		List<Long> cs = new ArrayList<Long>();
-		cs.add( 1l );
-
-		if ( len == 1 ) {
-			return cs;
-		}
-		
-		for ( int i = 1; i < len - 1; ++i ) {
-			long idx = 0;
-
-			for ( int level = 0; level < complexity; ++level ) {
-				idx += toTheLeftOnLevel( i, level, len, complexity );
-			}
-
-			cs.add( idx );
-		}
-
-		cs.add( (long) Math.pow( len, complexity ) );
-		return cs;
-	}
-
-	protected long toTheLeftOnLevel( int idx, int level, int len, int complexity ) {
-		long left = 0;
-		long branch = len;
-
-		for ( int i = level + 1; i < complexity; ++i ) {
-			left += branch;
-			branch *= len;
-		}
-
-		return left * idx + idx;
 	}
 
 	static class InputReader {
@@ -124,8 +92,51 @@ class DsOrig {
 		}
 	}
 
+	static class FastIntInputReader {
+		private BufferedReader reader;
+		private int idx;
+		private String next;
+		private int len;
+
+		public FastIntInputReader( InputStream stream ) {
+			reader = new BufferedReader( new InputStreamReader( stream ) );
+		}
+
+		public void next() throws IOException {
+			next = reader.readLine().trim();
+			idx = 0;
+			len = next.length();
+		}
+
+		public int nextInt() throws IOException {
+			if ( next == null || idx >= len ) {
+				next();
+			}
+
+			while ( idx < len && next.charAt( idx ) == ' ' ) {
+				++idx;
+			}
+
+			int num = 0;
+			char ch;
+			boolean neg = false;
+			while ( idx < len && ( ch = next.charAt( idx ) ) != ' ' ) {
+				if ( ch == '-' ) {
+					neg = true;
+				} else {
+					num *= 10;
+					num += ch - 48;
+				}
+
+				++idx;
+			}
+
+			return neg ? -num : num;
+		}
+	}
+
 	public static void main( String args[] ) throws IOException {
-		new DsOrig().solve();
+		new A().solve();
 	}
 
 }
