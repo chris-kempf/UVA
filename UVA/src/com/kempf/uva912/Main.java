@@ -4,160 +4,164 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.StringTokenizer;
-import java.util.TreeMap;
 
 class Main {
+	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
-		StringBuilder buffer = new StringBuilder( 16384 );
 		InputReader reader = new InputReader( System.in );
-		int N;
-		boolean processedOne = false;
+		int len;
+		boolean first = true;
 
-		while ( ( N = reader.nextInt() ) != -1 ) {
-			if ( processedOne ) {
+		while ( ( len = reader.nextInt() ) != -1 ) {
+			if ( !first ) {
 				buffer.append( '\n' );
 			}
 
-			DNA a = readDNA( reader, N );
-			DNA b = readDNA( reader, N );
-
-			MutationManager mutator = new MutationManager();
-
-			if ( mutator.canSub( a, b, N ) ) {
-				buffer.append( "YES\n" );
-
-				for ( int key : mutator.mutIdToSub.keySet() ) {
-					buffer.append( key ).append( ' ' ).append( mutator.mutIdToSub.get( key ) ).append( '\n' );
-				}
-			} else {
-				buffer.append( "NO\n" );
+			char[] a = new char[ len ];
+			for ( int i = 0; i < len; ++i ) {
+				a[i] = reader.next().charAt( 0 );
 			}
 
-			processedOne = true;
+			char[] b = new char[ len ];
+			for ( int i = 0; i < len; ++i ) {
+				b[i] = reader.next().charAt( 0 );
+			}
+
+			mutate( a, b );
+			first = false;
 		}
 
 		System.out.print( buffer );
 	}
 
-	private DNA readDNA( InputReader reader, int N ) throws IOException {
-		DNA dna = new DNA( N );
+	private void mutate( char[] m, char[] n ) {
+		MutationManager manager = new MutationManager();
+		boolean possible = true;
 
-		for ( int i = 0; i < N; ++i ) {
-			dna.add( new DNAElement( reader ) );
+		for ( int i = 0; i < m.length; ++i ) {
+			if ( m[i] == n[i] && Character.isDigit( m[i] ) && Character.isDigit( n[i] ) ) {
+				manager.setEqs( m[i] - '0', n[i] - '0' );
+			} else if ( m[i] != n[i] ) {
+				if ( Character.isAlphabetic( m[i] ) && Character.isAlphabetic( n[i] ) ) {
+					possible = false;
+					break;
+				} else if ( Character.isAlphabetic( m[i] ) ) {
+					int subIdx = n[i] - '0';
+
+					if ( manager.haveSub( subIdx ) ) {
+						if ( manager.getSub( subIdx ) != m[i] ) {
+							possible = false;
+							break;
+						}
+					} else {
+						manager.setSub( subIdx, m[i] );
+					}
+				} else if ( Character.isAlphabetic( n[i] ) ) {
+					int subIdx = m[i] - '0';
+
+					if ( manager.haveSub( subIdx ) ) {
+						if ( manager.getSub( subIdx ) != n[i] ) {
+							possible = false;
+							break;
+						}
+					} else {
+						manager.setSub( subIdx, n[i] );
+					}
+				} else {
+					int mSubIdx = m[i] - '0';
+					int nSubIdx = n[i] - '0';
+
+					if ( manager.haveSub( mSubIdx ) && manager.haveSub( nSubIdx ) ) {
+						if ( manager.getSub( mSubIdx ) != manager.getSub( nSubIdx ) ) {
+							possible = false;
+							break;
+						}
+					} else if ( manager.haveSub( mSubIdx ) ) {
+						manager.setSub( nSubIdx, manager.getSub( mSubIdx ) );
+					} else if ( manager.haveSub( nSubIdx ) ) {
+						manager.setSub( mSubIdx, manager.getSub( nSubIdx ) );
+					} else {
+						manager.setEqs( mSubIdx, nSubIdx );
+					}
+				}
+			}
 		}
 
-		return dna;
+		if ( !possible ) {
+			buffer.append( "NO\n" );
+		} else {
+			buffer.append( "YES\n" );
+			for ( int sub : manager.neededSubs() ) {
+				if ( manager.haveSub( sub ) ) {
+					buffer.append( sub ).append( ' ' ).append( manager.getFinalSub( sub ) ).append( '\n' );
+				}
+			}
+		}
 	}
 
 	private static class MutationManager {
-		private Map<Integer, Character> mutIdToSub = new TreeMap<Integer, Character>();
+		private char[] subs = new char[ 11 ];
+		@SuppressWarnings( "rawtypes" )
+		private Set[] eqs;
+		private Set<Integer> neededSubs = new HashSet<Integer>();
 
-		public void addMutation( int id, char sub ) {
-			mutIdToSub.put( id, sub );
-		}
+		public MutationManager() {
+			eqs = new Set[ 11 ];
 
-		public boolean canSub( DNA a, DNA b, int N ) {
-			for ( int i = 0; i < N; ++i ) {
-				if ( a.dna[i].mustSub( b.dna[i] ) ) {
-					sub( i, a, b );
-					i = -1;
-				} else if ( !a.dna[i].validSubs( b.dna[i] ) ) {
-					return false;
-				}
+			for ( int i = 1; i < 11; ++i ) {
+				eqs[i] = new HashSet<Integer>();
 			}
-
-			return true;
 		}
 
-		private boolean sub( int idx, DNA a, DNA b ) {
-			if ( a.dna[idx].isAllele() ) {
-				return subWithAAsAllele( idx, a, b );
+		public List<Integer> neededSubs() {
+			List<Integer> subs = new ArrayList<Integer>( neededSubs );
+			Collections.sort( subs );
+			return subs;
+		}
+
+		public char getFinalSub( int subIdx ) {
+			if ( haveSub( subIdx ) ) {
+				return subs[subIdx];
 			} else {
-				return subWithAAsAllele( idx, b, a );
+				return 'A';
 			}
 		}
 
-		private boolean subWithAAsAllele( int idx, DNA a, DNA b ) {
-			char targ = a.dna[idx].allele;
-			int mutation = b.dna[idx].mutation;
-
-			if ( mutationMapped( mutation ) ) {
-				return false;
-			}
-
-			addMutation( mutation, targ );
-			mutate( a, mutation, targ );
-			mutate( b, mutation, targ );
-			return true;
+		public void setEqs( int mIdx, int nIdx ) {
+			getEqSet( mIdx ).add( nIdx );
+			getEqSet( nIdx ).add( mIdx );
+			neededSubs.add( mIdx );
+			neededSubs.add( nIdx );
 		}
 
-		private void mutate( DNA dna, int mutation, char targ ) {
-			for ( int i = 0; i < dna.idx; ++i ) {
-				if ( dna.dna[i].isMutation() && dna.dna[i].mutation == mutation ) {
-					dna.dna[i].mutation = -1;
-					dna.dna[i].allele = targ;
-				}
-			}
+		public boolean haveSub( int subIdx ) {
+			neededSubs.add( subIdx );
+			return subs[subIdx] != 0;
 		}
 
-		private boolean mutationMapped( int id ) {
-			return mutIdToSub.containsKey( id );
+		public char getSub( int subIdx ) {
+			return subs[subIdx];
 		}
 
-		private char getMutation( int id ) {
-			return mutIdToSub.get( id );
-		}
-	}
+		public void setSub( int subIdx, char sub ) {
+			subs[subIdx] = sub;
 
-	private static class DNA {
-		private DNAElement[] dna;
-		private int idx;
-
-		public DNA( int len ) {
-			dna = new DNAElement[ len ];
-		}
-
-		public void add( DNAElement element ) {
-			dna[idx++] = element;
-		}
-
-	}
-
-	private static class DNAElement {
-		private char allele;
-		private int mutation = -1;
-
-		public DNAElement( InputReader reader ) throws IOException {
-			String comp = reader.next();
-
-			if ( Character.isDigit( comp.charAt( 0 ) ) ) {
-				mutation = Integer.parseInt( comp );
-			} else {
-				allele = comp.charAt( 0 );
+			for ( int eqs : getEqSet( subIdx ) ) {
+				subs[eqs] = sub;
+				getEqSet( eqs ).remove( subIdx );
 			}
 		}
 
-		public boolean isAllele() {
-			return allele != 0;
-		}
-
-		public boolean isMutation() {
-			return mutation != -1;
-		}
-
-		public boolean mustSub( DNAElement other ) {
-			return isMutation() && other.isAllele() || isAllele() && other.isMutation();
-		}
-
-		public boolean validSubs( DNAElement other ) {
-			if ( isAllele() && other.isAllele() ) {
-				return allele == other.allele;
-			}
-
-			return isMutation() && other.isMutation();
+		@SuppressWarnings( "unchecked" )
+		private Set<Integer> getEqSet( int idx ) {
+			return eqs[idx];
 		}
 	}
 
@@ -185,6 +189,26 @@ class Main {
 			}
 
 			return tokenizer.nextToken();
+		}
+
+		public double nextDouble() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Double.parseDouble( next );
+		}
+
+		public long nextLong() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Long.parseLong( next );
 		}
 
 		public int nextInt() {
@@ -241,14 +265,8 @@ class Main {
 		}
 	}
 
-	public static void main( String args[] ) {
-		Main solver = new Main();
-
-		try {
-			solver.solve();
-		} catch ( Throwable t ) {
-			t.printStackTrace();
-		}
+	public static void main( String args[] ) throws IOException {
+		new Main().solve();
 	}
 
 }
