@@ -39,6 +39,9 @@ class Main {
 			int schoolVert = vert.getVid( school );
 			G = new Graph( 202 );
 			costs = new double[ G.V() ][ G.V() ];
+			for ( int v = 0, V = G.V(); v < V; ++v ) {
+				Arrays.fill( costs[v], Integer.MAX_VALUE );
+			}
 			List<Point> allStops = new ArrayList<Point>();
 
 			while ( true ) {
@@ -56,30 +59,24 @@ class Main {
 					int v2 = vert.getVid( p2 );
 
 					addEdge( v1, v2, ( p1.dist( p2 ) / KM_HR_TRAIN ) * 60.0 );
-
-					if ( homeVert != v1 ) {
-						addEdge( homeVert, v1, ( home.dist( p1 ) / KM_HR_WALK ) * 60.0 );
-					}
-
-					if ( schoolVert != v1 ) {
-						addEdge( schoolVert, v1, ( school.dist( p1 ) / KM_HR_WALK ) * 60.0 );
-					}
-
-					if ( schoolVert != v2 ) {
-						addEdge( homeVert, v2, ( home.dist( p2 ) / KM_HR_WALK ) * 60.0 );
-					}
-
-					if ( homeVert != v1 ) {
-						addEdge( schoolVert, v2, ( school.dist( p2 ) / KM_HR_WALK ) * 60.0 );
-					}
-					for ( Point stop : allStops ) {
-						int v3 = vert.getVid( stop );
-						addEdge( v1, v3, ( stop.dist( p1 ) / KM_HR_WALK ) * 60.0 );
-						addEdge( v2, v3, ( stop.dist( p2 ) / KM_HR_WALK ) * 60.0 );
-					}
+					addEdge( homeVert, v1, ( home.dist( p1 ) / KM_HR_WALK ) * 60.0 );
+					addEdge( schoolVert, v1, ( school.dist( p1 ) / KM_HR_WALK ) * 60.0 );
+					addEdge( homeVert, v2, ( home.dist( p2 ) / KM_HR_WALK ) * 60.0 );
+					addEdge( schoolVert, v2, ( school.dist( p2 ) / KM_HR_WALK ) * 60.0 );
 				}
 
 				allStops.addAll( line );
+			}
+
+			for ( int v = 0, V = allStops.size(); v < V; ++v ) {
+				Point stop1 = allStops.get( v );
+				int v1 = vert.getVid( stop1 );
+
+				for ( int w = v + 1; w < V; ++w ) {
+					Point stop2 = allStops.get( w );
+					int v2 = vert.getVid( stop2 );
+					addEdge( v1, v2, ( stop1.dist( stop2 ) / KM_HR_WALK ) * 60.0 );
+				}
 			}
 
 			DijkstrasSP sp = new DijkstrasSP( G, homeVert, new GridEdgeWeightProvider( costs ) );
@@ -90,9 +87,13 @@ class Main {
 	}
 
 	private void addEdge( int v1, int v2, double mins ) {
+		if ( v1 == v2 ) {
+			return;
+		}
+
 		G.addEdge( v1, v2 );
-		costs[v1][v2] = mins;
-		costs[v2][v1] = mins;
+		costs[v1][v2] = Math.min( mins, costs[v1][v2] );
+		costs[v2][v1] = Math.min( mins, costs[v2][v1] );
 	}
 
 	private List<Point> loadStops( String lineDesc ) {

@@ -4,13 +4,14 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Collections;
 import java.util.HashMap;
-import java.util.Iterator;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
-	private StringBuilder aux = new StringBuilder( 128 );
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -24,7 +25,7 @@ class Main {
 
 		public int V();
 
-		public Iterator<Integer> adj( int v );
+		public Set<Integer> adj( int v );
 
 		public void addEdge( int v, int w );
 
@@ -56,9 +57,9 @@ class Main {
 		}
 
 		@SuppressWarnings( "rawtypes" )
-		private Bag[] outVerts;
+		private Set[] outVerts;
 		@SuppressWarnings( "rawtypes" )
-		private Bag[] inVerts;
+		private Set[] inVerts;
 		private GraphType type;
 
 		public Graph( int V ) {
@@ -66,8 +67,8 @@ class Main {
 		}
 
 		public Graph( int V, GraphType type ) {
-			outVerts = new Bag[ V ];
-			inVerts = new Bag[ V ];
+			outVerts = new Set[ V ];
+			inVerts = new Set[ V ];
 			this.type = type;
 		}
 
@@ -78,8 +79,12 @@ class Main {
 
 		@SuppressWarnings( "unchecked" )
 		@Override
-		public Iterator<Integer> adj( int v ) {
-			return outVerts[v].iterator();
+		public Set<Integer> adj( int v ) {
+			if ( outVerts[v] == null ) {
+				return Collections.emptySet();
+			}
+
+			return outVerts[v];
 		}
 
 		@Override
@@ -94,75 +99,16 @@ class Main {
 		@SuppressWarnings( "unchecked" )
 		private void addDirectedEdge( int v, int w ) {
 			if ( outVerts[v] == null ) {
-				outVerts[v] = new Bag<Integer>();
+				outVerts[v] = new HashSet<Integer>();
 			}
 			outVerts[v].add( w );
 
 			if ( inVerts[w] == null ) {
-				inVerts[w] = new Bag<Integer>();
+				inVerts[w] = new HashSet<Integer>();
 			}
 			inVerts[w].add( v );
 		}
 
-	}
-
-	protected static class Bag<T> implements Iterable<T> {
-		private Node<T> root;
-		private Node<T> last;
-		private int size;
-
-		public void add( T item ) {
-			Node<T> next = new Node<T>( item );
-
-			if ( last != null ) {
-				last.next = next;
-				last = next;
-			} else {
-				root = next;
-				last = root;
-			}
-
-			++size;
-		}
-
-		public Iterator<T> iterator() {
-			return new BagIterator<T>( root );
-		}
-
-		public int size() {
-			return size;
-		}
-
-		private static class BagIterator<T> implements Iterator<T> {
-			private Node<T> cur;
-
-			public BagIterator( Node<T> root ) {
-				this.cur = root;
-			}
-
-			@Override
-			public boolean hasNext() {
-				return cur != null;
-			}
-
-			@Override
-			public T next() {
-				T val = cur.t;
-				cur = cur.next;
-				return val;
-			}
-
-		}
-
-		private static class Node<T> {
-			private T t;
-			private Node<T> next;
-
-			public Node( T t ) {
-				this.t = t;
-			}
-
-		}
 	}
 
 	protected static interface ISymbolTable {

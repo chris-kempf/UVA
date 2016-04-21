@@ -18,41 +18,78 @@ class Main {
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		while ( true ) {
-			int A = reader.nextInt();
-			int B = reader.nextInt();
 
-			if ( A == 0 && B == 0 ) {
+		while ( true ) {
+			int together = reader.nextInt();
+			int difference = reader.nextInt();
+
+			if ( together == 0 && difference == 0 ) {
 				break;
 			}
 
-			calc( A, B );
+			calc( together, difference );
 		}
 	}
 
-	private void calc( long A, long B ) {
-		long right = A;
+	private void calc( long together, long difference ) {
+		long watts = wattsUsed( together );
+
+		long right = watts;
 		long left = 0;
+		long lastUse;
 
 		while ( left < right ) {
-			long mid = ( right + left ) / 2;
-			long me = price( mid );
-			long neigh = A - me;
+			lastUse = left;
+			long myUse = ( left + right ) / 2;
+			long neighbor = watts - myUse;
 
-			if ( neigh < 0 || me >= neigh ) {
-				right = mid - 1;
+			long myPrice = price( myUse );
+			long neighborPrice = price( neighbor );
+
+			if ( neighborPrice - myPrice == difference ) {
+				break;
+			} else if ( neighborPrice - myPrice < difference ) {
+				right = myUse;
 			} else {
-				long diff = neigh - me;
+				left = myUse;
+			}
 
-				if ( diff > B ) {
-					left = mid + 1;
-				} else {
-					right = mid - 1;
-				}
+			if ( left == lastUse ) {
+				++left;
 			}
 		}
 
-		System.out.println( left );
+		System.out.println( price( left ) );
+	}
+
+	private long wattsUsed( long price ) {
+		long watts = 0;
+
+		if ( price >= 200 ) {
+			watts += 100;
+			price -= 200;
+		} else {
+			watts += price / 2;
+			price = 0;
+		}
+
+		if ( price >= 9900 * 3 ) {
+			watts += 9900;
+			price -= 9900 * 3;
+		} else {
+			watts += price / 3;
+			price = 0;
+		}
+
+		if ( price >= 990000 * 5 ) {
+			watts += 990000;
+			price -= 990000 * 5;
+		} else {
+			watts += price / 5;
+			price = 0;
+		}
+
+		return watts + price / 7;
 	}
 
 	private long price( long units ) {
