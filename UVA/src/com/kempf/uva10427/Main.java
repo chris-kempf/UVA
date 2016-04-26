@@ -38,16 +38,13 @@ class Main {
 			} else {
 				for ( int i = 1; i < buckets.length; ++i ) {
 					if ( N <= buckets[i] ) {
-						if ( N == buckets[i] ) {
-							buffer.append( 1 ).append( '\n' );
-						} else {
-							int digitsLeft = N - buckets[i - 1];
-							int num = digitsLeft / lens[i] + leads[i];
-							int idx = digitsLeft % lens[i];
+						int digitsLeft = N - buckets[i - 1] - 1;
+						int num = digitsLeft / lens[i] + leads[i];
+						int idx = digitsLeft % lens[i];
 
-							String numstr = String.valueOf( num );
-							buffer.append( numstr.charAt( idx ) ).append( '\n' );
-						}
+						String numstr = String.valueOf( num );
+						buffer.append( numstr.charAt( idx ) ).append( '\n' );
+
 						break;
 					}
 				}
@@ -155,6 +152,7 @@ class Main {
 
 			return neg ? -num : num;
 		}
+
 	}
 
 	public static void main( String args[] ) throws IOException {

@@ -27,6 +27,8 @@ class Main {
 
 		public Set<Integer> adj( int v );
 
+		public Set<Integer> inVerts( int v );
+
 		public void addEdge( int v, int w );
 
 	}
@@ -85,6 +87,15 @@ class Main {
 			}
 
 			return outVerts[v];
+		}
+
+		@Override
+		public Set<Integer> inVerts( int v ) {
+			if ( inVerts[v] == null ) {
+				return Collections.emptySet();
+			}
+
+			return inVerts[v];
 		}
 
 		@Override
