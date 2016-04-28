@@ -12,38 +12,39 @@ class Main {
 	private byte[] isNOD;
 
 	void solve() throws IOException {
-		InputReader reader = new InputReader( System.in );
-		calcNOD();
-		int cases = reader.nextInt();
+		try {
+			InputReader reader = new InputReader( System.in );
+			calcNOD();
+			int cases = reader.nextInt();
 
-		for ( int i = 1; i <= cases; ++i ) {
-			int s = reader.nextInt();
-			int t = reader.nextInt();
+			for ( int i = 1; i <= cases; ++i ) {
+				int s = reader.nextInt();
+				int t = reader.nextInt();
 
-			if ( t > 1000000 ) {
-				t = 1000000;
+				if ( t > 1000000 ) {
+					t = 1000000;
+				}
+
+				if ( t < 0 ) {
+					t = 0;
+				}
+
+				if ( s > 1000000 ) {
+					s = 1000000;
+				}
+
+				if ( s < 0 ) {
+					s = 0;
+				}
+				buffer.append( "Case " ).append( i ).append( ": " );
+				int ns = counts[t] - counts[s - 1];
+
+				buffer.append( ns ).append( '\n' );
 			}
 
-			if ( t < 0 ) {
-				t = 0;
-			}
+		} catch ( Throwable t ) {
 
-			if ( s > 1000000 ) {
-				s = 1000000;
-			}
-
-			if ( s < 0 ) {
-				s = 0;
-			}
-			buffer.append( "Case " ).append( i ).append( ": " );
-			int ns = counts[t] - counts[s];
-			if ( isNOD[s] == 1 || isNOD[t] == 1 ) {
-				++ns;
-			}
-
-			buffer.append( ns ).append( '\n' );
 		}
-
 		System.out.print( buffer );
 	}
 
@@ -139,21 +140,7 @@ class Main {
 				return -1;
 			}
 
-			try {
-				return Integer.parseInt( next );
-			} catch ( Throwable t ) {
-				if ( next.length() >= 7 ) {
-					return 1000000;
-				}
-				String n = "0";
-				int idx = 0;
-				while ( idx < next.length() && Character.isDigit( next.charAt( idx ) ) ) {
-					n += next.charAt( idx );
-					++idx;
-				}
-
-				return Integer.parseInt( n );
-			}
+			return Integer.parseInt( next );
 		}
 	}
 
