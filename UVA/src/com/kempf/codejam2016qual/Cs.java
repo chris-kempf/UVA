@@ -1,4 +1,4 @@
-package com.kempf.algo.codejam2016qual;
+package com.kempf.codejam2016qual;
 
 import java.io.IOException;
 import java.util.ArrayList;

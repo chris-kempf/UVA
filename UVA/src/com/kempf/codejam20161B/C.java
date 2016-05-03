@@ -1,4 +1,4 @@
-package com.kempf.algo.codejam2016qual;
+package com.kempf.codejam20161B;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -6,51 +6,15 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
-class Bs {
+class C {
+	private StringBuilder aux = new StringBuilder( 128 );
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
 
-		for ( int i = 1; i <= cases; ++i ) {
-			char[] stack = reader.next().toCharArray();
-
-			int flips = 0;
-			Jack top = Jack.classify( stack[0] );
-			int idx = 1;
-
-			while ( idx < stack.length ) {
-				Jack next = Jack.classify( stack[idx] );
-
-				if ( next != top ) {
-					++flips;
-					top = next;
-				}
-
-				++idx;
-			}
-
-			if ( top == Jack.Plain ) {
-				++flips;
-			}
-
-			buffer.append( "Case #" ).append( i ).append( ": " ).append( flips ).append( '\n' );
-		}
-
 		System.out.print( buffer );
-	}
-
-	private static enum Jack {
-		Happy, Plain;
-
-		public static Jack classify( char c ) {
-			if ( c == '-' ) {
-				return Plain;
-			} else {
-				return Happy;
-			}
-		}
 	}
 
 	static class InputReader {
@@ -154,7 +118,7 @@ class Bs {
 	}
 
 	public static void main( String args[] ) throws IOException {
-		new Bs().solve();
+		new C().solve();
 	}
 
 }

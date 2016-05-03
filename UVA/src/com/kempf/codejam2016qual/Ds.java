@@ -1,4 +1,4 @@
-package com.kempf.algo.codejam2016qual;
+package com.kempf.codejam2016qual;
 
 import java.io.BufferedReader;
 import java.io.IOException;

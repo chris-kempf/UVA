@@ -1,4 +1,4 @@
-package com.kempf.algo.codejam201611a;
+package com.kempf.codejam20161B;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -6,8 +6,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
-class A {
-	private StringBuilder aux = new StringBuilder( 128 );
+class Borig {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -15,23 +14,53 @@ class A {
 		int cases = reader.nextInt();
 
 		for ( int i = 1; i <= cases; ++i ) {
-			aux.setLength( 0 );
+			char[] coders = reader.next().toCharArray();
+			char[] jammers = reader.next().toCharArray();
+            
+			boolean determinedWinner = true;
+			char coder = 0;
+			char jammer = 0;
+			boolean fillEq = false;
+			for ( int j = 0, lim = coders.length; j < lim; ++j ) {
+				if ( coders[j] == '?' && jammers[j] == '?' ) {
+					if ( !determinedWinner ) {
+						coders[j] = '0';
+						jammers[j] = '0';
+					}
+				} else if ( coders[j] != '?' && jammers[j] == '?' ) {
 
-			char[] lets = reader.next().toCharArray();
-			aux.append( lets[0] );
+				} else if ( coders[j] == '?' && jammers[j] != '?' ) {
 
-			for ( int j = 1; j < lets.length; ++j ) {
-				char first = aux.charAt( 0 );
-				if ( lets[j] < first ) {
-					aux.append( lets[j] );
-				} else {
-					aux.insert( 0, lets[j] );
+				} else if ( coders[j] != '?' && jammers[j] != '?' ) {
+					if ( !determinedWinner ) {
+						int delta = coders[j] - jammers[j];
+						if ( Math.abs( delta ) > 5 ) {
+							if ( delta < 0 ) {
+								coders[j - 1] = '1';
+								coder = '0';
+								jammer = '9';
+							} else {
+								jammers[j - 1] = '1';
+								coder = '9';
+								jammer = '0';
+							}
+						} else {
+							if ( coders[j] > jammers[j] ) {
+								jammer = '9';
+								coder = '0';
+							} else if ( coders[j] < jammers[j] ) {
+								coder = '9';
+								jammer = '0';
+							} else {
+								fillEq = true;
+							}
+						}
+					}
+
+					determinedWinner = false;
 				}
 			}
-
-			buffer.append( "Case #" ).append( i ).append( ": " ).append( aux.toString() ).append( '\n' );
 		}
-
 		System.out.print( buffer );
 	}
 
@@ -136,7 +165,7 @@ class A {
 	}
 
 	public static void main( String args[] ) throws IOException {
-		new A().solve();
+		new Borig().solve();
 	}
 
 }
