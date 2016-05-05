@@ -68,10 +68,12 @@ class Main {
 		}
 
 		int shortest = Integer.MAX_VALUE;
+		int times = 0;
 		boolean[] offLimits = offLimits( translator.getWordsForLanguage( startLanguage ), symbols );
 		for ( String start : translator.getWordsForLanguage( startLanguage ) ) {
 			int startLen = start.length();
 			DijkstrasSP dij = new DijkstrasSP( G, symbols.getIdForSymbol( start ), weights, offLimits );
+			int curShortest = shortest;
 
 			for ( String end : translator.getWordsForLanguage( endLanguage ) ) {
 				int w = symbols.getIdForSymbol( end );
@@ -79,6 +81,18 @@ class Main {
 				if ( dij.cost[w] != -1 && dij.cost[w] + startLen < shortest ) {
 					shortest = dij.cost[w] + startLen;
 				}
+			}
+
+			if ( curShortest != Integer.MAX_VALUE ) {
+				if ( curShortest == shortest ) {
+					++times;
+				} else {
+					times = 0;
+				}
+			}
+
+			if ( times > 10 ) {
+				break;
 			}
 		}
 
@@ -94,8 +108,8 @@ class Main {
 
 		for ( String w : words ) {
 			off[symbols.getIdForSymbol( w )] = true;
-
 		}
+
 		return off;
 	}
 
