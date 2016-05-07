@@ -15,35 +15,40 @@ import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
+	private static final int INF = 100000000;
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private int[][] weights;
+	private int V;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+
 		while ( true ) {
-			int V = reader.nextInt();
+			V = reader.nextInt();
+
 			if ( V == -1 ) {
 				break;
 			}
 
 			int E = reader.nextInt();
-			int BH = reader.nextInt() - 1;
-			int OF = reader.nextInt() - 1;
-			int YH = reader.nextInt() - 1;
-			int M = reader.nextInt() - 1;
+			int BH = reader.nextInt();
+			int OF = reader.nextInt();
+			int YH = reader.nextInt();
+			int M = reader.nextInt();
 
-			int[][] weights = new int[ V ][ V ];
-			IGraph G = new Graph( V );
+			weights = new int[ V + 1 ][ V + 1 ];
+			IGraph G = new Graph( V + 1 );
 			for ( int e = 0; e < E; ++e ) {
-				int v = reader.nextInt() - 1;
-				int w = reader.nextInt() - 1;
+				int v = reader.nextInt();
+				int w = reader.nextInt();
 				G.addEdge( v, w );
 				weights[v][w] = reader.nextInt();
 				weights[w][v] = weights[v][w];
 			}
 
 			EdgeWeightProvider edgey = new GridEdgeWeightProvider( weights );
-			DijkstrasSP bossy = new DijkstrasSP( G, OF, edgey );
-			DijkstrasSP me = new DijkstrasSP( G, YH, edgey, bossy.pathVerts( BH ) );
+
+			DijkstrasSP me = new DijkstrasSP( G, YH, edgey, bossy( OF, BH ) );
 			if ( me.getCost( M ) == -1 ) {
 				buffer.append( "MISSION IMPOSSIBLE.\n" );
 			} else {
@@ -52,6 +57,39 @@ class Main {
 		}
 
 		System.out.print( buffer );
+	}
+
+	private Set<Integer> bossy( int office, int home ) {
+		Set<Integer> offlimits = new HashSet<Integer>();
+		int[][][] dists = fwGrid();
+
+		for ( int k = 1; k <= V; ++k ) {
+			for ( int i = 1; i <= V; ++i ) {
+				for ( int j = 1; j <= V; ++j ) {
+					dists[i][j][k] = Math.min( dists[i][j][k - 1], dists[i][k][k - 1] + dists[k][j][k - 1] );
+				}
+			}
+		}
+
+		return offlimits;
+	}
+
+	private int[][][] fwGrid() {
+		int[][][] dists = new int[ V + 1 ][ V + 1 ][ V + 1 ];
+
+		for ( int v = 1; v <= V; ++v ) {
+			for ( int w = 1; w <= V; ++w ) {
+				if ( v != w ) {
+					if ( weights[v][w] != 0 ) {
+						dists[v][w][0] = weights[v][w];
+					} else {
+						dists[v][w][0] = INF;
+					}
+				}
+			}
+		}
+
+		return dists;
 	}
 
 	protected static interface EdgeWeightProvider {
