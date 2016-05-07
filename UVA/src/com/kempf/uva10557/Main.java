@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -15,6 +16,7 @@ class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 	private IGraph G;
 	private int[] energy;
+	private boolean[] seen;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -22,7 +24,7 @@ class Main {
 
 		while ( ( V = reader.nextInt() ) != -1 ) {
 			energy = new int[ V ];
-			G = new Graph( V );
+			G = new Graph( V, Graph.GraphType.Directed );
 			for ( int v = 0; v < V; ++v ) {
 				energy[v] = reader.nextInt();
 
@@ -41,6 +43,9 @@ class Main {
 	private void advent() {
 		int V = G.V();
 		int[][] bf = new int[ V ][ V ];
+		for ( int v = 0; v < V; ++v ) {
+			Arrays.fill( bf[v], -1 );
+		}
 		bf[0][0] = 100;
 
 		for ( int i = 1; i < V; ++i ) {
@@ -53,7 +58,7 @@ class Main {
 					}
 				}
 
-				if ( best >= 0 && v == V - 1 ) {
+				if ( v == V - 1 && i == V - 1 && best == 0 ) {
 					best = 1;
 				}
 				bf[i][v] = Math.max( bf[i - 1][v], best );
@@ -63,10 +68,52 @@ class Main {
 		if ( bf[V - 1][V - 1] > 0 ) {
 			buffer.append( "winnable" );
 		} else {
-			buffer.append( "hopeless" );
+			if ( hasCycle( bf ) ) {
+				buffer.append( "winnable" );
+			} else {
+				buffer.append( "hopeless" );
+			}
 		}
 
 		buffer.append( '\n' );
+	}
+
+	private boolean hasCycle( int[][] bf ) {
+		int V = G.V();
+
+		for ( int v = 0; v < V; ++v ) {
+			int best = -1;
+
+			for ( int w : G.inVerts( v ) ) {
+				if ( bf[V - 1][w] > 0 ) {
+					best = Math.max( best, bf[V - 1][w] + energy[v] );
+				}
+			}
+
+			if ( best > bf[V - 1][v] ) {
+				if ( isLastRoomReachble( v ) ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
+	}
+
+	private boolean isLastRoomReachble( int v ) {
+		seen = new boolean[ G.V() ];
+		dfs( v );
+		return seen[G.V() - 1];
+	}
+
+	private void dfs( int v ) {
+		seen[v] = true;
+
+		for ( int w : G.adj( v ) ) {
+			if ( !seen[w] ) {
+				dfs( w );
+			}
+		}
 	}
 
 	protected static interface IGraph {
