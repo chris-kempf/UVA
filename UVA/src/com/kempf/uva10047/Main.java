@@ -4,7 +4,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.Arrays;
 import java.util.LinkedList;
 import java.util.Queue;
 import java.util.StringTokenizer;
@@ -53,51 +52,55 @@ class Main {
 	}
 
 	private void bfs() {
-		Dir d = Dir.North;
-		int[][][] times = new int[ rows ][ cols ][ 5 ];
-		for ( int r = 0; r < rows; ++r ) {
-			for ( int c = 0; c < cols; ++c ) {
-				times[r][c][0] = Integer.MAX_VALUE;
+		int[][][][] times = new int[ 5 ][ rows ][ cols ][ 5 ];
+		for ( int w = 0; w < Wheel.values().length; ++w ) {
+			for ( int r = 0; r < rows; ++r ) {
+				for ( int c = 0; c < cols; ++c ) {
+					times[w][r][c][0] = Integer.MAX_VALUE;
+				}
 			}
 		}
 
-		times[start.r][start.c][0] = 0;
+		times[0][start.r][start.c][0] = 0;
 		Queue<Move> moves = new LinkedList<Move>();
-		moves.add( new Move( d, 0, start ) );
+		moves.add( new Move( Wheel.Green, Dir.North, 0, start ) );
 		Coord end = null;
 
 		while ( !moves.isEmpty() ) {
 			Move next = moves.remove();
-			if ( uni[next.co.r][next.co.c] == 'T' ) {
+			int w = next.w.ordinal();
+
+			if ( uni[next.co.r][next.co.c] == 'T' && next.w == Wheel.Green ) {
 				end = new Coord( next.co.r, next.co.c );
-				break;
+				//				break;
 			}
 
 			Dir left = Dir.turnLeft( next.d );
-			if ( times[next.co.r][next.co.c][left.ordinal() + 1] == 0 ) {
-				++times[next.co.r][next.co.c][left.ordinal() + 1];
-				moves.add( new Move( left, next.time + 1, next.co ) );
+			if ( times[w][next.co.r][next.co.c][left.ordinal() + 1] == 0 ) {
+				++times[w][next.co.r][next.co.c][left.ordinal() + 1];
+				moves.add( new Move( next.w, left, next.time + 1, next.co ) );
 			}
 
 			Dir right = Dir.turnRight( next.d );
-			if ( times[next.co.r][next.co.c][right.ordinal() + 1] == 0 ) {
-				++times[next.co.r][next.co.c][right.ordinal() + 1];
-				moves.add( new Move( right, next.time + 1, next.co ) );
+			if ( times[w][next.co.r][next.co.c][right.ordinal() + 1] == 0 ) {
+				++times[w][next.co.r][next.co.c][right.ordinal() + 1];
+				moves.add( new Move( next.w, right, next.time + 1, next.co ) );
 			}
 
 			int nr = next.co.r + next.d.dr;
 			int nc = next.co.c + next.d.dc;
 
-			if ( on( nr, nc ) && uni[nr][nc] != '#' && next.time + 1 < times[nr][nc][0] ) {
-				times[nr][nc][0] = next.time + 1;
-				moves.add( new Move( next.d, next.time + 1, new Coord( nr, nc ) ) );
+			Wheel turn = Wheel.next( next.w );
+			if ( on( nr, nc ) && uni[nr][nc] != '#' && next.time + 1 <= times[turn.ordinal()][nr][nc][0] ) {
+				times[turn.ordinal()][nr][nc][0] = next.time + 1;
+				moves.add( new Move( turn, next.d, next.time + 1, new Coord( nr, nc ) ) );
 			}
 		}
 
 		if ( end == null ) {
 			buffer.append( "destination not reachable\n" );
 		} else {
-			buffer.append( "minimum time = " ).append( times[end.r][end.c][0] ).append( " sec\n" );
+			buffer.append( "minimum time = " ).append( times[0][end.r][end.c][0] ).append( " sec\n" );
 		}
 	}
 
@@ -105,12 +108,35 @@ class Main {
 		return r >= 0 && r < rows && c >= 0 && c < cols;
 	}
 
+	private static enum Wheel {
+		Green, Black, Red, Blue, White;
+
+		public static Wheel next( Wheel w ) {
+			switch ( w ) {
+				case Green :
+					return Black;
+				case Black :
+					return Red;
+				case Red :
+					return Blue;
+				case Blue :
+					return White;
+				case White :
+					return Green;
+				default:
+					return null;
+			}
+		}
+	}
+
 	private static class Move {
+		private Wheel w;
 		private Dir d;
 		private int time;
 		private Coord co;
 
-		public Move( Dir d, int time, Coord c ) {
+		public Move( Wheel w, Dir d, int time, Coord c ) {
+			this.w = w;
 			this.d = d;
 			this.time = time;
 			this.co = c;
