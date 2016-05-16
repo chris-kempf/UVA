@@ -72,7 +72,6 @@ class Main {
 
 			if ( uni[next.co.r][next.co.c] == 'T' && next.w == Wheel.Green ) {
 				end = new Coord( next.co.r, next.co.c );
-				//				break;
 			}
 
 			Dir left = Dir.turnLeft( next.d );

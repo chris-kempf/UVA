@@ -4,7 +4,6 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedList;
 import java.util.Queue;
@@ -17,7 +16,7 @@ class Main {
 	private boolean[][] obstacle;
 	private int rows;
 	private int cols;
-	private int[][] time;
+	private int[][][] time;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -38,7 +37,7 @@ class Main {
 					}
 				}
 			}
-			//
+
 			//			Loc start = new Loc( reader.nextInt() - 1, reader.nextInt() );
 			//			Loc end = new Loc( reader.nextInt() - 1, reader.nextInt() );
 			Loc start = new Loc( reader.nextInt(), reader.nextInt() );
@@ -47,7 +46,7 @@ class Main {
 				buffer.append( -1 ).append( '\n' );
 				reader.next();
 			} else {
-				moveRobot( rows, cols, obstacle, new RobotState( false, 0, start, Dir.valueOf( reader.next() ) ), end );
+				moveRobot( rows, cols, obstacle, new RobotState( 0, start, Dir.valueOf( reader.next() ) ), end );
 			}
 		}
 
@@ -57,28 +56,30 @@ class Main {
 	private void moveRobot( int rows, int cols, boolean[][] obs, RobotState start, Loc end ) {
 		Queue<RobotState> moves = new LinkedList<RobotState>();
 		moves.add( start );
-		time = new int[ rows ][ cols ];
+		time = new int[ rows ][ cols ][ 5 ];
 
 		for ( int r = 0; r < rows; ++r ) {
-			Arrays.fill( time[r], INF );
+			for ( int c = 0; c < cols; ++c ) {
+				time[r][c][0] = INF;
+			}
 		}
 
 		while ( !moves.isEmpty() ) {
 			RobotState state = moves.remove();
 
-			if ( state.lastWasTurn ) {
+			if ( state.time < time[state.loc.r][state.loc.c][0] ) {
+				time[state.loc.r][state.loc.c][0] = state.time;
 				move( moves, state );
-			} else {
-				if ( state.time <= time[state.loc.r][state.loc.c] ) {
-					time[state.loc.r][state.loc.c] = state.time;
-					move( moves, state );
-					turn( moves, state );
+				turn( moves, state );
+
+				if ( end.r == state.loc.r && end.c == state.loc.c ) {
+					break;
 				}
 			}
 		}
 
 		//		debug( time );
-		if ( time[end.r][end.c] == INF ) {
+		if ( time[end.r][end.c][0] == INF ) {
 			buffer.append( -1 ).append( '\n' );
 		} else {
 			buffer.append( time[end.r][end.c] ).append( '\n' );
@@ -96,8 +97,18 @@ class Main {
 	}
 
 	private void turn( Queue<RobotState> moves, RobotState cur ) {
-		moves.add( new RobotState( true, cur.time + 1, cur.loc, cur.heading.left() ) );
-		moves.add( new RobotState( true, cur.time + 1, cur.loc, cur.heading.right() ) );
+		int r = cur.loc.r;
+		int c = cur.loc.c;
+
+		if ( time[r][c][cur.heading.left().ordinal()] == 0 ) {
+			++time[r][c][cur.heading.left().ordinal()];
+			moves.add( new RobotState( cur.time + 1, cur.loc, cur.heading.left() ) );
+		}
+
+		if ( time[r][c][cur.heading.right().ordinal()] == 0 ) {
+			++time[r][c][cur.heading.right().ordinal()];
+			moves.add( new RobotState( cur.time + 1, cur.loc, cur.heading.right() ) );
+		}
 	}
 
 	private void move( Queue<RobotState> moves, RobotState cur ) {
@@ -105,8 +116,8 @@ class Main {
 			Loc next = nextLoc( cur.loc.r, cur.loc.c, cur.heading, del );
 
 			if ( canMoveTo( next, cur.heading ) ) {
-				if ( cur.time + 1 <= time[next.r][next.c] ) {
-					moves.add( new RobotState( false, cur.time + 1, next, cur.heading ) );
+				if ( cur.time + 1 <= time[next.r][next.c][0] ) {
+					moves.add( new RobotState( cur.time + 1, next, cur.heading ) );
 				}
 			} else {
 				break;
@@ -138,26 +149,18 @@ class Main {
 			case north :
 				off.add( new Loc( r, c ) );
 				off.add( new Loc( r, c - 1 ) );
-				//				off.add( new Loc( r - 1, c ) );
-				//				off.add( new Loc( r - 1, c - 1 ) );
 				break;
 			case south :
 				off.add( new Loc( r, c ) );
 				off.add( new Loc( r, c - 1 ) );
-				//				off.add( new Loc( r + 1, c ) );
-				//				off.add( new Loc( r + 1, c - 1 ) );
 				break;
 			case west :
 				off.add( new Loc( r, c ) );
 				off.add( new Loc( r - 1, c ) );
-				//				off.add( new Loc( r, c + 1 ) );
-				//				off.add( new Loc( r - 1, c + 1 ) );
 				break;
 			case east :
 				off.add( new Loc( r, c ) );
 				off.add( new Loc( r - 1, c ) );
-				//				off.add( new Loc( r, c + 1 ) );
-				//				off.add( new Loc( r - 1, c + 1 ) );
 				break;
 		}
 
@@ -172,13 +175,11 @@ class Main {
 	}
 
 	private static class RobotState {
-		private boolean lastWasTurn;
 		private int time;
 		private Loc loc;
 		private Dir heading;
 
-		public RobotState( boolean lastWasTurn, int time, Loc loc, Dir heading ) {
-			this.lastWasTurn = lastWasTurn;
+		public RobotState( int time, Loc loc, Dir heading ) {
 			this.time = time;
 			this.loc = loc;
 			this.heading = heading;

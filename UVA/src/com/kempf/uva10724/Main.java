@@ -7,14 +7,143 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
-	private StringBuilder aux = new StringBuilder( 128 );
+	private static final double INF = 100000000000.0;
+	private static final double SENTINEL = INF - 1.0;
+	private static final double EPS = 1e-9;
+
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private int V;
+	private int E;
+	private double[][] ds;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		int cases = reader.nextInt();
+
+		while ( true ) {
+			V = reader.nextInt();
+			E = reader.nextInt();
+
+			if ( V == 0 && E == 0 ) {
+				break;
+			}
+
+			Point[] ps = new Point[ V + 1 ];
+			for ( int v = 1; v <= V; ++v ) {
+				ps[v] = new Point( reader.nextInt(), reader.nextInt() );
+			}
+
+			ds = dists( ps );
+			double[][][] G = G( V );
+			for ( int e = 0; e < E; ++e ) {
+				int v = reader.nextInt();
+				int w = reader.nextInt();
+				G[v][w][0] = ds[v][w];
+				G[w][v][0] = ds[w][v];
+			}
+
+			fw( G );
+			int r1 = -1;
+			int r2 = -1;
+			double straightDist = Double.MAX_VALUE;
+
+			double bestSavings = 0.0;
+			for ( int v = 1; v <= V; ++v ) {
+				for ( int w = v + 1; w <= V; ++w ) {
+					if ( v != w ) {
+						if ( G[v][w][0] > SENTINEL ) {
+							double curSave = sumOfSavedDists( G, v, w );
+
+							if ( curSave > bestSavings ) {
+								r1 = v;
+								r2 = w;
+								bestSavings = curSave;
+								straightDist = ds[v][w];
+							} else if ( Math.abs( curSave - bestSavings ) < EPS ) {
+                                if ( ds[v][w] < straightDist ) {
+                                	r1 = v;
+    								r2 = w;
+    								straightDist = ds[v][w];
+                                }
+							}
+						}
+					}
+				}
+			}
+
+			if ( r1 == -1 ) {
+				buffer.append( "No road required\n" );
+			} else {
+				buffer.append( r1 ).append( ' ' ).append( r2 ).append( '\n' );
+			}
+		}
 
 		System.out.print( buffer );
+	}
+
+	private double sumOfSavedDists( double[][][] G1, int u, int v ) {
+		double savings = 0.0;
+
+		for ( int i = 1; i <= V; ++i ) {
+			for ( int j = i + 1; j <= V; ++j ) {
+				double best = Math.min( G1[i][j][V], Math.min( G1[i][u][V] + ds[u][v] + G1[v][j][V], G1[i][v][V] + ds[v][u] + G1[u][j][V] ) );
+				savings += ( G1[i][j][V] - best );
+			}
+		}
+
+		return savings;
+	}
+
+	private void fw( double[][][] G ) {
+		for ( int k = 1; k <= V; ++k ) {
+			for ( int i = 1; i <= V; ++i ) {
+				for ( int j = 1; j <= V; ++j ) {
+					G[i][j][k] = Math.min( G[i][j][k - 1], G[i][k][k - 1] + G[k][j][k - 1] );
+				}
+			}
+		}
+	}
+
+	private double[][] dists( Point[] ps ) {
+		int V = ps.length;
+		double[][] ds = new double[ V + 1 ][ V + 1 ];
+
+		for ( int v = 1; v < V; ++v ) {
+			for ( int w = v + 1; w < V; ++w ) {
+				double d = ps[v].dist( ps[w] );
+				ds[v][w] = d;
+				ds[w][v] = d;
+			}
+		}
+
+		return ds;
+	}
+
+	private double[][][] G( int V ) {
+		double[][][] G = new double[ V + 1 ][ V + 1 ][ V + 1 ];
+
+		for ( int i = 1; i <= V; ++i ) {
+			for ( int j = 1; j <= V; ++j ) {
+				if ( i != j ) {
+					G[i][j][0] = INF;
+				}
+			}
+		}
+
+		return G;
+	}
+
+	private static class Point {
+		private double x;
+		private double y;
+
+		public Point( double x, double y ) {
+			this.x = x;
+			this.y = y;
+		}
+
+		public double dist( Point other ) {
+			return Math.sqrt( ( x - other.x ) * ( x - other.x ) + ( y - other.y ) * ( y - other.y ) );
+		}
 	}
 
 	static class InputReader {
