@@ -21,7 +21,7 @@ class Main {
 			int[][][] G = G( P + 1 );
 			int Q = reader.nextInt();
 			for ( int q = 0; q < Q; ++q ) {
-				G[1][reader.nextInt()][0] = 0;
+				G[1][reader.nextInt() + 1][0] = 0;
 			}
 
 			for ( int p = 2; p <= P + 1; ++p ) {
@@ -61,14 +61,15 @@ class Main {
 			for ( int i = 1; i <= V; ++i ) {
 				for ( int j = 1; j <= V; ++j ) {
 					G[i][j][k] = Math.min( G[i][j][k - 1], G[i][k][k - 1] + G[k][j][k - 1] );
-
-					if ( i == j && G[i][j][k] < 0 && G[i][j][k] > shortest ) {
-						shortest = G[i][j][k];
-					}
 				}
+			}
+
+			if ( G[1][1][k] < 0 && G[1][1][k] > shortest ) {
+				shortest = G[1][1][k];
 			}
 		}
 
+		System.out.println( shortest );
 		shortest = -shortest;
 		buffer.append( box / ( shortest - 1 ) ).append( '\n' );
 	}

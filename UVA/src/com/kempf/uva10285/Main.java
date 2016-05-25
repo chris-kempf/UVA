@@ -4,74 +4,261 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Set;
+import java.util.Stack;
 import java.util.StringTokenizer;
 
 class Main {
 	private static final int[] dr = new int[] { -1, 0, 1, 0 };
 	private static final int[] dc = new int[] { 0, -1, 0, 1 };
 	private StringBuilder buffer = new StringBuilder( 16384 );
-	private int rows;
-	private int cols;
-	private int run;
-	private boolean[][] seen;
-	private int[][] hill;
+	private int R;
+	private int C;
+	private int[][] g;
+	private IGraph G;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
 
-		for ( int i = 1; i <= cases; ++i ) {
+		for ( int i = 0; i < cases; ++i ) {
 			String name = reader.next();
-			rows = reader.nextInt();
-			cols = reader.nextInt();
+			R = reader.nextInt();
+			C = reader.nextInt();
 
-			hill = new int[ rows ][ cols ];
-			for ( int r = 0; r < rows; ++r ) {
-				for ( int c = 0; c < cols; ++c ) {
-					hill[r][c] = reader.nextInt();
+			g = new int[ R ][ C ];
+			for ( int r = 0; r < R; ++r ) {
+				for ( int c = 0; c < C; ++c ) {
+					g[r][c] = reader.nextInt();
 				}
 			}
-
-			buffer.append( name ).append( ": " ).append( longestRun() ).append( '\n' );
+			buffer.append( name ).append( ": " );
+			board();
 		}
 
 		System.out.print( buffer );
 	}
 
-	private int longestRun() {
-		int max = 1;
+	private void board() {
+		G();
+		int V = G.V();
+		Stack<Integer> reversePostOrder = top();
+		int maxRun = 0;
+		int[] distTo = new int[ V ];
 
-		for ( int r = 0; r < rows; ++r ) {
-			for ( int c = 0; c < cols; ++c ) {
-				run = 1;
-				seen = new boolean[ rows ][ cols ];
-				dfs( r, c, 1 );
+		while ( !reversePostOrder.isEmpty() ) {
+			int v = reversePostOrder.pop();
+			int d = 0;
 
-				if ( run > max ) {
-					max = run;
+			for ( int w : G.inVerts( v ) ) {
+				if ( distTo[w] > d ) {
+					d = distTo[w];
 				}
+			}
+
+			distTo[v] = d + 1;
+
+			if ( distTo[v] > maxRun ) {
+				maxRun = distTo[v];
 			}
 		}
 
-		return max;
+		buffer.append( maxRun ).append( '\n' );
 	}
 
-	private void dfs( int r, int c, int len ) {
-		if ( len > run ) {
-			run = len;
+	private Stack<Integer> top() {
+		Stack<Integer> reversePost = new Stack<Integer>();
+		boolean[] seen = new boolean[ R * C ];
+
+		for ( int v = 0, V = G.V(); v < V; ++v ) {
+			if ( !seen[v] ) {
+				dfs( v, seen, reversePost );
+			}
 		}
 
-		seen[r][c] = true;
+		return reversePost;
+	}
 
-		for ( int del = 0; del < dr.length; ++del ) {
-			int nr = r + dr[del];
-			int nc = c + dc[del];
+	private void dfs( int v, boolean[] seen, Stack<Integer> reversePost ) {
+		seen[v] = true;
 
-			if ( nr >= 0 && nr < rows && nc >= 0 && nc < cols && !seen[nr][nc] ) {
-				if ( hill[nr][nc] < hill[r][c] ) {
-					dfs( nr, nc, len + 1 );
+		for ( int w : G.adj( v ) ) {
+			if ( !seen[w] ) {
+				dfs( w, seen, reversePost );
+			}
+		}
+
+		reversePost.add( v );
+	}
+
+	private void G() {
+		G = new Graph( R * C, Graph.GraphType.Directed );
+
+		for ( int r = 0; r < R; ++r ) {
+			for ( int c = 0; c < C; ++c ) {
+				int height = g[r][c];
+				int v = vert( r, c );
+
+				for ( int del = 0; del < dr.length; ++del ) {
+					int nr = r + dr[del];
+					int nc = c + dc[del];
+
+					if ( nr >= 0 && nr < R && nc >= 0 && nc < C ) {
+						if ( g[nr][nc] < height ) {
+							G.addEdge( v, vert( nr, nc ) );
+						}
+					}
 				}
 			}
+		}
+	}
+
+	private int vert( int r, int c ) {
+		return r * C + c;
+	}
+
+	protected static interface IGraph {
+
+		public int V();
+
+		public Set<Integer> adj( int v );
+
+		public Set<Integer> inVerts( int v );
+
+		public void addEdge( int v, int w );
+
+	}
+
+	protected static interface EdgeWeightProvider {
+
+		public int getWeight( int v, int w );
+
+	}
+
+	protected static class GridEdgeWeightProvider implements EdgeWeightProvider {
+		private int[][] weights;
+
+		public GridEdgeWeightProvider( int[][] weights ) {
+			this.weights = weights;
+		}
+
+		@Override
+		public int getWeight( int v, int w ) {
+			return weights[v][w];
+		}
+
+	}
+
+	protected static class Graph implements IGraph {
+		public static enum GraphType {
+			Undirected, Directed;
+		}
+
+		@SuppressWarnings( "rawtypes" )
+		private Set[] outVerts;
+		@SuppressWarnings( "rawtypes" )
+		private Set[] inVerts;
+		private GraphType type;
+
+		public Graph( int V ) {
+			this( V, GraphType.Undirected );
+		}
+
+		public Graph( int V, GraphType type ) {
+			outVerts = new Set[ V ];
+			inVerts = new Set[ V ];
+			this.type = type;
+		}
+
+		@Override
+		public int V() {
+			return outVerts.length;
+		}
+
+		@SuppressWarnings( "unchecked" )
+		@Override
+		public Set<Integer> adj( int v ) {
+			if ( outVerts[v] == null ) {
+				return Collections.emptySet();
+			}
+
+			return outVerts[v];
+		}
+
+		@Override
+		public Set<Integer> inVerts( int v ) {
+			if ( inVerts[v] == null ) {
+				return Collections.emptySet();
+			}
+
+			return inVerts[v];
+		}
+
+		@Override
+		public void addEdge( int v, int w ) {
+			addDirectedEdge( v, w );
+
+			if ( type == GraphType.Undirected ) {
+				addDirectedEdge( w, v );
+			}
+		}
+
+		@SuppressWarnings( "unchecked" )
+		private void addDirectedEdge( int v, int w ) {
+			if ( outVerts[v] == null ) {
+				outVerts[v] = new HashSet<Integer>();
+			}
+			outVerts[v].add( w );
+
+			if ( inVerts[w] == null ) {
+				inVerts[w] = new HashSet<Integer>();
+			}
+			inVerts[w].add( v );
+		}
+
+	}
+
+	protected static interface ISymbolTable {
+
+		public int getSymbolCount();
+
+		public String getSymbolForId( int id );
+
+		public int getIdForSymbol( String symbol );
+
+	}
+
+	protected static class SymbolTable implements ISymbolTable {
+		private Map<String, Integer> nameToId = new HashMap<String, Integer>();
+		private Map<Integer, String> idToName = new HashMap<Integer, String>();
+		private int nextId;
+
+		@Override
+		public int getSymbolCount() {
+			return nameToId.size();
+		}
+
+		@Override
+		public String getSymbolForId( int id ) {
+			return idToName.get( id );
+		}
+
+		@Override
+		public int getIdForSymbol( String symbol ) {
+			Integer id = nameToId.get( symbol );
+
+			if ( id == null ) {
+				id = nextId;
+				nameToId.put( symbol, id );
+				idToName.put( id, symbol );
+				++nextId;
+			}
+
+			return id;
 		}
 	}
 
@@ -173,6 +360,7 @@ class Main {
 
 			return neg ? -num : num;
 		}
+
 	}
 
 	public static void main( String args[] ) throws IOException {
