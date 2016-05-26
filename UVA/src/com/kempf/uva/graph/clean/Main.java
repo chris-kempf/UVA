@@ -39,6 +39,77 @@ class Main {
 
 	}
 
+	private static class MappedUndirectedWeightProvider implements EdgeWeightProvider {
+		private Map<EdgeWeightKey, Integer> keyToWeight = new HashMap<EdgeWeightKey, Integer>();
+		private EdgeWeightKey lookup = new EdgeWeightKey( -1, -1 );
+
+		public void addWeight( int v, int w, int weight ) {
+			EdgeWeightKey key = new EdgeWeightKey( v, w );
+			Integer curWeight = getWeight( v, w );
+
+			if ( curWeight == -1 || weight < curWeight ) {
+				keyToWeight.put( key, weight );
+			}
+		}
+
+		@Override
+		public int getWeight( int v, int w ) {
+			lookup.setEdge( v, w );
+			Integer weight = keyToWeight.get( lookup );
+
+			if ( weight == null ) {
+				return -1;
+			}
+
+			return weight;
+		}
+
+		private static class EdgeWeightKey {
+			private int v;
+			private int w;
+
+			public EdgeWeightKey( int v, int w ) {
+				setEdge( v, w );
+			}
+
+			public void setEdge( int v, int w ) {
+				this.v = v;
+				this.w = w;
+
+				if ( w < v ) {
+					this.v = w;
+					this.w = v;
+				}
+			}
+
+			@Override
+			public int hashCode() {
+				final int prime = 31;
+				int result = 1;
+				result = prime * result + v;
+				result = prime * result + w;
+				return result;
+			}
+
+			@Override
+			public boolean equals( Object obj ) {
+				if ( this == obj )
+					return true;
+				if ( obj == null )
+					return false;
+				if ( getClass() != obj.getClass() )
+					return false;
+				EdgeWeightKey other = (EdgeWeightKey) obj;
+				if ( v != other.v )
+					return false;
+				if ( w != other.w )
+					return false;
+				return true;
+			}
+
+		}
+	}
+
 	protected static class GridEdgeWeightProvider implements EdgeWeightProvider {
 		private int[][] weights;
 
