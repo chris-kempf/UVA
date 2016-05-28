@@ -4,6 +4,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -16,7 +17,7 @@ class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 	private IGraph G;
 	private int V;
-	private int dep;
+	private int maxDep;
 	private int vert;
 
 	void solve() throws IOException {
@@ -29,7 +30,7 @@ class Main {
 				int deps = reader.nextInt();
 
 				for ( int d = 0; d < deps; ++d ) {
-					G.addEdge( reader.nextInt(), v );
+					G.addEdge( v, reader.nextInt() );
 				}
 			}
 
@@ -41,30 +42,37 @@ class Main {
 
 	private void findDep() {
 		Stack<Integer> top = top();
-		dep = 0;
+		maxDep = 0;
 		boolean[] seen = new boolean[ V + 1 ];
 
 		while ( !top.isEmpty() ) {
 			int v = top.pop();
+			Arrays.fill( seen, false );
 
-			if ( !seen[v] ) {
-				dfsDep( v, seen, 0 );
+			dfsDep( v, seen );
+			int dep = 0;
+
+			for ( int i = 1; i < seen.length; ++i ) {
+				if ( seen[i] ) {
+					++dep;
+				}
+			}
+
+			if ( dep > maxDep || dep == maxDep && v < vert ) {
+				maxDep = dep;
+				vert = v;
 			}
 		}
 
 		buffer.append( vert ).append( '\n' );
 	}
 
-	private void dfsDep( int v, boolean[] seen, int d ) {
-		if ( d > dep ) {
-			dep = d;
-			vert = v;
-		}
-
+	private void dfsDep( int v, boolean[] seen ) {
 		seen[v] = true;
+
 		for ( int w : G.adj( v ) ) {
 			if ( !seen[w] ) {
-				dfsDep( w, seen, d + 1 );
+				dfsDep( w, seen );
 			}
 		}
 	}
@@ -112,7 +120,7 @@ class Main {
 
 	}
 
-	private static class MappedUndirectedWeightProvider implements EdgeWeightProvider {
+	protected static class MappedUndirectedWeightProvider implements EdgeWeightProvider {
 		private Map<EdgeWeightKey, Integer> keyToWeight = new HashMap<EdgeWeightKey, Integer>();
 		private EdgeWeightKey lookup = new EdgeWeightKey( -1, -1 );
 
@@ -233,6 +241,7 @@ class Main {
 			return outVerts[v];
 		}
 
+		@SuppressWarnings( "unchecked" )
 		@Override
 		public Set<Integer> inVerts( int v ) {
 			if ( inVerts[v] == null ) {

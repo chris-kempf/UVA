@@ -37,25 +37,15 @@ class Main {
 				}
 			}
 
-			negate( G, P + 1 );
-			shortestNegCycle( G, P + 1, box );
+			shortestCycle( G, P + 1, box );
 		}
 
 		System.out.print( buffer );
 	}
 
-	private void negate( int[][][] G, int V ) {
-		for ( int i = 1; i <= V; ++i ) {
-			for ( int j = 1; j <= V; ++j ) {
-				if ( G[i][j][0] != INF ) {
-					G[i][j][0] = -G[i][j][0];
-				}
-			}
-		}
-	}
-
-	private void shortestNegCycle( int[][][] G, int V, int box ) {
-		int shortest = Integer.MIN_VALUE;
+	private void shortestCycle( int[][][] G, int V, int box ) {
+		int shortest = INF;
+		int unch = 0;
 
 		for ( int k = 1; k <= V; ++k ) {
 			for ( int i = 1; i <= V; ++i ) {
@@ -64,14 +54,35 @@ class Main {
 				}
 			}
 
-			if ( G[1][1][k] < 0 && G[1][1][k] > shortest ) {
+			if ( G[1][1][k] < shortest ) {
 				shortest = G[1][1][k];
+				unch = 0;
+			} else {
+				++unch;
+			}
+
+			if ( shortest < INF && unch > 10 ) {
+				break;
 			}
 		}
 
-		System.out.println( shortest );
-		shortest = -shortest;
-		buffer.append( box / ( shortest - 1 ) ).append( '\n' );
+		buffer.append( steal( shortest, box ) ).append( '\n' );
+	}
+
+	private int steal( int cycle, int cap ) {
+		int stolen = 0;
+		int plate = 0;
+
+		while ( plate < cap ) {
+			plate += cycle;
+
+			if ( plate < cap ) {
+				++stolen;
+				--plate;
+			}
+		}
+
+		return stolen;
 	}
 
 	private int[][][] G( int V ) {
@@ -79,9 +90,7 @@ class Main {
 
 		for ( int i = 1; i <= V; ++i ) {
 			for ( int j = 1; j <= V; ++j ) {
-				if ( i != j ) {
-					G[i][j][0] = INF;
-				}
+				G[i][j][0] = INF;
 			}
 		}
 
@@ -142,49 +151,6 @@ class Main {
 			}
 
 			return Integer.parseInt( next );
-		}
-	}
-
-	static class FastIntInputReader {
-		private BufferedReader reader;
-		private int idx;
-		private String next;
-		private int len;
-
-		public FastIntInputReader( InputStream stream ) {
-			reader = new BufferedReader( new InputStreamReader( stream ) );
-		}
-
-		public void next() throws IOException {
-			next = reader.readLine().trim();
-			idx = 0;
-			len = next.length();
-		}
-
-		public int nextInt() throws IOException {
-			if ( next == null || idx >= len ) {
-				next();
-			}
-
-			while ( idx < len && next.charAt( idx ) == ' ' ) {
-				++idx;
-			}
-
-			int num = 0;
-			char ch;
-			boolean neg = false;
-			while ( idx < len && ( ch = next.charAt( idx ) ) != ' ' ) {
-				if ( ch == '-' ) {
-					neg = true;
-				} else {
-					num *= 10;
-					num += ch - 48;
-				}
-
-				++idx;
-			}
-
-			return neg ? -num : num;
 		}
 	}
 
