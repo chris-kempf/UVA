@@ -16,6 +16,7 @@ class Main {
 		for ( int i = 1; i <= cases; ++i ) {
 
 		}
+		
 		System.out.print( buffer );
 	}
 
