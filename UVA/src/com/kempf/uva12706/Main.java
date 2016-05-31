@@ -28,40 +28,26 @@ class Main {
 			for ( int j = 0; j < m; ++j ) {
 				master.addElement( reader.nextInt() );
 			}
-
 			Pattern slave = new Pattern( master );
-			long sum = 0;
-			for ( int j = 0; j <= sn - m; ++j ) {
-				boolean matched = true;
-				int broke = 0;
 
-				for ( int k = j; k < j + m; ++k ) {
-					if ( slave.have( S[k] ) ) {
-						slave.consume( S[k] );
-					} else {
-						matched = false;
-						broke = k;
-						break;
+			long sum = 0;
+			int matches = 0;
+
+			for ( int j = 0; j < sn; ++j ) {
+				if ( j - m >= 0 ) {
+					if ( master.have( S[j - m] ) ) {
+						--matches;
+						slave.inc( S[j - m] );
 					}
 				}
 
-				if ( matched ) {
-					sum += ( j + 1 ) * ( j + 1 );
+				if ( slave.have( S[j] ) ) {
+					++matches;
+					slave.consume( S[j] );
+				}
 
-//					while ( true ) {
-//						slave.i
-//					}
-					for ( int k = j; k < j + m; ++k ) {
-						slave.reset( S[k] );
-					}
-				} else {
-					for ( int k = j; k <= broke; ++k ) {
-						slave.reset( S[k] );
-					}
-
-					if ( !master.have( S[broke] ) ) {
-						j = broke;
-					}
+				if ( matches == m ) {
+					sum += ( j - m + 2 ) * ( j - m + 2 );
 				}
 			}
 
@@ -92,13 +78,9 @@ class Main {
 			return val != null && val.val > 0;
 		}
 
-		public void reset( int element ) {
+		public void inc( int element ) {
 			k.k = element;
-			MutableValue val = elementToCount.get( k );
-
-			if ( val != null ) {
-				val.reset();
-			}
+			elementToCount.get( k ).inc();
 		}
 
 		public void consume( int element ) {
@@ -139,10 +121,6 @@ class Main {
 		public void initInc() {
 			++val;
 			max = val;
-		}
-
-		public void reset() {
-			val = max;
 		}
 
 	}

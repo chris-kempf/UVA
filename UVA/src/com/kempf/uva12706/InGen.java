@@ -10,18 +10,18 @@ public class InGen {
 		System.out.println( CASES );
 
 		for ( int i = 0; i < CASES; ++i ) {
-			int N = intInRange( 1, 20000 );
+			int N = intInRange( 1, 100 );
 //			int M = intInRange( 1, N );
-			int M = 10;
+			int M = 5;
 			System.out.println( N + " " + M );
 
 			for ( int j = 0; j < N; ++j ) {
-				System.out.print( intInRange( 1, 10 ) + " " );
+				System.out.print( intInRange( 1, 5 ) + " " );
 			}
 			System.out.println();
 
 			for ( int j = 0; j < M; ++j ) {
-				System.out.print( intInRange( 1, 10 ) + " " );
+				System.out.print( intInRange( 1, 5 ) + " " );
 			}
 			System.out.println();
 		}

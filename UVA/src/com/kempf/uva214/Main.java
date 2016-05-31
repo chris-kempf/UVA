@@ -14,9 +14,9 @@ class Main {
 		StringBuilder buffer = new StringBuilder( 16384 );
 		String exp;
 
-		boolean assOne = false;
+		boolean assembledOne = false;
 		while ( ( exp = reader.readln() ) != null ) {
-			if ( assOne ) {
+			if ( assembledOne ) {
 				buffer.append( '\n' );
 			}
 
@@ -36,19 +36,28 @@ class Main {
 
 		private void assemble( String exp, StringBuilder buffer ) {
 			int len = exp.length();
-			char[] expar = exp.toCharArray();
+			char[] expression = exp.toCharArray();
 			boolean registerEmpty = true;
-			int registerId = 0;
+			int memoryId = 0;
 
-			Stack<Character> ops = new Stack<Character>();
 			for ( int i = 0; i < len; ++i ) {
-				char token = expar[i];
-				AssOp op = AssOp.parse( token );
+				char token = expression[i];
+				AssemblerOp op = AssemblerOp.parse( token );
 
-			    
+				if ( op == AssemblerOp.Operand ) {
+					if ( registerEmpty ) {
+						registerEmpty = false;
+						buffer.append( "L " ).append( token ).append( '\n' );
+					} else {
+						AssemblerOp next = AssemblerOp.parse( lookahead( 1, expression, i ) );
+						if ( next == AssemblerOp.Operand ) {
+                              
+						}
+					}
+				}
 			}
-			
-//			buffer.append( AssOp.ST ).append( " $" ).append( registerId ).append( '\n' );
+
+			//			buffer.append( AssOp.ST ).append( " $" ).append( registerId ).append( '\n' );
 		}
 
 		private char lookahead( int spaces, char[] exp, int curIdx ) {
@@ -60,17 +69,10 @@ class Main {
 		}
 	}
 
-	private static enum AssOp {
-		L,
-		A,
-		S,
-		M,
-		D,
-		N,
-		Operand,
-		ST;
+	private static enum AssemblerOp {
+		L, A, S, M, D, N, Operand, ST;
 
-		public static AssOp parse( char ch ) {
+		public static AssemblerOp parse( char ch ) {
 			switch ( ch ) {
 				case '+' :
 					return A;
