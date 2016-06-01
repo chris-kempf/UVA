@@ -14,45 +14,39 @@ class Main {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
 
-		for ( int i = 1; i <= cases; ++i ) {
-			buffer.append( "Case #" ).append( i ).append( ": " );
-			Trie trie = new Trie();
+		try {
+			for ( int i = 1; i <= cases; ++i ) {
+				buffer.append( "Case #" ).append( i ).append( ": " );
+				Trie trie = new Trie();
 
-			int sz = reader.nextInt();
-			int max = 0;
-			for ( int j = 0; j < sz; ++j ) {
-				String nextWord = reader.readln();
+				int sz = reader.nextInt();
+				int max = 0;
+				for ( int j = 0; j < sz; ++j ) {
+					String nextWord = reader.readln();
 
-				if ( nextWord == null ) {
-					break;
-				}
-
-				String[] nextLine = nextWord.trim().split( "\\s+" );
-
-				if ( nextLine.length >= 2 ) {
-					String gre = nextLine[0].toLowerCase();
-					int score = Integer.parseInt( nextLine[1].trim() );
-
-					if ( score > 0 ) {
-						int next = trie.insert( gre, score );
-
-						if ( next > max ) {
-							max = next;
-						}
+					if ( nextWord == null ) {
+						break;
 					}
-				} else if ( nextLine.length == 1 ) {
-					if ( nextLine[0].matches( "[0-9]+" ) ) {
-						int next = trie.insert( "", Integer.parseInt( nextLine[0] ) );
-						
-						if ( next > max ) {
-							max = next;
+
+					String[] nextLine = nextWord.trim().split( "\\s+" );
+
+					if ( nextLine.length >= 2 ) {
+						String gre = nextLine[0].toLowerCase();
+						int score = Integer.parseInt( nextLine[1].trim() );
+
+						if ( score > 0 ) {
+							int next = trie.insert( gre, score );
+
+							if ( next > max ) {
+								max = next;
+							}
 						}
 					}
 				}
+
+				buffer.append( max ).append( '\n' );
 			}
-
-			buffer.append( max ).append( '\n' );
-		}
+		} catch ( Throwable t ) {}
 
 		System.out.print( buffer );
 	}
@@ -94,7 +88,7 @@ class Main {
 				return total + val;
 			}
 
-			return 0;
+			return val;
 		}
 
 		private static class TrieNode {

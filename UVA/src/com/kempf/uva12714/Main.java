@@ -21,24 +21,33 @@ class Main {
 			int y2 = reader.nextInt();
 
 			int S = Math.max( Math.max( x1, y1 ), Math.max( x2, y2 ) );
-            
-			if ( x1 == x2 ) {
-				buffer.append( x1 ).append( ' ' ).append( y1 ).append( ' ' ).append( x1 + 1 ).append( ' ' ).append( y2 ).append( '\n' );
-			} else if ( y1 == y2 ) {
-				buffer.append( x1 ).append( ' ' ).append( y1 ).append( ' ' ).append( x1 ).append( ' ' ).append( y2 + 1 ).append( '\n' );
-			} else {
-				int nx = y2;
-				int ny = -x2;
 
-				int min = Math.min( nx, ny );
-				if ( min < 0 ) {
-					min = -min;
-					nx += min;
-					ny += min;
-					x1 += min;
-					y1 += min;
+			if ( x1 == x2 ) {
+				buffer.append( 0 ).append( ' ' ).append( 0 ).append( ' ' ).append( S ).append( ' ' ).append( 0 ).append( '\n' );
+			} else if ( y1 == y2 ) {
+				buffer.append( 0 ).append( ' ' ).append( 0 ).append( ' ' ).append( 0 ).append( ' ' ).append( S ).append( '\n' );
+			} else {
+				int nx1 = y1;
+				int ny1 = -x1;
+				int nx2 = y2;
+				int ny2 = -x2;
+				int yscale = Math.min( Math.min( nx1, ny1 ), Math.min( nx2, ny2 ) );
+
+				if ( yscale < 0 ) {
+					yscale = -yscale;
+					nx2 += yscale;
+					ny2 += yscale;
+					nx1 += yscale;
+					ny1 += yscale;
 				}
-				buffer.append( x1 ).append( ' ' ).append( y1 ).append( ' ' ).append( nx ).append( ' ' ).append( ny ).append( '\n' );
+
+				int xscale = S - Math.max( nx1, nx2 );
+				if ( xscale < 0 ) {
+					nx1 += xscale;
+					nx2 += xscale;
+				}
+
+				buffer.append( nx1 ).append( ' ' ).append( ny1 ).append( ' ' ).append( nx2 ).append( ' ' ).append( ny2 ).append( '\n' );
 			}
 
 		}
