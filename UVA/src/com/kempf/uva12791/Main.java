@@ -11,7 +11,30 @@ class Main {
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		int cases = reader.nextInt();
+
+		while ( true ) {
+			int fast = reader.nextInt();
+
+			if ( fast == -1 ) {
+				break;
+			}
+
+			int slow = reader.nextInt();
+			int a = 0;
+			int b = 0;
+			int laps = 0;
+			while ( true ) {
+				++laps;
+				a += fast;
+				b += slow;
+
+				if ( b - a >= slow ) {
+					break;
+				}
+			}
+
+			buffer.append( laps ).append( '\n' );
+		}
 
 		System.out.print( buffer );
 	}
