@@ -4,17 +4,84 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.LinkedList;
+import java.util.Queue;
 import java.util.StringTokenizer;
 
 class Main {
-	private StringBuilder aux = new StringBuilder( 128 );
+	private static final int[] dr = new int[] { -1, -1, 0, 1, 1, 1, 0, -1 };
+	private static final int[] dc = new int[] { 0, -1, -1, -1, 0, 1, 1, 1 };
+
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private int[][] flood;
+	private int N;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		int cases = reader.nextInt();
+
+		while ( ( N = reader.nextInt() ) != 0 ) {
+			flood = new int[ N ][ N ];
+
+			for ( int r = 0; r < N; ++r ) {
+				for ( int c = 0; c < N; ++c ) {
+					flood[r][c] = reader.nextInt();
+				}
+			}
+
+			buffer.append( play() ).append( '\n' );
+		}
 
 		System.out.print( buffer );
+	}
+
+	private int play() {
+		int fills = 0;
+
+		for ( int r = 0; r < N; ++r ) {
+			for ( int c = 0; c < N; ++c ) {
+				if ( flood[r][c] != -1 ) {
+					++fills;
+					flood( r, c );
+				}
+			}
+		}
+
+		return fills == 1 ? 0 : fills;
+	}
+
+	private void flood( int r, int c ) {
+		int targ = flood[r][c];
+		Coord start = new Coord( r, c );
+		Queue<Coord> q = new LinkedList<Coord>();
+		q.add( start );
+
+		while ( !q.isEmpty() ) {
+			Coord next = q.remove();
+
+			if ( flood[next.r][next.c] == targ ) {
+				flood[next.r][next.c] = -1;
+
+				for ( int del = 0; del < dr.length; ++del ) {
+					int nr = next.r + dr[del];
+					int nc = next.c + dc[del];
+
+					if ( nr >= 0 && nr < N && nc >= 0 && nc < N && flood[nr][nc] == targ ) {
+						q.add( new Coord( nr, nc ) );
+					}
+				}
+			}
+		}
+	}
+
+	private static class Coord {
+		private int r;
+		private int c;
+
+		public Coord( int r, int c ) {
+			this.r = r;
+			this.c = c;
+		}
+
 	}
 
 	static class InputReader {
