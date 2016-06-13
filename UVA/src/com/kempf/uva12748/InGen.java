@@ -3,7 +3,7 @@ package com.kempf.uva12748;
 import java.util.Random;
 
 public class InGen {
-	private static final int CASES = 50;
+	private static final int CASES = 500;
 	private static Random randy = new Random( System.currentTimeMillis() );
 
 	public static void main( String[] args ) {

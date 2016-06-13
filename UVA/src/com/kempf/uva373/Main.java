@@ -17,11 +17,11 @@ class Main {
 		String text = null;
 
 		while ( ( text = reader.readln() ) != null ) {
-			String rom = processPguks( text.toCharArray() );
+			String rom = preprocess( text.toCharArray() );
 
 			while ( true ) {
 				String prev = rom;
-				rom = processPguks( rom.toCharArray() );
+				rom = preprocess( rom.toCharArray() );
 				rom = romulate( rom );
 
 				if ( rom.equals( prev ) ) {
@@ -33,7 +33,7 @@ class Main {
 		}
 	}
 
-	private String processPguks( char[] cs ) {
+	private String preprocess( char[] cs ) {
 		pguks = new boolean[ cs.length ];
 		aux2.setLength( 0 );
 		aux1.setLength( 0 );
