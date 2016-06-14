@@ -15,66 +15,121 @@ import java.util.StringTokenizer;
 
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private List<OutVerts> outs = new ArrayList<OutVerts>();
+	private IGraph G;
+	private int[] lit;
+	private Map<EdgeKey, Integer> edgeToIndex = new HashMap<EdgeKey, Integer>();
+	private boolean[] lightLocs;
+	private int lights;
+	private EdgeKey ph = new EdgeKey( -1, -1 );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
 
 		for ( int i = 0; i < cases; ++i ) {
+			edgeToIndex.clear();
 			int V = reader.nextInt();
 			int E = reader.nextInt();
 
-			IGraph G = new Graph( V );
+			G = new Graph( V );
 			for ( int e = 0; e < E; ++e ) {
-				G.addEdge( reader.nextInt(), reader.nextInt() );
+				int v = reader.nextInt();
+				int w = reader.nextInt();
+				G.addEdge( v, w );
+				edgeToIndex.put( new EdgeKey( v, w ), e );
 			}
 
-			List<OutVerts> outs = new ArrayList<OutVerts>();
-			for ( int v = 0; v < V; ++v ) {
-				outs.add( new OutVerts( v, G.adj( v ).size() ) );
-			}
-			Collections.sort( outs );
-			boolean[] lit = new boolean[ V ];
-			boolean[] lightLocs = new boolean[ V ];
-			int lights = 0;
+			loadOutVerts();
+			lights = 0;
+			lit = new int[ E ];
+			lightLocs = new boolean[ V ];
 
-			for ( OutVerts out : outs ) {
-				boolean light = false;
-
-				for ( int w : G.adj( out.v ) ) {
-					if ( !lit[w] ) {
-						light = true;
-						break;
-					}
-				}
-
-				if ( light ) {
-					++lights;
-					lightLocs[out.v] = true;
-					lit[out.v] = true;
-					for ( int w : G.adj( out.v ) ) {
-						lit[w] = true;
-					}
-				}
-			}
+			lightWhenAllAdjUnlit();
+			lightRemaining();
 
 			int twoLights = 0;
 
-			for ( int v = 0; v < V; ++v ) {
-				if ( lightLocs[v] ) {
-					for ( int w : G.adj( v ) ) {
-						if ( lightLocs[w] ) {
-							++twoLights;
-						}
-					}
+			for ( int e = 0; e < E; ++e ) {
+				if ( lit[e] >= 2 ) {
+					++twoLights;
 				}
 			}
-			twoLights /= 2;
 
 			buffer.append( lights ).append( ' ' ).append( twoLights ).append( ' ' ).append( E - twoLights ).append( '\n' );
 		}
 
 		System.out.print( buffer );
+	}
+
+	private void lightRemaining() {
+		for ( OutVerts out : outs ) {
+			boolean light = false;
+
+			for ( int w : G.adj( out.v ) ) {
+				ph.setEdge( out.v, w );
+				int idx = edgeToIndex.get( ph );
+
+				if ( lit[idx] == 0 ) {
+					light = true;
+					break;
+				}
+			}
+
+			if ( light ) {
+				++lights;
+				lightLocs[out.v] = true;
+
+				for ( int w : G.adj( out.v ) ) {
+					ph.setEdge( out.v, w );
+					int idx = edgeToIndex.get( ph );
+					++lit[idx];
+				}
+			}
+		}
+	}
+
+	private void lightWhenAllAdjUnlit() {
+		for ( OutVerts out : outs ) {
+			if ( out.outs < 2 ) {
+				continue;
+			}
+			int unlit = 0;
+
+			Set<Integer> outSet = G.adj( out.v );
+			for ( int w : outSet ) {
+				ph.setEdge( out.v, w );
+				int idx = edgeToIndex.get( ph );
+
+				if ( lit[idx] == 0 ) {
+					++unlit;
+				}
+			}
+
+			if ( outSet.size() == unlit ) {
+				++lights;
+				lightLocs[out.v] = true;
+
+				for ( int w : G.adj( out.v ) ) {
+					ph.setEdge( out.v, w );
+					int idx = edgeToIndex.get( ph );
+					++lit[idx];
+				}
+			}
+		}
+	}
+
+	private void loadOutVerts() {
+		int V = G.V();
+		outs.clear();
+
+		for ( int v = 0; v < V; ++v ) {
+			if ( !G.adj( v ).isEmpty() ) {
+				outs.add( new OutVerts( v, G.adj( v ).size() ) );
+			}
+		}
+
+		Collections.sort( outs );
 	}
 
 	private static class OutVerts implements Comparable<OutVerts> {
@@ -111,75 +166,49 @@ class Main {
 
 	}
 
-	private static class MappedUndirectedWeightProvider implements EdgeWeightProvider {
-		private Map<EdgeWeightKey, Integer> keyToWeight = new HashMap<EdgeWeightKey, Integer>();
-		private EdgeWeightKey lookup = new EdgeWeightKey( -1, -1 );
+	private static class EdgeKey {
+		private int v;
+		private int w;
 
-		public void addWeight( int v, int w, int weight ) {
-			EdgeWeightKey key = new EdgeWeightKey( v, w );
-			Integer curWeight = getWeight( v, w );
+		public EdgeKey( int v, int w ) {
+			setEdge( v, w );
+		}
 
-			if ( curWeight == -1 || weight < curWeight ) {
-				keyToWeight.put( key, weight );
+		public void setEdge( int v, int w ) {
+			this.v = v;
+			this.w = w;
+
+			if ( w < v ) {
+				this.v = w;
+				this.w = v;
 			}
 		}
 
 		@Override
-		public int getWeight( int v, int w ) {
-			lookup.setEdge( v, w );
-			Integer weight = keyToWeight.get( lookup );
-
-			if ( weight == null ) {
-				return -1;
-			}
-
-			return weight;
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + v;
+			result = prime * result + w;
+			return result;
 		}
 
-		private static class EdgeWeightKey {
-			private int v;
-			private int w;
-
-			public EdgeWeightKey( int v, int w ) {
-				setEdge( v, w );
-			}
-
-			public void setEdge( int v, int w ) {
-				this.v = v;
-				this.w = w;
-
-				if ( w < v ) {
-					this.v = w;
-					this.w = v;
-				}
-			}
-
-			@Override
-			public int hashCode() {
-				final int prime = 31;
-				int result = 1;
-				result = prime * result + v;
-				result = prime * result + w;
-				return result;
-			}
-
-			@Override
-			public boolean equals( Object obj ) {
-				if ( this == obj )
-					return true;
-				if ( obj == null )
-					return false;
-				if ( getClass() != obj.getClass() )
-					return false;
-				EdgeWeightKey other = (EdgeWeightKey) obj;
-				if ( v != other.v )
-					return false;
-				if ( w != other.w )
-					return false;
+		@Override
+		public boolean equals( Object obj ) {
+			if ( this == obj )
 				return true;
-			}
-
+			if ( obj == null )
+				return false;
+			if ( getClass() != obj.getClass() )
+				return false;
+			EdgeKey other = (EdgeKey) obj;
+			if ( v != other.v )
+				return false;
+			if ( w != other.w )
+				return false;
+			return true;
 		}
+
 	}
 
 	protected static class GridEdgeWeightProvider implements EdgeWeightProvider {
