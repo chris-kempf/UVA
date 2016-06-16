@@ -4,13 +4,18 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private List<Buoy> bs;
+	private double tripDist;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+		int serial = 1;
 
 		while ( true ) {
 			int fuel = reader.nextInt();
@@ -21,9 +26,87 @@ class Main {
 			if ( fuel == 0 && burnRate == 0 && speed == 0 && buoys == 0 ) {
 				break;
 			}
+
+			buffer.append( "Mission " ).append( serial++ ).append( ": " );
+			bs = new ArrayList<Buoy>();
+			for ( int b = 0; b < buoys; ++b ) {
+				bs.add( new Buoy( reader.nextInt(), reader.nextInt(), reader.nextInt() ) );
+			}
+
+			List<Buoy> course = plotCourse();
+			Buoy current = new Buoy( 0, 0, 1 );
+
+			double fuelAvailable = fuel;
+			double brps = burnRate;
+			double lyps = speed;
+			double distTraveled = 0.0;
+			double elapsedTime = 0.0;
+			boolean succeeded = true;
+
+			for ( int i = 0; i < buoys && succeeded; ++i ) {
+				Buoy next = course.get( i );
+				double distToNextBuoy = current.dist( next );
+				double time = distToNextBuoy / lyps;
+				double fuelused = brps * time;
+
+				if ( fuelused > fuelAvailable ) {
+					succeeded = false;
+					double timeLeft = fuelAvailable / brps;
+                    distTraveled += timeLeft * lyps;
+				} else {
+					fuelAvailable -= fuelused;
+					current = next;
+					distTraveled += distToNextBuoy;
+					elapsedTime += time;
+				}
+			}
+
+			if ( succeeded ) {
+				buffer.append( "SUCCESS!! Time: " ).append( String.format( "%.2f", elapsedTime ) ).append( "  Traveled: " )
+						.append( String.format( "%.2f", tripDist ) ).append( "  Fuel Left: " ).append( String.format( "%.2f", fuelAvailable ) );
+			} else {
+				buffer.append( "FAILURE!! Traveled: " ).append( String.format( "%.2f", distTraveled ) ).append( "  From Home: " )
+						.append( String.format( "%.2f", tripDist - distTraveled ) );
+			}
+
+			buffer.append( '\n' );
 		}
 
 		System.out.print( buffer );
+	}
+
+	private List<Buoy> plotCourse() {
+		List<Buoy> course = new ArrayList<Buoy>();
+		boolean[] seen = new boolean[ bs.size() ];
+		int buoys = seen.length;
+		Buoy current = new Buoy( 0, 0, 1 );
+		tripDist = 0.0;
+
+		while ( course.size() != buoys ) {
+			double dist = Double.MAX_VALUE;
+			int bestidx = -1;
+
+			for ( int i = 0; i < buoys; ++i ) {
+				if ( !seen[i] ) {
+					double cur = current.dist( bs.get( i ) );
+
+					if ( Math.abs( cur - dist ) < 1e-9 ) {
+						continue;
+					}
+					if ( cur < dist ) {
+						bestidx = i;
+						dist = cur;
+					}
+				}
+			}
+
+			tripDist += dist;
+			current = bs.get( bestidx );
+			course.add( current );
+			seen[bestidx] = true;
+		}
+
+		return course;
 	}
 
 	private static class Buoy {
