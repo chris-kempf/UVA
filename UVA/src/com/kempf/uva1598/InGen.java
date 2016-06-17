@@ -12,7 +12,7 @@ public class InGen {
 		for ( int i = 0; i < CASES; ++i ) {
 			List<Integer> ord = new ArrayList<Integer>();
 
-			int trans = intInRange( 5, 1000 );
+			int trans = intInRange( 5, 10000 );
 			System.out.println( trans );
 
 			for ( int t = 0; t < trans; ++t ) {
