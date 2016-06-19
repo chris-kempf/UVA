@@ -5,100 +5,197 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.UnsupportedEncodingException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private IGraph G;
+	private int[] scores;
+	private String[] words;
+	private int[] score;
+	private int bestScore;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
 
-		try {
-			for ( int i = 1; i <= cases; ++i ) {
-				buffer.append( "Case #" ).append( i ).append( ": " );
-				Trie trie = new Trie();
+		for ( int i = 1; i <= cases; ++i ) {
+			buffer.append( "Case #" ).append( i ).append( ": " );
 
-				int sz = reader.nextInt();
-				int max = 0;
-				for ( int j = 0; j < sz; ++j ) {
-					String nextWord = reader.readln();
+			int sz = reader.nextInt();
+			scores = new int[ sz ];
+			words = new String[ sz ];
+			int V = 0;
 
-					if ( nextWord == null ) {
-						break;
-					}
+			for ( int j = 0; j < sz; ++j ) {
+				String word = reader.next().toLowerCase();
+				int score = reader.nextInt();
 
-					String[] nextLine = nextWord.trim().split( "\\s+" );
-
-					if ( nextLine.length >= 2 ) {
-						String gre = nextLine[0].toLowerCase();
-						int score = Integer.parseInt( nextLine[1].trim() );
-
-						if ( score > 0 ) {
-							int next = trie.insert( gre, score );
-
-							if ( next > max ) {
-								max = next;
-							}
-						}
-					}
+				if ( score > 0 ) {
+					words[V] = word;
+					scores[V] = score;
+					++V;
 				}
-
-				buffer.append( max ).append( '\n' );
 			}
-		} catch ( Throwable t ) {}
+
+			find( V );
+			buffer.append( bestScore ).append( '\n' );
+		}
 
 		System.out.print( buffer );
 	}
 
-	protected static class Trie {
-		private static final int DEFAULT_NWAY = 26;
-		private int nway;
-		private TrieNode root;
+	private void find( int V ) {
+		G( V );
+		bestScore = 0;
+		score = new int[ V ];
 
-		public Trie() {
-			this( DEFAULT_NWAY );
+		for ( int v = 0; v < V; ++v ) {
+			if ( score[v] == 0 ) {
+				score[v] = scores[v];
+				dfs( v );
+			}
+		}
+	}
+
+	private void dfs( int v ) {
+		int toHere = score[v];
+		if ( toHere > bestScore ) {
+			bestScore = toHere;
 		}
 
-		public Trie( int nway ) {
-			this.nway = nway;
-			root = new TrieNode( 0, nway );
-		}
+		for ( int w : G.adj( v ) ) {
+			int scoreUsingPath = toHere + scores[w];
 
-		public int insert( String str, int val ) {
-			TrieNode cur = root;
-			int total = 0;
+			if ( scoreUsingPath > score[w] ) {
+				score[w] = scoreUsingPath;
 
-			for ( char c : str.toCharArray() ) {
-				if ( c >= 'a' && c <= 'z' ) {
-					TrieNode next = cur.children[c - 'a'];
-
-					if ( next == null ) {
-						next = new TrieNode( 0, nway );
-						cur.children[c - 'a'] = next;
-					}
-
-					total += next.val;
-					cur = next;
+				if ( score[w] > bestScore ) {
+					bestScore = score[w];
 				}
-			}
 
-			if ( cur != null ) {
-				cur.val += val;
-				return total + val;
+				dfs( w );
 			}
+		}
+	}
 
-			return val;
+	private void G( int V ) {
+		G = new Graph( V, Graph.GraphType.Directed );
+		Trie trie = new Trie();
+
+		for ( int v = 0; v < V; ++v ) {
+			List<Integer> inverts = new ArrayList<Integer>();
+			trie.place( words[v], v, inverts );
+			G.addEdges( v, inverts );
+		}
+	}
+
+	protected static class Trie {
+		private RWayNode root = new RWayNode();
+
+		public void place( String word, int vert, List<Integer> vs ) {
+			place( root, word, vert, vs );
 		}
 
-		private static class TrieNode {
-			private int val;
-			private TrieNode[] children;
+		private void place( RWayNode root, String word, int vert, List<Integer> vs ) {
+			char c = word.charAt( 0 );
+			RWayNode next = root.get( c );
+			vs.addAll( next.vertIds );
 
-			public TrieNode( int val, int nway ) {
-				this.val = val;
-				children = new TrieNode[ nway ];
+			if ( word.length() == 1 ) {
+				next.vertIds.add( vert );
+			} else {
+				place( next, word.substring( 1 ), vert, vs );
 			}
+		}
+	}
+
+	private static class RWayNode {
+		private Set<Integer> vertIds = new HashSet<Integer>();
+		private RWayNode[] children = new RWayNode[ 26 ];
+
+		public RWayNode get( char a ) {
+			int idx = a - 'a';
+			RWayNode node = children[idx];
+
+			if ( node == null ) {
+				node = new RWayNode();
+				children[idx] = node;
+			}
+
+			return node;
+		}
+	}
+
+	protected static interface IGraph {
+
+		public int V();
+
+		public List<Integer> adj( int v );
+
+		public void addEdge( int v, int w );
+
+		public void addEdges( int v, List<Integer> ws );
+	}
+
+	protected static class Graph implements IGraph {
+		public static enum GraphType {
+			Undirected, Directed;
+		}
+
+		@SuppressWarnings( "rawtypes" )
+		private List[] outVerts;
+		private GraphType type;
+
+		public Graph( int V ) {
+			this( V, GraphType.Undirected );
+		}
+
+		public Graph( int V, GraphType type ) {
+			outVerts = new List[ V ];
+			this.type = type;
+		}
+
+		@Override
+		public int V() {
+			return outVerts.length;
+		}
+
+		@Override
+		public void addEdges( int v, List<Integer> ws ) {
+			outVerts[v] = ws;
+		}
+
+		@SuppressWarnings( "unchecked" )
+		@Override
+		public List<Integer> adj( int v ) {
+			if ( outVerts[v] == null ) {
+				return Collections.EMPTY_LIST;
+			}
+
+			return outVerts[v];
+		}
+
+		@Override
+		public void addEdge( int v, int w ) {
+			addDirectedEdge( v, w );
+
+			if ( type == GraphType.Undirected ) {
+				addDirectedEdge( w, v );
+			}
+		}
+
+		@SuppressWarnings( "unchecked" )
+		private void addDirectedEdge( int v, int w ) {
+			if ( outVerts[v] == null ) {
+				outVerts[v] = new ArrayList<Integer>();
+			}
+			outVerts[v].add( w );
 		}
 
 	}

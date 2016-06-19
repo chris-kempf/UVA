@@ -11,10 +11,12 @@ import java.util.Queue;
 import java.util.StringTokenizer;
 
 class Main {
-	//		private static final int[] dr = new int[] { -1, -1, 0, 1, 1, 1, 0, -1 };
-	//		private static final int[] dc = new int[] { 0, -1, -1, -1, 0, 1, 1, 1 };
-	private static final int[] dr = new int[] { -1, 0, 1, 0 };
-	private static final int[] dc = new int[] { 0, -1, 0, 1 };
+	//	private static final int[] dr = new int[] { -1, -1, 0, 1, 1, 1, 0, -1 };
+	//	private static final int[] dc = new int[] { 0, -1, -1, -1, 0, 1, 1, 1 };
+		private static final int[] dr = new int[] { -1, 0, 1, 0 };
+		private static final int[] dc = new int[] { 0, -1, 0, 1 };
+	//	private static final int[] dr = new int[] { 1, 0 };
+	//	private static final int[] dc = new int[] { 0, 1 };
 
 	private StringBuilder buffer = new StringBuilder( 16384 );
 	private int[][] flood;
@@ -42,7 +44,8 @@ class Main {
 		int moves = 0;
 
 		while ( true ) {
-			Map<Integer, Integer> counts = flood( flood[0][0], -1 );
+			int cur = flood[0][0];
+			Map<Integer, Integer> counts = flood( cur, -1 );
 
 			if ( counts.isEmpty() ) {
 				break;
@@ -51,7 +54,7 @@ class Main {
 			int flood = -1;
 			int occs = 0;
 			for ( int color : counts.keySet() ) {
-				if ( color == -1 ) {
+				if ( color == -1 || color == cur ) {
 					continue;
 				}
 
