@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
+	private static final double EPS = 1e-9;
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -40,15 +41,27 @@ class Main {
 
 				int symidx = P / 2;
 				boolean sym = true;
-				Point mid = null;
-				
+				double x = Double.NaN;
+				double y = Double.NaN;
+
 				for ( int j = 0, lim = P / 2; j < lim; ++j ) {
 					Point a = pts.get( j );
 					Point b = pts.get( symidx + j );
 
-				}
-			}
+					double xm = ( a.xd + b.xd ) / 2.0;
+					double ym = ( a.yd + b.yd ) / 2.0;
 
+					if ( Double.isNaN( x ) ) {
+						x = xm;
+						y = ym;
+					} else if ( Math.abs( xm - x ) > EPS || Math.abs( ym - y ) > EPS ) {
+						sym = false;
+						break;
+					}
+				}
+
+				buffer.append( sym ? "yes\n" : "no\n" );
+			}
 		}
 
 		System.out.print( buffer );
