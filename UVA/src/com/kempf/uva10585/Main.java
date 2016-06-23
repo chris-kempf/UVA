@@ -5,9 +5,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.StringTokenizer;
 
 class Main {
@@ -18,120 +18,170 @@ class Main {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
 		List<Point> pts = new ArrayList<Point>();
+		List<Point> centered = new ArrayList<Point>();
+		Set<Point> reflected = new HashSet<Point>();
+
+		double xs = 0.0;
+		double ys = 0.0;
 
 		for ( int i = 0; i < cases; ++i ) {
+			pts.clear();
+			centered.clear();
 			int P = reader.nextInt();
-			Point lowerRight = null;
 
 			for ( int p = 0; p < P; ++p ) {
-				Point next = new Point( reader.nextInt(), reader.nextInt() );
-				pts.add( next );
-
-				if ( lowerRight == null || next.y < lowerRight.y || ( next.y == lowerRight.y && next.x > lowerRight.x ) ) {
-					lowerRight = next;
-				}
+				Point pt = new Point( reader.nextInt(), reader.nextInt() );
+				pts.add( pt );
+				xs += pt.x;
+				ys += pt.y;
 			}
 
-			if ( P % 2 == 1 ) {
-				buffer.append( "no\n" );
-			} else {
-				pts.remove( lowerRight );
-				Collections.sort( pts, new PolarComparator( lowerRight ) );
-				pts.add( 0, lowerRight );
-
-				int symidx = P / 2;
-				boolean sym = true;
-				double x = Double.NaN;
-				double y = Double.NaN;
-
-				for ( int j = 0, lim = P / 2; j < lim; ++j ) {
-					Point a = pts.get( j );
-					Point b = pts.get( symidx + j );
-
-					double xm = ( a.xd + b.xd ) / 2.0;
-					double ym = ( a.yd + b.yd ) / 2.0;
-
-					if ( Double.isNaN( x ) ) {
-						x = xm;
-						y = ym;
-					} else if ( Math.abs( xm - x ) > EPS || Math.abs( ym - y ) > EPS ) {
-						sym = false;
-						break;
-					}
-				}
-
-				buffer.append( sym ? "yes\n" : "no\n" );
+			Point centroid = Point.doublePoint( xs / P, ys / P );
+			for ( Point p : pts ) {
+				Point cent = Point.doublePoint( p.x - centroid.x, p.y - centroid.y );
+				centered.add( cent );
+				Point ref = Point.reflect180( cent );
+				centered.add( ref );
 			}
+
+			buffer.append( centered.size() == P ? "yes\n" : "no\n" );
 		}
 
 		System.out.print( buffer );
 	}
 
 	protected static class Point {
-		protected int x;
-		protected int y;
-		private double xd;
-		private double yd;
+
+		public static Point doublePoint( double x, double y ) {
+			Point p = new Point();
+
+			p.x = x;
+			p.y = y;
+			p.initCartesian();
+
+			return p;
+		}
+
+		public static Point reflect180( Point p ) {
+			double theta = p.theta + Math.PI;
+
+			if ( theta > 2 * Math.PI ) {
+				theta -= 2 * Math.PI;
+			}
+
+			return new Point( p.r, theta );
+		}
+
+		private static final double MULT = 1e7;
+		protected double x;
+		protected double y;
+		protected double r;
+		protected double theta;
+		protected long xl = Long.MAX_VALUE;
+		protected long yl = Long.MAX_VALUE;
+
+		public Point() {
+
+		}
+
+		public Point( double r, double theta ) {
+			this.r = r;
+			this.theta = theta;
+
+			initPolar();
+		}
 
 		public Point( int x, int y ) {
 			this.x = x;
 			this.y = y;
 
-			this.xd = x;
-			this.yd = y;
+			initCartesian();
+		}
+
+		protected void initPolar() {
+			toCartesian();
+			xl = xl();
+			yl = yl();
+		}
+
+		protected void initCartesian() {
+			toPolar();
+			xl = xl();
+			yl = yl();
+		}
+
+		private void toCartesian() {
+			x = r * Math.cos( theta );
+			y = r * Math.sin( theta );
 		}
 
 		@Override
 		public int hashCode() {
 			final int prime = 31;
 			int result = 1;
-			result = prime * result + x;
-			result = prime * result + y;
+			result = prime * result + (int) ( xl ^ ( xl >>> 32 ) );
+			result = prime * result + (int) ( yl ^ ( yl >>> 32 ) );
 			return result;
 		}
 
 		@Override
 		public boolean equals( Object obj ) {
-			if ( this == obj )
-				return true;
-			if ( obj == null )
-				return false;
-			if ( getClass() != obj.getClass() )
-				return false;
 			Point other = (Point) obj;
-			if ( x != other.x )
+
+			if ( xl != other.xl )
 				return false;
-			if ( y != other.y )
+			if ( yl != other.yl )
 				return false;
 			return true;
 		}
 
-	}
-
-	protected static class PolarComparator implements Comparator<Point> {
-		private Point pivot;
-
-		public PolarComparator( Point pivot ) {
-			this.pivot = pivot;
+		private long xl() {
+			return xl == Long.MAX_VALUE ? (long) Math.round( x * MULT ) : xl;
 		}
 
-		@Override
-		public int compare( Point o1, Point o2 ) {
-			if ( o1.y == pivot.y && o2.y == pivot.y ) {
-				return o1.x - o2.x;
-			} else if ( o1.y == pivot.y ) {
-				return 1;
-			} else if ( o2.y == pivot.y ) {
-				return -1;
+		private long yl() {
+			return yl == Long.MAX_VALUE ? (long) Math.round( y * MULT ) : yl;
+		}
+
+		@SuppressWarnings( "incomplete-switch" )
+		private void toPolar() {
+			r = Math.sqrt( x * x + y * y );
+
+			if ( x == 0 ) {
+				theta = 0.0;
+			} else {
+				theta = Math.atan( (double) y / (double) x );
 			}
 
-			return Double.compare( cotan( o1 ), cotan( o2 ) );
+			switch ( Quadrant.fromCoords( x, y ) ) {
+				case II :
+				case III :
+					theta += Math.PI / 2.0;
+					break;
+				case IV :
+					theta += Math.PI;
+			}
 		}
 
-		private double cotan( Point o1 ) {
-			return -( o1.xd - pivot.xd ) / ( o1.yd - pivot.yd );
-		}
+		public static enum Quadrant {
+			I, II, III, IV;
 
+			public static Quadrant fromCoords( double x, double y ) {
+				if ( ez( x ) && ez( y ) ) {
+					return Quadrant.I;
+				}
+
+				if ( x > 0 || ez( 0 ) ) {
+					return y > 0 || ez( y ) ? Quadrant.I : Quadrant.IV;
+				} else {
+					return y > 0 || ez( y ) ? Quadrant.II : Quadrant.III;
+				}
+			}
+
+			private static boolean ez( double x ) {
+				return Math.abs( x ) < EPS;
+			}
+		}
 	}
 
 	static class InputReader {
