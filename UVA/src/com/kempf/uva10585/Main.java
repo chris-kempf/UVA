@@ -18,13 +18,11 @@ class Main {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
 		List<Point> pts = new ArrayList<Point>();
-		List<Point> centered = new ArrayList<Point>();
-		Set<Point> reflected = new HashSet<Point>();
-
-		double xs = 0.0;
-		double ys = 0.0;
+		Set<Point> centered = new HashSet<Point>();
 
 		for ( int i = 0; i < cases; ++i ) {
+			double xs = 0.0;
+			double ys = 0.0;
 			pts.clear();
 			centered.clear();
 			int P = reader.nextInt();
@@ -72,7 +70,7 @@ class Main {
 			return new Point( p.r, theta );
 		}
 
-		private static final double MULT = 1e7;
+		private static final double MULT = 1e6;
 		protected double x;
 		protected double y;
 		protected double r;
@@ -145,21 +143,37 @@ class Main {
 
 		@SuppressWarnings( "incomplete-switch" )
 		private void toPolar() {
-			r = Math.sqrt( x * x + y * y );
+			if ( Quadrant.ez( x ) && Quadrant.ez( y ) ) {
+				return; // r and theta are 0.0
+			}
 
-			if ( x == 0 ) {
-				theta = 0.0;
+			r = Math.sqrt( x * x + y * y );
+			if ( Quadrant.ez( x ) ) {
+				theta = Math.PI / 2.0;
+
+				if ( y < 0.0 ) {
+					theta += Math.PI;
+				}
+
+				return;
+			} else if ( Quadrant.ez( x ) ) {
+				if ( x < 0.0 ) {
+					theta = Math.PI;
+				}
+
+				return;
 			} else {
 				theta = Math.atan( (double) y / (double) x );
 			}
 
-			switch ( Quadrant.fromCoords( x, y ) ) {
+			Quadrant quaddy = Quadrant.fromCoords( x, y );
+			switch ( quaddy ) {
 				case II :
 				case III :
-					theta += Math.PI / 2.0;
+					theta += Math.PI;
 					break;
 				case IV :
-					theta += Math.PI;
+					theta += 2 * Math.PI;
 			}
 		}
 
@@ -171,14 +185,14 @@ class Main {
 					return Quadrant.I;
 				}
 
-				if ( x > 0 || ez( 0 ) ) {
+				if ( x > 0 || ez( x ) ) {
 					return y > 0 || ez( y ) ? Quadrant.I : Quadrant.IV;
 				} else {
 					return y > 0 || ez( y ) ? Quadrant.II : Quadrant.III;
 				}
 			}
 
-			private static boolean ez( double x ) {
+			protected static boolean ez( double x ) {
 				return Math.abs( x ) < EPS;
 			}
 		}

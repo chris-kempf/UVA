@@ -5,62 +5,42 @@ import static org.junit.Assert.assertEquals;
 import org.junit.Test;
 
 import com.kempf.uva10585.Main.Point;
-import com.kempf.uva10585.Main2.Point.Quadrant;
+import com.kempf.uva10585.Main.Point.Quadrant;
+
+/**
+ * @author a140368
+ * @since Jun 23, 2016
+ */
 
 public class TestMain {
 
 	@Test
-	public void testQuad() {
-		assertEquals( Quadrant.I, Quadrant.fromCoords( 2, 4 ) );
-		assertEquals( Quadrant.II, Quadrant.fromCoords( -2, 4 ) );
-		assertEquals( Quadrant.III, Quadrant.fromCoords( -2, -4 ) );
-		assertEquals( Quadrant.IV, Quadrant.fromCoords( 2, -4 ) );
+	public void testPolar() {
+		assertEquals( Quadrant.II, Quadrant.fromCoords( -1, 0 ) );
 
-		assertEquals( Quadrant.I, Quadrant.fromCoords( 2, 0 ) );
-		assertEquals( Quadrant.I, Quadrant.fromCoords( 0, 0 ) );
-		assertEquals( Quadrant.II, Quadrant.fromCoords( -2, 0 ) );
-		assertEquals( Quadrant.IV, Quadrant.fromCoords( 0, -4 ) );
+		Point p = Point.doublePoint( -1, 0 );
+		assertEquals( Math.PI, p.theta, 1e-8 );
 	}
 
 	@Test
-	public void testReflect() {
-		Point p = new Point( 10, 5 );
-		Point p180 = Point.reflect180( p );
-		
-		System.out.println( p180.x + "," + p180.y );
-		
-		p = new Point( 1, 1 );
-		p180 = Point.reflect180( p );
-		System.out.println( p180.x + "," + p180.y );
+	public void testReflect180() {
+		assertEquals( Quadrant.III, Quadrant.fromCoords( -2, -2 ) );
+
+		Point p = Point.doublePoint( -2, -2 );
+		Point ref = Point.reflect180( p );
+		assertEquals( 2.0, ref.x, 1e-8 );
+		assertEquals( 2.0, ref.y, 1e-8 );
+
+		p = Point.doublePoint( 0, -20 );
+		ref = Point.reflect180( p );
+		assertEquals( 0, ref.x, 1e-8 );
 	}
 
-	@Test
-	public void testPolarSort1() {
-		//		List<Point> pts = new ArrayList<Point>();
-		//		pts.add( new Point( 1, 7 ) );
-		//		pts.add( new Point( 4, 5 ) );
-		//		pts.add( new Point( -5, -3 ) );
-		//
-		//		PolarComparator comp = new PolarComparator( new Point( 5, -3 ) );
-		//		Collections.sort( pts, comp );
-		//
-		//		assertEquals( 4, pts.get( 0 ).x );
-		//		assertEquals( -3, pts.get( 2 ).y );
-		//		assertEquals( 1, pts.get( 1 ).x );
+	public void testEquals() {
+		Point p1 = Point.doublePoint( -2, -2 );
+		Point p2 = Point.doublePoint( -2, -2 );
+
+		assertEquals( p1, p2 );
 	}
 
-	@Test
-	public void testPolarSort2() {
-		//		List<Point> pts = new ArrayList<Point>();
-		//		pts.add( new Point( 5, 7 ) );
-		//		pts.add( new Point( -5, -3 ) );
-		//		pts.add( new Point( -28, -3 ) );
-		//
-		//		PolarComparator comp = new PolarComparator( new Point( 5, -3 ) );
-		//		Collections.sort( pts, comp );
-		//
-		//		assertEquals( 5, pts.get( 0 ).x );
-		//		assertEquals( -5, pts.get( 2 ).x );
-		//		assertEquals( -28, pts.get( 1 ).x );
-	}
 }

@@ -5,10 +5,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
+	private static final double EPS = 1e-8;
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -31,21 +33,15 @@ class Main {
 
 			for ( int t = 0; t < tris; ++t ) {
 				fits.clear();
-				double A = reader.nextDouble();
-				double B = reader.nextDouble();
-				double C = reader.nextDouble();
 
-				double[] cs = new double[] { cd( A, B, C ), cd( B, A, C ), cd( C, A, B ) };
+				double[] tri = new double[] { reader.nextDouble(), reader.nextDouble(), reader.nextDouble() };
+				double circumscribed = enclosingDiameter( tri );
 
 				for ( int h = 1; h <= holes; ++h ) {
 					double d = dias[h];
 
-					for ( int cidx = 0; cidx < cs.length; ++cidx ) {
-						double circumscribed = cs[cidx];
-						if ( circumscribed < d || Math.abs( d - circumscribed ) < 1e-8 ) {
-							fits.add( h );
-							break;
-						}
+					if ( circumscribed < d || Math.abs( d - circumscribed ) < 1e-8 ) {
+						fits.add( h );
 					}
 				}
 
@@ -67,10 +63,23 @@ class Main {
 		System.out.print( buffer );
 	}
 
-	private double cd( double A, double B, double C ) {
-		double cosA = ( B * B + C * C - A * A ) / ( 2 * B * C );
-		double alpha = Math.acos( cosA );
-		return A / Math.sin( alpha );
+	private double enclosingDiameter( double[] tri ) {
+		Arrays.sort( tri );
+
+		double absq = tri[0] * tri[0] + tri[1] * tri[1];
+		double csq = tri[2] * tri[2];
+		double dif = Math.abs( absq - csq );
+
+		if ( dif < EPS || absq > csq ) {
+			double A = tri[0];
+			double B = tri[1];
+			double C = tri[2];
+			double cosA = ( B * B + C * C - A * A ) / ( 2 * B * C );
+			double alpha = Math.acos( cosA );
+			return A / Math.sin( alpha );
+		} else {
+			return tri[2];
+		}
 	}
 
 	static class InputReader {
