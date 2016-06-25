@@ -4,12 +4,94 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Arrays;
 import java.util.StringTokenizer;
 
 class Main {
+	private StringBuilder buffer = new StringBuilder( 1024 );
+	private InputReader reader;
 
 	void solve() throws IOException {
-		InputReader reader = new InputReader( System.in );
+		reader = new InputReader( System.in );
+		int N = reader.nextInt();
+		boolean[][] feasible = new boolean[ 20 ][ 201 ];
+
+		for ( int n = 0; n < N; ++n ) {
+			for ( int i = 0; i < feasible.length; ++i ) {
+				Arrays.fill( feasible[i], false );
+			}
+
+			int M = reader.nextInt();
+			int G = reader.nextInt();
+			Store store = build( G );
+
+			for ( int p = 0; p < store.garments[0].models; ++p ) {
+				if ( M - store.garments[0].prices[p] >= 0 ) {
+					feasible[0][M - store.garments[0].prices[p]] = true;
+				}
+			}
+
+			for ( int g = 1; g < store.garmentCount; ++g ) {
+				for ( int m = 1; m <= M; ++m ) {
+					if ( feasible[g - 1][m] ) {
+						for ( int p = 0; p < store.garments[g].models; ++p ) {
+							if ( m - store.garments[g].prices[p] >= 0 ) {
+								feasible[g][m - store.garments[g].prices[p]] = true;
+							}
+						}
+					}
+				}
+			}
+
+			int best = -1;
+			for ( int m = 0; m <= M; ++m ) {
+				if ( feasible[G - 1][m] ) {
+					best = m;
+					break;
+				}
+			}
+
+			buffer.append( best == -1 ? "no solution" : M - best ).append( '\n' );
+		}
+
+		System.out.print( buffer );
+	}
+
+	private Store build( int G ) {
+		Store s = new Store( G );
+
+		for ( int g = 0; g < G; ++g ) {
+			int ps = reader.nextInt();
+			Stock stock = new Stock( ps );
+
+			for ( int i = 0; i < ps; ++i ) {
+				stock.prices[i] = reader.nextInt();
+			}
+
+			s.garments[g] = stock;
+		}
+
+		return s;
+	}
+
+	private static class Store {
+		private int garmentCount;
+		private Stock[] garments;
+
+		public Store( int G ) {
+			this.garmentCount = G;
+			garments = new Stock[ G ];
+		}
+	}
+
+	private static class Stock {
+		private int models;
+		private int[] prices;
+
+		public Stock( int models ) {
+			this.models = models;
+			this.prices = new int[ models ];
+		}
 	}
 
 	static class InputReader {
