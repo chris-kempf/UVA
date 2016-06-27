@@ -16,9 +16,48 @@ class Main {
 		for ( int i = 0; i < cases; ++i ) {
 			int C = reader.nextInt();
 			int R = reader.nextInt();
-			
+
+			int steps = 0;
+			int c = 0;
+			int extraRowSteps = 0;
+
+			for ( int r = 0; r < R; ++r ) {
+				char[] row = reader.next().toCharArray();
+
+				int left = -1;
+				int right = -1;
+				for ( int col = 0; col < row.length; ++col ) {
+					if ( ( row[col] - '0' ) % 2 == 0 ) {
+						if ( left == -1 ) {
+							left = col;
+						}
+
+						right = col;
+					}
+				}
+
+				if ( left == -1 ) {
+					++extraRowSteps;
+				} else if ( r == 0 ) {
+					c = right;
+					steps += right;
+				} else {
+					steps += extraRowSteps + 1;
+					extraRowSteps = 0;
+
+					if ( Math.abs( c - left ) < Math.abs( c - right ) ) {
+						steps += 2 * Math.abs( c - left ) + Math.abs( c - right );
+						c = right;
+					} else {
+						steps += 2 * Math.abs( c - right ) + Math.abs( c - left );
+						c = left;
+					}
+				}
+			}
+
+			buffer.append( steps ).append( '\n' );
 		}
-		
+
 		System.out.print( buffer );
 	}
 
