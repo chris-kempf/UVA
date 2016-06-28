@@ -8,7 +8,7 @@ import java.util.StringTokenizer;
 
 class Main {
 	private static long[] digs;
-	private static long MOD = 100000000l;
+	private static long MOD = 100000000 * 10000000;
 
 	static {
 		digs = new long[ 10000001 ];
