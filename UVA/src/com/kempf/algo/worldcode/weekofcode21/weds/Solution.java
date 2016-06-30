@@ -8,13 +8,20 @@ import java.util.StringTokenizer;
 
 public class Solution {
 	private static long[] fact;
+	private static double[] pows;
 
 	static {
+		pows = new double[ 63 ];
+		pows[0] = 1;
 		fact = new long[ 19 ];
 		fact[0] = 1;
 
 		for ( int i = 1; i < fact.length; ++i ) {
 			fact[i] = fact[i - 1] * i;
+		}
+
+		for ( int i = 1; i < pows.length; ++i ) {
+			pows[i] = 1.0 / ( (long) 1 << i );
 		}
 	}
 
@@ -40,8 +47,13 @@ public class Solution {
 			events = 1;
 		}
 
-		double pos = fact[N];
-		System.out.println( String.format( "%.6f%n", pos / events ) );
+		double prob = fact[N] / events;
+		double ev = 0.0;
+		for ( int i = 1; i < pows.length; ++i ) {
+			ev += prob * pows[i];
+		}
+
+		System.out.println( String.format( "%.6f%n", ev ) );
 	}
 
 	static class InputReader {
