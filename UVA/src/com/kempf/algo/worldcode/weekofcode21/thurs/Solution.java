@@ -5,7 +5,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.StringTokenizer;
 
@@ -13,7 +15,7 @@ public class Solution {
 	private static long[] masks;
 
 	static {
-		masks = new long[ 40 ];
+		masks = new long[ 34 ];
 		masks[0] = 1;
 
 		for ( int i = 1; i < masks.length; ++i ) {
@@ -24,12 +26,6 @@ public class Solution {
 	private Graph G;
 	private int V;
 	private int[] cs;
-	private int[] compMembers;
-	private int[] compMaxes;
-	private int[] ways;
-	private int comps;
-	private int max;
-	private Set<Long> victimSets = new HashSet<Long>();
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -41,120 +37,143 @@ public class Solution {
 			cs[v] = reader.nextInt();
 		}
 
-		compMembers = new int[ V ];
 		G = new Graph( V );
 		for ( int e = 0; e < E; ++e ) {
 			G.addEdge( reader.nextInt() - 1, reader.nextInt() - 1 );
 		}
 
-		splitIntoComponents();
 		robSuperHeros();
 	}
 
-	private void splitIntoComponents() {
-		boolean[] seen = new boolean[ V ];
-		int comp = 0;
-
-		for ( int v = 0; v < V; ++v ) {
-			if ( !seen[v] ) {
-				dfsComp( v, comp++, seen );
-			}
-		}
-
-		comps = comp;
-		compMaxes = new int[ comps ];
-		ways = new int[ comps ];
-	}
-
-	private void dfsComp( int v, int cid, boolean[] seen ) {
-		seen[v] = true;
-
-		for ( int w : G.adj( v ) ) {
-			if ( !seen[w] ) {
-				dfsComp( w, cid, seen );
-			}
-		}
-
-		compMembers[v] = cid;
-	}
-
 	private void robSuperHeros() {
-		for ( int comp = 0; comp < comps; ++comp ) {
-			Set<Integer> vs = new HashSet<Integer>();
+		WeightedSetManager wsm = new WeightedSetManager( G, V, cs );
+		wsm.augmentSets();
 
+		System.out.println( wsm.maxValue + " " + wsm.count );
+	}
+
+	private static class WeightedSetManager {
+		private Map<Long, WeightedSet> idToSet = new HashMap<Long, WeightedSet>();
+		private Map<Long, WeightedSet> maximal = new HashMap<Long, WeightedSet>();
+		private int V;
+		private int[] cs;
+		private Graph G;
+		private int maxValue;
+		private int count;
+
+		public WeightedSetManager( Graph G, int V, int[] cs ) {
+			this.G = G;
+			this.V = V;
+			this.cs = cs;
+
+			init();
+		}
+
+		public void augmentSets() {
+			boolean augmented = true;
+
+			for ( int sz = 1; augmented && sz <= V; ++sz ) {
+				augmented = false;
+				Map<Long, WeightedSet> augmentedSets = new HashMap<Long, WeightedSet>();
+
+				for ( WeightedSet ws : idToSet.values() ) {
+					maximal.put( ws.members, ws );
+
+					for ( int v = 0; v < V; ++v ) {
+						if ( ws.canAdd( v ) ) {
+							WeightedSet wsaug = new WeightedSet( ws );
+							wsaug.addVertex( G, v, cs[v] );
+							augmentedSets.put( wsaug.members, wsaug );
+							augmented = true;
+						}
+					}
+				}
+
+				idToSet = augmentedSets;
+			}
+
+			prepareResults();
+		}
+
+		private void prepareResults() {
+			maximal.putAll( idToSet );
+			maxValue = 0;
+			count = 0;
+
+			for ( WeightedSet ws : maximal.values() ) {
+				if ( ws.value > maxValue ) {
+					maxValue = ws.value;
+					count = 1;
+				} else if ( ws.value == maxValue ) {
+					++count;
+				}
+			}
+		}
+
+		private void init() {
 			for ( int v = 0; v < V; ++v ) {
-				if ( compMembers[v] == comp ) {
-					vs.add( v );
-				}
+				WeightedSet ws = new WeightedSet( G, v, cs[v] );
+				idToSet.put( ws.members, ws );
 			}
-
-			max = 0;
-			victimSets.clear();
-			rob( new HashSet<Integer>(), vs );
-			compMaxes[comp] = max;
-			ways[comp] = victimSets.size();
 		}
 
-		int total = compMaxes[0];
-		int pos = ways[0];
-
-		for ( int c = 1; c < comps; ++c ) {
-			total += compMaxes[c];
-			pos *= ways[c];
-		}
-
-		System.out.println( total + " " + pos );
 	}
 
-	private void rob( Set<Integer> robbed, Set<Integer> prospects ) {
-		if ( !robbed.isEmpty() ) {
-			countLoot( robbed );
+	private static class WeightedSet implements Comparable<WeightedSet> {
+		private int value;
+		private long members;
+		private long excluded;
+
+		public WeightedSet( WeightedSet parent ) {
+			this.value = parent.value;
+			this.members = parent.members;
+			this.excluded = parent.excluded;
 		}
 
-		for ( int v : prospects ) {
-			boolean canRob = true;
+		public WeightedSet( Graph G, int v, int c ) {
+			addVertex( G, v, c );
+		}
+
+		@Override
+		public int compareTo( WeightedSet o ) {
+			return o.value - value;
+		}
+
+		public boolean isExcluded( int v ) {
+			return ( excluded & masks[v] ) == masks[v];
+		}
+
+		public boolean isMember( int v ) {
+			return ( members & masks[v] ) == masks[v];
+		}
+
+		public boolean canAdd( int v ) {
+			return !( isMember( v ) || isExcluded( v ) );
+		}
+
+		public void addVertex( Graph G, int v, int c ) {
+			value += c;
+			members |= masks[v];
+
 			for ( int w : G.adj( v ) ) {
-				if ( robbed.contains( w ) ) {
-					canRob = false;
-					break;
-				}
-			}
-
-			if ( canRob ) {
-				Set<Integer> newProspects = new HashSet<Integer>( prospects );
-				newProspects.remove( v );
-				newProspects.removeAll( G.adj( v ) );
-
-				Set<Integer> newRobbed = new HashSet<Integer>( robbed );
-				newRobbed.add( v );
-				rob( newRobbed, newProspects );
+				excluded |= masks[w];
 			}
 		}
-	}
 
-	private void countLoot( Set<Integer> robbed ) {
-		int loot = 0;
-		for ( int v : robbed ) {
-			loot += cs[v];
+		@Override
+		public int hashCode() {
+			final int prime = 31;
+			int result = 1;
+			result = prime * result + (int) ( members ^ ( members >>> 32 ) );
+			return result;
 		}
 
-		if ( loot > max ) {
-			victimSets.clear();
-			max = loot;
-			victimSets.add( vic( robbed ) );
-		} else if ( loot == max ) {
-			victimSets.add( vic( robbed ) );
-		}
-	}
-
-	private long vic( Set<Integer> victims ) {
-		long set = 0;
-
-		for ( int v : victims ) {
-			set |= masks[v];
+		@Override
+		public boolean equals( Object obj ) {
+			WeightedSet other = (WeightedSet) obj;
+			return members == other.members;
 		}
 
-		return set;
 	}
 
 	protected static class Graph {
