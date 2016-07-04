@@ -9,17 +9,17 @@ public class InGen {
 	private static Random randy = new Random( System.currentTimeMillis() );
 
 	public static void main( String[] args ) {
-		int V = 34;
-		int E = intInRange( 1, V * ( V - 1 ) / 2 );
-		//		int E = V + 5;
+		int V = 20;
+		//		int E = intInRange( 1, V * ( V - 1 ) / 2 );
+		int E = V - 4;
 		System.out.println( V + " " + E );
 
 		for ( int v = 0; v < V; ++v ) {
 			if ( v > 0 ) {
 				System.out.print( " " );
 			}
-			System.out.print( intInRange( 0, 15 ) );
-			//			System.out.print( 9 );
+//			System.out.print( intInRange( 0, 15 ) );
+						System.out.print( 9 );
 		}
 
 		System.out.println();
