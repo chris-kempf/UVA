@@ -60,7 +60,9 @@ class Main {
 								int nc = c + dc[del];
 
 								if ( nr >= 0 && nr < R && nc >= 0 && nc < C ) {
-									grid[nr][nc][t] = Math.max( grid[r][c][t - 1] + prizesAtTime[nr][nc], grid[r][c][t]  );
+									int withMove = grid[r][c][t - 1] + prizesAtTime[nr][nc];
+									//									grid[nr][nc][t] = Math.max( grid[nr][nc][t], Math.max( withMove, grid[r][c][t] ) );
+									grid[nr][nc][t] = Math.max( grid[nr][nc][t], withMove );
 								}
 							}
 						}
