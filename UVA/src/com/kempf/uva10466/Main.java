@@ -11,7 +11,30 @@ class Main {
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		int cases = reader.nextInt();
+		int P;
+
+		while ( ( P = reader.nextInt() ) != -1 ) {
+			int time = reader.nextInt();
+			double x = 0.0;
+			double y = 0.0;
+
+			for ( int p = 0; p < P; ++p ) {
+				double r = reader.nextDouble();
+				int tr = reader.nextInt();
+				int normalized = time % tr;
+				double theta = ( (double) normalized / (double) tr ) * Math.PI * 2;
+				x += r * Math.cos( theta );
+				y += r * Math.sin( theta );
+
+				if ( p > 0 ) {
+					buffer.append( ' ' );
+				}
+
+				buffer.append( String.format( "%.4f", Math.sqrt( x * x + y * y ) ) );
+			}
+
+			buffer.append( '\n' );
+		}
 
 		System.out.print( buffer );
 	}
