@@ -17,23 +17,45 @@ public class Solution {
 			rate[n] = reader.nextInt();
 		}
 
+		int[] dec = decreasing( rate, N );
 		int candyAss = 1;
-		long total = 0;
+		if ( N > 1 && rate[0] > rate[1] ) {
+			candyAss = 2;
+		}
 
+		long total = 0;
 		for ( int n = 0; n < N - 1; ++n ) {
-			if ( rate[n] > rate[n + 1] ) {
+			total += candyAss;
+
+			if ( rate[n + 1] > rate[n] ) {
 				++candyAss;
 			} else {
 				if ( candyAss > 1 ) {
 					--candyAss;
 				}
 			}
-
-			total += candyAss;
 		}
 
 		total += candyAss;
 		System.out.println( total );
+	}
+
+	private int[] decreasing( int[] rate, int N ) {
+		int[] dec = new int[ N ];
+
+		for ( int i = 0; i < N; ++i ) {
+			int run = 1;
+
+			int i2 = i + 1;
+			while ( i2 < N && rate[i2] < rate[i2 - 1] ) {
+				++run;
+				++i2;
+			}
+
+			dec[i] = run;
+		}
+
+		return dec;
 	}
 
 	static class InputReader {
