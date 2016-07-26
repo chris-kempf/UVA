@@ -1,4 +1,4 @@
-package com.kempf.algo.worldcode.chaos;
+package com.kempf.algo.worldcode.dojo.sherlockagain;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -8,7 +8,6 @@ import java.util.StringTokenizer;
 
 public class Solution {
 	private StringBuilder buffer = new StringBuilder( 16384 );
-	private long invs;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -17,77 +16,33 @@ public class Solution {
 		for ( int t = 0; t < T; ++t ) {
 			int N = reader.nextInt();
 			int[] ns = new int[ N ];
+			long[] sr = new long[ N ];
+			long sum = 0;
 
-			boolean tooComplicated = false;
 			for ( int n = 0; n < N; ++n ) {
 				ns[n] = reader.nextInt();
-				int targ = n + 1;
+				sum += ns[n];
+				sr[n] = sum;
+			}
 
-				if ( ns[n] > targ && ns[n] - targ > 2 ) {
-					tooComplicated = true;
+			long[] sl = new long[ N ];
+			sum = 0;
+			for ( int n = N - 1; n >= 0; --n ) {
+				sum += ns[n];
+				sl[n] = sum;
+			}
+
+			boolean eqs = false;
+			for ( int i = 0; i < N; ++i ) {
+				if ( sr[i] == sl[i] ) {
+					eqs = true;
 				}
 			}
 
-			if ( tooComplicated ) {
-				buffer.append( "Too chaotic\n" );
-			} else {
-				buffer.append( countInversions( ns) ).append( '\n' );
-			}
+			buffer.append( eqs ? "YES" : "NO" ).append( '\n' );
 		}
 		System.out.print( buffer );
 	}
-
-	public long countInversions( int[] nums ) {
-		invs = 0;
-		sort( nums );
-		return invs;
-	}
-
-	private int[] sort( int[] nums ) {
-		if ( nums.length < 2 ) {
-			return nums;
-		}
-
-		int half = nums.length / 2;
-		int[] left = new int[ half ];
-		int[] right = new int[ half + nums.length % 2 ];
-
-		for ( int i = 0; i < nums.length; ++i ) {
-			if ( i < half ) {
-				left[i] = nums[i];
-			} else {
-				right[i - half] = nums[i];
-			}
-		}
-
-		return merge( sort( left ), sort( right ) );
-	}
-
-	private int[] merge( int[] left, int[] right ) {
-		int[] merged = new int[ left.length + right.length ];
-		int leftIdx = 0;
-		int rightIdx = 0;
-		int limit = left.length + right.length;
-		int idx = 0;
-
-		while ( idx < limit ) {
-			if ( leftIdx == left.length ) {
-				merged[idx] = right[rightIdx++];
-			} else if ( rightIdx == right.length ) {
-				merged[idx] = left[leftIdx++];
-			} else if ( left[leftIdx] <= right[rightIdx] ) {
-				merged[idx] = left[leftIdx++];
-			} else {
-				merged[idx] = right[rightIdx++];
-				invs += left.length - leftIdx;
-			}
-
-			++idx;
-		}
-
-		return merged;
-	}
-
 
 	static class InputReader {
 		private BufferedReader reader;

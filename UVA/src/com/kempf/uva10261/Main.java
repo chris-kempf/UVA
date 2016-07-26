@@ -12,19 +12,20 @@ class Main {
 	private StringBuilder buffer = new StringBuilder( 16384 );
 	private int carsToLoad;
 	private int length;
-	private int[] carsa;
+	private int[] cars;
+	private int totalCarLength;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
 		int cases = reader.nextInt();
-		List<Integer> cars = new ArrayList<Integer>();
+		List<Integer> carList = new ArrayList<Integer>();
 
 		for ( int i = 0; i < cases; ++i ) {
-			cars.clear();
+			carList.clear();
 
 			carsToLoad = 0;
 			length = reader.nextInt() * 100;
-			int totalCarLength = 0;
+			totalCarLength = 0;
 			int nextCar;
 
 			while ( ( nextCar = reader.nextInt() ) != 0 ) {
@@ -32,13 +33,13 @@ class Main {
 
 				if ( totalCarLength <= 2 * length ) {
 					++carsToLoad;
-					cars.add( nextCar );
+					carList.add( nextCar );
 				}
 			}
 
-			carsa = new int[ carsToLoad ];
+			cars = new int[ carsToLoad ];
 			for ( int j = 0; j < carsToLoad; ++j ) {
-				carsa[j] = cars.get( j );
+				cars[j] = carList.get( j );
 			}
 		}
 
@@ -46,9 +47,28 @@ class Main {
 	}
 
 	private void load() {
+		int[][] knapsack = new int[ carsToLoad + 1 ][ totalCarLength + 1 ];
+		for ( int i = 1; i <= carsToLoad; ++i ) {
+			for ( int j = 1; j <= totalCarLength; ++j ) {
+				if ( knapsack[i - 1][j] > 0 ) {
+					knapsack[i][j] = knapsack[i - 1][j];
+				} else if ( j - cars[i - 1] >= 0 && knapsack[i - 1][j - cars[i - 1]] > 0 ) {
+					knapsack[i][j] = i;
+				}
+			}
+		}
+
+		int leftIdx = 0;
+		int targ = totalCarLength / 2;
+		for ( int i = targ; i >= 0; --i ) {
+			if ( knapsack[cars.length][i] > 0 ) {
+				leftIdx = i;
+			}
+		}
+
 		
 	}
-	
+
 	static class InputReader {
 		private BufferedReader reader;
 		private StringTokenizer tokenizer;
