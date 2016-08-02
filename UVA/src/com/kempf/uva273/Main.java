@@ -4,16 +4,56 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.List;
 import java.util.StringTokenizer;
 
-public class Main {
+class Main {
+	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
+		int cases = reader.nextInt();
+		List<Segment> segs = new ArrayList<Segment>();
 
+		for ( int i = 0; i < cases; ++i ) {
+			if ( i > 0 ) {
+				buffer.append( '\n' );
+			}
+
+			int S = reader.nextInt();
+			segs.clear();
+
+			for ( int s = 0; s < S; ++s ) {
+				segs.add( new Segment( PointFactory.getPoint( reader.nextInt(), reader.nextInt() ),
+						PointFactory.getPoint( reader.nextInt(), reader.nextInt() ) ) );
+			}
+
+			UF uf = new UF( S + 1 );
+			for ( int j = 1; j <= S; ++j ) {
+				Segment jseg = segs.get( j - 1 );
+
+				for ( int k = j + 1; k <= S; ++k ) {
+					if ( jseg.intersects( segs.get( k - 1 ) ) ) {
+						uf.union( j, k );
+					}
+				}
+			}
+
+			while ( true ) {
+				int p = reader.nextInt();
+				int q = reader.nextInt();
+
+				if ( p == 0 && q == 0 ) {
+					break;
+				}
+
+				buffer.append( uf.connected( p, q ) ? "CONNECTED" : "NOT CONNECTED" ).append( '\n' );
+			}
+		}
+
+		System.out.print( buffer );
 	}
 
 	public class UF {
@@ -70,19 +110,416 @@ public class Main {
 		}
 	}
 
-	private static class SymbolTable {
-		private Map<String, Integer> symbolToId = new HashMap<String, Integer>();
-		private int nextId;
+	protected interface IPoint {
 
-		public int getId( String symbol ) {
-			Integer id = symbolToId.get( symbol );
+		public int getXi();
 
-			if ( id == null ) {
-				id = nextId;
-				symbolToId.put( symbol, nextId++ );
+		public int getYi();
+
+		public double getXd();
+
+		public double getYd();
+
+		public double getDistance( IPoint other );
+
+		public double getR();
+
+		public double getTheta();
+
+	}
+
+	public static class GeoUtil {
+		public static double DEFAULT_EPS = 1e-9;
+
+		public static boolean effectivelyZero( double x, double eps ) {
+			return Math.abs( x ) < eps;
+		}
+
+		public static boolean effectivelyZero( double x ) {
+			return effectivelyZero( x, DEFAULT_EPS );
+		}
+
+		public static double crossProduct( IPoint p1, IPoint p2 ) {
+			return p1.getXd() * p2.getYd() - p2.getXd() * p1.getYd();
+		}
+	}
+
+	private enum Quadrant {
+		I, II, III, IV;
+
+		public static Quadrant fromCoords( double x, double y ) {
+			return fromCoords( x, y, GeoUtil.DEFAULT_EPS );
+		}
+
+		public static Quadrant fromCoords( double x, double y, double eps ) {
+			if ( GeoUtil.effectivelyZero( x, eps ) && GeoUtil.effectivelyZero( y, eps ) ) {
+				return Quadrant.I;
 			}
 
-			return id;
+			if ( x > 0 || GeoUtil.effectivelyZero( x, eps ) ) {
+				return y > 0 || GeoUtil.effectivelyZero( y, eps ) ? Quadrant.I : Quadrant.IV;
+			} else {
+				return y > 0 || GeoUtil.effectivelyZero( y, eps ) ? Quadrant.II : Quadrant.III;
+			}
+		}
+
+	}
+
+	private static class Segment {
+		private IPoint p1;
+		private IPoint p2;
+
+		public Segment( IPoint p1, IPoint p2 ) {
+			this.p1 = p1;
+			this.p2 = p2;
+		}
+
+		public IPoint vector() {
+			return PointFactory.getVectorAB( p1, p2 );
+		}
+
+		public boolean intersects( Segment other ) {
+			return edgesTouch( other ) || boundingBoxesOverlap( other ) && straddles( other );
+		}
+
+		private boolean edgesTouch( Segment other ) {
+			return p1.equals( other.p1 ) || p1.equals( other.p2 ) || p2.equals( other.p1 ) || p2.equals( other.p2 );
+		}
+
+		private boolean straddles( Segment other ) {
+			return straddles( this, other ) && straddles( other, this );
+		}
+
+		private boolean straddles( Segment a, Segment b ) {
+			IPoint c = a.vector();
+
+			double ac = GeoUtil.crossProduct( PointFactory.getVectorAB( a.p1, b.p1 ), c );
+			double bc = GeoUtil.crossProduct( PointFactory.getVectorAB( a.p1, b.p2 ), c );
+
+			if ( GeoUtil.effectivelyZero( ac, 1e-9 ) && GeoUtil.effectivelyZero( bc, 1e-9 ) ) {
+				return true;
+			}
+
+			return ac * bc < 0.0;
+		}
+
+		private boolean boundingBoxesOverlap( Segment other ) {
+			return ( BoundingBox.getBoundingBox( p1, p2 ).overlaps( BoundingBox.getBoundingBox( other.p1, other.p2 ) ) );
+		}
+
+		public double length() {
+			return Math.sqrt( ( p1.getXd() - p2.getXd() ) * ( p1.getXd() - p2.getXd() ) + ( p1.getYd() - p2.getYd() ) * ( p1.getYd() - p2.getYd() ) );
+		}
+	}
+
+	private static class BoundingBox {
+
+		public static BoundingBox getBoundingBox( IPoint... points ) {
+			double leftx = points[0].getXd();
+			double rightx = points[0].getXd();
+			double highy = points[0].getYd();
+			double lowy = points[0].getYd();
+
+			for ( int i = 1; i < points.length; ++i ) {
+				double x = points[i].getXd();
+				if ( x < leftx ) {
+					leftx = x;
+				}
+				if ( x > rightx ) {
+					rightx = x;
+				}
+
+				double y = points[i].getYd();
+				if ( y > highy ) {
+					highy = y;
+				}
+				if ( y < lowy ) {
+					lowy = y;
+				}
+			}
+
+			return new BoundingBox( PointFactory.getPoint( leftx, highy ), PointFactory.getPoint( rightx, lowy ) );
+		}
+
+		private IPoint ul;
+		private IPoint lr;
+
+		public BoundingBox( IPoint ul, IPoint lr ) {
+			this.ul = ul;
+			this.lr = lr;
+		}
+
+		public boolean overlaps( BoundingBox other ) {
+			// If one rectangle is on left side of other
+			if ( ul.getXd() > other.lr.getXd() || other.ul.getXd() > lr.getXd() ) {
+				return false;
+			}
+
+			//if the sides touch
+			if ( GeoUtil.effectivelyZero( ul.getXd() - other.lr.getXd() ) || GeoUtil.effectivelyZero( other.ul.getXd() - lr.getXd() ) ) {
+				return false;
+			}
+
+			// If one rectangle is above other
+			if ( ul.getYd() < other.lr.getYd() || other.ul.getYd() < lr.getYd() ) {
+				return false;
+			}
+
+			//if the top touches a bottom
+			if ( GeoUtil.effectivelyZero( ul.getYd() - other.lr.getYd() ) || GeoUtil.effectivelyZero( other.ul.getYd() - lr.getYd() ) ) {
+				return false;
+			}
+
+			return true;
+		}
+	}
+
+	private static class PointFactory {
+
+		public static IPoint origin() {
+			return new IntPoint( 0, 0 );
+		}
+
+		public static IPoint getPoint( int x, int y ) {
+			return new IntPoint( x, y );
+		}
+
+		public static IPoint getPoint( double x, double y ) {
+			return new DoublePoint( x, y );
+		}
+
+		public static IPoint getPolarPoint( double r, double theta ) {
+			return new PolarPoint( r, theta );
+		}
+
+		public static IPoint getVectorAB( IPoint A, IPoint B ) {
+			return new DoublePoint( B.getXd() - A.getXd(), B.getYd() - A.getYd() );
+		}
+
+		private static abstract class AbstractPoint implements IPoint {
+			protected double xd;
+			protected double yd;
+			protected int xi;
+			protected int yi;
+			protected double r = Double.NaN;
+			protected double theta = Double.NaN;
+
+			public AbstractPoint() {
+
+			}
+
+			public AbstractPoint( int x, int y ) {
+				this.xi = x;
+				this.yi = y;
+				this.xd = x;
+				this.yd = y;
+			}
+
+			public AbstractPoint( double x, double y ) {
+				this.xd = x;
+				this.yd = y;
+
+				initRoundedIntCoords();
+			}
+
+			@Override
+			public int getXi() {
+				return xi;
+			}
+
+			@Override
+			public int getYi() {
+				return yi;
+			}
+
+			@Override
+			public double getXd() {
+				return xd;
+			}
+
+			@Override
+			public double getYd() {
+				return yd;
+			}
+
+			@Override
+			public double getDistance( IPoint other ) {
+				return Math.sqrt( ( xd - other.getXd() ) * ( xd - other.getXd() ) + ( yd - other.getYd() ) * ( yd - other.getYd() ) );
+			}
+
+			@Override
+			public double getR() {
+				if ( Double.isNaN( r ) ) {
+					initPolar();
+				}
+
+				return r;
+			}
+
+			@Override
+			public double getTheta() {
+				if ( Double.isNaN( theta ) ) {
+					initPolar();
+				}
+
+				return theta;
+			}
+
+			protected void initRoundedIntCoords() {
+				xi = (int) Math.round( xd );
+				yi = (int) Math.round( yd );
+			}
+
+			protected void initCartesian() {
+				xd = r * Math.cos( theta );
+				yd = r * Math.sin( theta );
+
+				initRoundedIntCoords();
+			}
+
+			@SuppressWarnings( "incomplete-switch" )
+			protected void initPolar() {
+				if ( GeoUtil.effectivelyZero( xd ) && GeoUtil.effectivelyZero( yd ) ) {
+					return; // r and theta are 0.0
+				}
+
+				r = Math.sqrt( xd * xd + yd * yd );
+				if ( GeoUtil.effectivelyZero( xd ) ) {
+					theta = Math.PI / 2.0;
+
+					if ( yd < 0.0 ) {
+						theta += Math.PI;
+					}
+
+					return;
+				} else if ( GeoUtil.effectivelyZero( xd ) ) {
+					if ( xd < 0.0 ) {
+						theta = Math.PI;
+					}
+
+					return;
+				} else {
+					theta = Math.atan( (double) yd / (double) xd );
+				}
+
+				Quadrant quaddy = Quadrant.fromCoords( xd, yd );
+				switch ( quaddy ) {
+					case II :
+					case III :
+						theta += Math.PI;
+						break;
+					case IV :
+						theta += 2 * Math.PI;
+				}
+			}
+
+		}
+
+		private static class PolarPoint extends AbstractPoint {
+
+			public PolarPoint( double r, double theta ) {
+				this.r = r;
+				this.theta = theta;
+
+				initCartesian();
+			}
+
+			@Override
+			public int hashCode() {
+				final int prime = 31;
+				int result = 1;
+				long temp;
+				temp = Double.doubleToLongBits( r );
+				result = prime * result + (int) ( temp ^ ( temp >>> 32 ) );
+				temp = Double.doubleToLongBits( theta );
+				result = prime * result + (int) ( temp ^ ( temp >>> 32 ) );
+				return result;
+			}
+
+			@Override
+			public boolean equals( Object obj ) {
+				if ( this == obj )
+					return true;
+				if ( obj == null )
+					return false;
+				if ( getClass() != obj.getClass() )
+					return false;
+				AbstractPoint other = (AbstractPoint) obj;
+				if ( Double.doubleToLongBits( r ) != Double.doubleToLongBits( other.r ) )
+					return false;
+				if ( Double.doubleToLongBits( theta ) != Double.doubleToLongBits( other.theta ) )
+					return false;
+				return true;
+			}
+		}
+
+		private static class DoublePoint extends AbstractPoint {
+
+			public DoublePoint( double x, double y ) {
+				super( x, y );
+			}
+
+			@Override
+			public int hashCode() {
+				final int prime = 31;
+				int result = 1;
+				long temp;
+				temp = Double.doubleToLongBits( xd );
+				result = prime * result + (int) ( temp ^ ( temp >>> 32 ) );
+				temp = Double.doubleToLongBits( yd );
+				result = prime * result + (int) ( temp ^ ( temp >>> 32 ) );
+				return result;
+			}
+
+			@Override
+			public boolean equals( Object obj ) {
+				if ( this == obj )
+					return true;
+				if ( obj == null )
+					return false;
+				if ( getClass() != obj.getClass() )
+					return false;
+				AbstractPoint other = (AbstractPoint) obj;
+				if ( Double.doubleToLongBits( xd ) != Double.doubleToLongBits( other.xd ) )
+					return false;
+				if ( Double.doubleToLongBits( yd ) != Double.doubleToLongBits( other.yd ) )
+					return false;
+				return true;
+			}
+
+		}
+
+		private static class IntPoint extends AbstractPoint {
+
+			public IntPoint( int x, int y ) {
+				super( x, y );
+			}
+
+			@Override
+			public int hashCode() {
+				final int prime = 31;
+				int result = 1;
+				result = prime * result + xi;
+				result = prime * result + yi;
+				return result;
+			}
+
+			@Override
+			public boolean equals( Object obj ) {
+				if ( this == obj )
+					return true;
+				if ( obj == null )
+					return false;
+				if ( getClass() != obj.getClass() )
+					return false;
+				AbstractPoint other = (AbstractPoint) obj;
+				if ( xi != other.xi )
+					return false;
+				if ( yi != other.yi )
+					return false;
+				return true;
+			}
+
 		}
 
 	}
@@ -94,6 +531,10 @@ public class Main {
 		public InputReader( InputStream stream ) {
 			reader = new BufferedReader( new InputStreamReader( stream ) );
 			tokenizer = null;
+		}
+
+		public String readln() throws IOException {
+			return reader.readLine();
 		}
 
 		public String next() {
@@ -109,6 +550,26 @@ public class Main {
 			return tokenizer.nextToken();
 		}
 
+		public double nextDouble() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Double.parseDouble( next );
+		}
+
+		public long nextLong() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Long.parseLong( next );
+		}
+
 		public int nextInt() {
 			String next = next();
 
@@ -120,14 +581,8 @@ public class Main {
 		}
 	}
 
-	public static void main( String args[] ) {
-		Main solver = new Main();
-
-		try {
-			solver.solve();
-		} catch ( Throwable t ) {
-			t.printStackTrace();
-		}
+	public static void main( String args[] ) throws IOException {
+		new Main().solve();
 	}
 
 }
