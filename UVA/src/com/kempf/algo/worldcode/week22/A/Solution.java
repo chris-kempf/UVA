@@ -1,45 +1,26 @@
-package com.kempf.algo.worldcode.week5.B;
+package com.kempf.algo.worldcode.week22.A;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import java.util.StringTokenizer;
 
 public class Solution {
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		int N = reader.nextInt();
-		List<Double> ns = new ArrayList<Double>( N );
+		long n = reader.nextInt();
+		long m = reader.nextInt();
 
-		double perimeter = 0;
-		for ( int n = 0; n < N; ++n ) {
-			double nextSide = reader.nextInt();
-			perimeter += nextSide;
-			ns.add( nextSide );
+		long perPerson = m / n;
+
+		if ( m % n == 0 ) {
+			System.out.println( 0 );
+		} else {
+			++perPerson;
+			System.out.println( perPerson * n - m );
 		}
-
-		Collections.sort( ns );
-		int cuts = 0;
-		while ( true ) {
-			double biggest = ns.remove( ns.size() - 1 );
-			
-			if ( biggest < perimeter - biggest ) {
-				break;
-			}
-
-			biggest /= 2.0;
-			ns.add( biggest );
-			ns.add( biggest );
-			++cuts;
-			Collections.sort( ns );
-		}
-
-		System.out.println( cuts );
 	}
 
 	static class InputReader {

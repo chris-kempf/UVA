@@ -1,26 +1,55 @@
-package com.kempf.algo.worldcode.week5.A;
+package com.kempf.algo.worldcode.week22.D;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.Arrays;
 import java.util.StringTokenizer;
 
 public class Solution {
+	private static final long MOD = 1000000007;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		long n = reader.nextInt();
-		long m = reader.nextInt();
+		int N = reader.nextInt();
+		boolean[] ps = sieve( N );
+		int[] ns = new int[ N ];
 
-		long perPerson = m / n;
-
-		if ( m % n == 0 ) {
-			System.out.println( 0 );
-		} else {
-			++perPerson;
-			System.out.println( perPerson * n - m );
+		for ( int n = 0; n < N; ++n ) {
+			ns[n] = reader.nextInt();
 		}
+
+		long ways = 1;
+		for ( int k = 1; k <= N; ++k ) {
+			int n = ns[k - 1];
+
+			if ( n == -1 ) {
+				ways *= k;
+				ways %= MOD;
+			} else if ( n >= k ) {
+				ways = 0;
+				break;
+			}
+		}
+
+		System.out.println( ways );
+	}
+
+	private boolean[] sieve( int N ) {
+		boolean[] ps = new boolean[ N + 1 ];
+		Arrays.fill( ps, true );
+		ps[0] = false;
+		ps[1] = false;
+
+		int lim = (int) Math.ceil( Math.sqrt( N ) );
+		for ( int inc = 2; inc <= lim; ++inc ) {
+			for ( int comp = inc + inc; comp <= N; comp += inc ) {
+				ps[comp] = false;
+			}
+		}
+
+		return ps;
 	}
 
 	static class InputReader {
