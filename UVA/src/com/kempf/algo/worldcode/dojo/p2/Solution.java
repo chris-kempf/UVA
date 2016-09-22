@@ -136,7 +136,7 @@ public class Solution {
 
 		public long nextLong() {
 			String next = next();
-
+ 
 			if ( next == null ) {
 				return -1;
 			}

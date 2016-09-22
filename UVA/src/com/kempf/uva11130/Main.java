@@ -1,4 +1,4 @@
-package com.kempf.uva;
+package com.kempf.uva11130;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -7,31 +7,13 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
+	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
-		String input;
-		//		StringTokenizer data;
+		InputReader reader = new InputReader( System.in );
+		int cases = reader.nextInt();
 
-		while ( ( input = Main.readln() ) != null ) {
-			//			data = new StringTokenizer( input );
-
-		}
-	}
-
-	private String readNextNonEmptyLine() throws IOException {
-		String input = Main.readln();
-
-		while ( input.trim().isEmpty() ) {
-			input = Main.readln();
-		}
-
-		return input;
-	}
-
-	private static BufferedReader br = new BufferedReader( new InputStreamReader( System.in ), 65536 );
-
-	static String readln() throws IOException {
-		return br.readLine();
+		System.out.print( buffer );
 	}
 
 	static class InputReader {
@@ -43,6 +25,10 @@ class Main {
 			tokenizer = null;
 		}
 
+		public String readln() throws IOException {
+			return reader.readLine();
+		}
+
 		public String next() {
 			while ( tokenizer == null || !tokenizer.hasMoreTokens() ) {
 				try {
@@ -50,10 +36,29 @@ class Main {
 				} catch ( Throwable e ) {
 					return null;
 				}
-
 			}
 
 			return tokenizer.nextToken();
+		}
+
+		public double nextDouble() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Double.parseDouble( next );
+		}
+
+		public long nextLong() {
+			String next = next();
+
+			if ( next == null ) {
+				return -1;
+			}
+
+			return Long.parseLong( next );
 		}
 
 		public int nextInt() {
@@ -67,14 +72,8 @@ class Main {
 		}
 	}
 
-	public static void main( String args[] ) {
-		Main solver = new Main();
-
-		try {
-			solver.solve();
-		} catch ( Throwable t ) {
-			t.printStackTrace();
-		}
+	public static void main( String args[] ) throws IOException {
+		new Main().solve();
 	}
 
 }

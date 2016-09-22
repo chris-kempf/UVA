@@ -36,7 +36,6 @@ class Main {
 				} catch ( Throwable e ) {
 					return null;
 				}
-
 			}
 
 			return tokenizer.nextToken();
