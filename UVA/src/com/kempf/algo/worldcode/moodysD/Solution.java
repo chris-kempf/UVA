@@ -4,30 +4,33 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
-import java.util.PriorityQueue;
 import java.util.Set;
 import java.util.StringTokenizer;
 
 class Solution {
 	private IGraph G;
-	private int[] colors;
+	private boolean[] colored;
 	private long[] peeps;
-	private int maxColor = 0;
-	private PriorityQueue<Coloring> q = new PriorityQueue<Coloring>();;
+	private boolean[] seen;
+	private int V;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		int V = reader.nextInt();
+		V = reader.nextInt();
 		int E = reader.nextInt();
 		peeps = new long[ V ];
 
+		List<Weight> weights = new ArrayList<Weight>( V );
 		for ( int v = 0; v < V; ++v ) {
 			peeps[v] = reader.nextInt();
+			weights.add( new Weight( v, peeps[v] ) );
 		}
 
 		G = new Graph( V );
@@ -35,79 +38,80 @@ class Solution {
 			G.addEdge( reader.nextInt() - 1, reader.nextInt() - 1 );
 		}
 
-		colors = new int[ V ];
-		color();
-
-		System.out.println( maxInvites() );
-	}
-
-	private long maxInvites() {
-		long[] counts = new long[ maxColor + 1 ];
-
-		for ( int v = 0; v < colors.length; ++v ) {
-			counts[colors[v]] += peeps[v];
+		List<OutCount> outs = new ArrayList<OutCount>( V );
+		for ( int v = 0; v < V; ++v ) {
+			outs.add( new OutCount( v, G.adj( v ).size() ) );
 		}
+		Collections.sort( outs );
+		Collections.sort( weights );
+		int maxDfs = 50;
+		int dfs = 0;
+		seen = new boolean[ V ];
+		colored = new boolean[ V ];
+		long maxPeeps = 0;
 
-		long max = 0;
-		for ( int c = 0; c <= maxColor; ++c ) {
-			if ( counts[c] > max ) {
-				max = counts[c];
+		//		for ( Weight w : weights ) {
+		for ( OutCount out : outs ) {
+			int v = out.v;
+
+			dfs( v );
+			long guests = count();
+
+			if ( guests > maxPeeps ) {
+				maxPeeps = guests;
+			}
+
+			Arrays.fill( seen, false );
+			Arrays.fill( colored, false );
+			++dfs;
+			if ( dfs > maxDfs ) {
+				break;
 			}
 		}
 
-		return max;
+		System.out.println( maxPeeps );
 	}
 
-	private void color() {
-		for ( int v = 0; v < colors.length; ++v ) {
-			if ( colors[v] == 0 ) {
-				color( v );
+	private long count() {
+		long total = 0;
+
+		for ( int v = 0; v < V; ++v ) {
+			if ( colored[v] ) {
+				total += peeps[v];
 			}
 		}
+
+		return total;
 	}
 
-	private void color( int v ) {
-		boolean colored = false;
-		Iterator<Coloring> cit = q.iterator();
+	private void dfs( int v ) {
+		seen[v] = true;
 
-		while ( !colored && cit.hasNext() ) {
-			Coloring coloring = cit.next();
-			int c = coloring.color;
-
-			if ( safe( v, c ) ) {
-				colors[v] = c;
-				colored = true;
-				q.remove( coloring );
-				coloring.count += peeps[v];
-				q.add( coloring );
-
-				if ( c > maxColor ) {
-					maxColor = c;
+		if ( canColor( v ) ) {
+			colored[v] = true;
+			long cur = peeps[v];
+			long loss = 0;
+			for ( int w : G.adj( v ) ) {
+				if ( !colored[w] ) {
+					loss = Math.max( loss, peeps[w] );
 				}
+			}
 
-				for ( int w : G.adj( v ) ) {
-					if ( colors[w] == 0 ) {
-						color( w );
-					}
-				}
-
-				return;
+			if ( loss > cur ) {
+				colored[v] = false;
 			}
 		}
 
-		++maxColor;
-		colors[v] = maxColor;
-		Coloring coloring = new Coloring();
-		coloring.color = maxColor;
-		coloring.count = peeps[v];
-		q.add( coloring );
-	}
-
-	private boolean safe( int v, int color ) {
 		for ( int w : G.adj( v ) ) {
-			int colorW = colors[w];
+			if ( !seen[w] ) {
+				dfs( w );
+			}
+		}
+	}
 
-			if ( colorW == color ) {
+	private boolean canColor( int v ) {
+		for ( int w : G.adj( v ) ) {
+			if ( colored[w] ) {
 				return false;
 			}
 		}
@@ -115,13 +119,34 @@ class Solution {
 		return true;
 	}
 
-	private static class Coloring implements Comparable<Coloring> {
-		private int color;
-		private long count;
+	private static class Weight implements Comparable<Weight> {
+		private int v;
+		private long weight;
+
+		public Weight( int v, long peeps ) {
+			this.v = v;
+			this.weight = peeps;
+		}
 
 		@Override
-		public int compareTo( Coloring o ) {
-			return (int) ( o.color - count );
+		public int compareTo( Weight o ) {
+			return (int) ( o.weight - weight );
+		}
+
+	}
+
+	private static class OutCount implements Comparable<OutCount> {
+		private int v;
+		private int outs;
+
+		public OutCount( int v, int outs ) {
+			this.v = v;
+			this.outs = outs;
+		}
+
+		@Override
+		public int compareTo( OutCount o ) {
+			return outs - o.outs;
 		}
 
 	}
