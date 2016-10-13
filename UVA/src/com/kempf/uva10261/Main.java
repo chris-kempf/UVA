@@ -8,7 +8,6 @@ public class Main {
 
 	public static void main( String args[] ) throws Exception {
 		BufferedReader in = new BufferedReader( new InputStreamReader( System.in ) );
-
 		int caseNum = Integer.parseInt( in.readLine() );
 
 		for ( int caseId = 0; caseId < caseNum; caseId++ ) {

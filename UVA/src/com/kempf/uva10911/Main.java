@@ -5,12 +5,27 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 import java.util.StringTokenizer;
 
 class Main {
+	private static int[] masks;
+
+	static {
+		masks = new int[ 20 ];
+		masks[0] = 1;
+
+		for ( int i = 1; i < masks.length; ++i ) {
+			masks[i] = masks[i - 1] << 1;
+		}
+	}
+
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private int fullSet;
+	private int nc;
+	private List<Point> kids;
+	private double[] memo;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
@@ -18,72 +33,77 @@ class Main {
 		int serial = 1;
 
 		while ( ( N = reader.nextInt() ) != 0 ) {
-			List<Point> kids = new ArrayList<Point>();
+			kids = new ArrayList<Point>();
+			nc = 2 * N;
 
-			for ( int i = 0, lim = 2 * N; i < lim; ++i ) {
+			for ( int i = 0; i < nc; ++i ) {
 				reader.next();
-				kids.add( new Point( i, reader.nextInt(), reader.nextInt() ) );
+				kids.add( new Point( reader.nextInt(), reader.nextInt() ) );
 			}
 
-			buffer.append( "Case " ).append( serial++ ).append( ": " ).append( String.format( "%.2f", cluster( kids ) ) ).append( '\n' );
+			fullSet = ( 1 << nc ) - 1;
+			memo = new double[ fullSet + 1 ];
+			memo[fullSet] = 0;
+			Arrays.fill( memo, -1.0 );
+			buffer.append( "Case " ).append( serial++ ).append( ": " ).append( String.format( "%.2f", makeTeam( 0 ) ) ).append( '\n' );
 		}
 
 		System.out.print( buffer );
 	}
 
-	private double cluster( List<Point> kids ) {
-		List<Edge> edges = new ArrayList<Edge>();
-		for ( int i = 0, lim = kids.size(); i < lim; ++i ) {
-			for ( int j = i + 1; j < lim; ++j ) {
-				edges.add( new Edge( i, j, kids.get( i ).dist( kids.get( j ) ) ) );
+	private double makeTeam( int state ) {
+		if ( state == fullSet ) {
+			return 0;
+		} else if ( memo[state] > 0.0 ) {
+			return memo[state];
+		} else {
+			int coderA = 0;
+
+			for ( ; coderA < nc; ++coderA ) {
+				if ( ( state & masks[coderA] ) == 0 ) {
+					break;
+				}
 			}
-		}
 
-		Collections.sort( edges );
-		List<Edge> mst = new ArrayList<Edge>();
-		boolean[] seen = new boolean[ kids.size() ];
-
-		for ( Edge e : edges ) {
-			if ( !seen[e.v1] && !seen[e.v2] ) {
-				mst.add( e );
-				seen[e.v1] = true;
-				seen[e.v2] = true;
+			double ans = Double.MAX_VALUE;
+			for ( int coderB = coderA + 1; coderB < nc; ++coderB ) {
+				if ( ( state & masks[coderB] ) == 0 ) {
+					ans = Math.min( ans, kids.get( coderA ).dist( kids.get( coderB ) ) + makeTeam( state | masks[coderA] | masks[coderB] ) );
+				}
 			}
-		}
 
-		double dist = 0.0;
-		for ( int i = 0; i < kids.size() / 2; ++i ) {
-			dist += mst.get( i ).dist;
+			return memo[state] = ans;
 		}
-
-		return dist;
 	}
 
-	private static class Edge implements Comparable<Edge> {
-		private int v1;
-		private int v2;
-		private double dist;
-
-		public Edge( int v1, int v2, double dist ) {
-			this.v1 = v1;
-			this.v2 = v2;
-			this.dist = dist;
-		}
-
-		@Override
-		public int compareTo( Edge o ) {
-			return Double.compare( dist, o.dist );
-		}
-
-	}
+	//	private void makeTeamOrig( int used, double dist ) {
+	//		if ( used == fullSet ) {
+	//			if ( dist < best ) {
+	//				best = dist;
+	//			}
+	//		} else {
+	//			System.out.println( used );
+	//			int coderA = 0;
+	//
+	//			for ( ; coderA < nc; ++coderA ) {
+	//				if ( ( used & masks[coderA] ) == 0 ) {
+	//					break;
+	//				}
+	//			}
+	//
+	//			for ( int coderB = coderA + 1; coderB < nc; ++coderB ) {
+	//				if ( ( used & masks[coderB] ) == 0 ) {
+	//					makeTeam( used | masks[coderA] | masks[coderB], dist + kids.get( coderA ).dist( kids.get( coderB ) ) );
+	//				}
+	//			}
+	//		}
+	//	}
 
 	private static class Point {
-		private int vert;
 		private double x;
 		private double y;
 
-		public Point( int vert, double x, double y ) {
-			this.vert = vert;
+		public Point( double x, double y ) {
 			this.x = x;
 			this.y = y;
 		}
