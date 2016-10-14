@@ -4,9 +4,9 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedList;
-import java.util.Queue;
+import java.util.List;
 import java.util.Set;
 import java.util.StringTokenizer;
 
@@ -15,8 +15,11 @@ public class Solution {
 	private Piece[][] masterBoard;
 	private InputReader reader;
 	private int maxMoves;
-	private Set<Coord> offlimits = new HashSet<Coord>();
+	private Set<Coord> attacked = new HashSet<Coord>();
 	private Set<Coord> whiteAttack = new HashSet<Coord>();
+	private Set<Long> seenBlackConfigs = new HashSet<Long>();
+	private Set<Long> winningBlackConfigs = new HashSet<Long>();
+	private boolean whiteLost;
 
 	void solve() throws IOException {
 		reader = new InputReader( System.in );
@@ -28,79 +31,123 @@ public class Solution {
 			maxMoves = Math.min( reader.nextInt(), 5 );
 
 			loadBoard( w, b );
-			buffer.append( bfs() ? "YES" : "NO" ).append( '\n' );
+			whiteLost = false;
+			winningBlackConfigs.clear();
+			seenBlackConfigs.clear();
+
+			dfs( new Move( masterBoard, 0, Color.White ) );
+			if ( whiteLost ) {
+				buffer.append( "NO\n" );
+			} else {
+				buffer.append( winningBlackConfigs.size() == seenBlackConfigs.size() ? "YES" : "NO" ).append( '\n' );
+			}
 		}
 
 		System.out.print( buffer );
 	}
 
-	private boolean bfs() {
-		Queue<Move> q = new LinkedList<Move>();
-		q.add( new Move( masterBoard, 0, Color.White ) );
-
-		while ( !q.isEmpty() ) {
-			Move next = q.remove();
-
-			if ( next.over() ) {
-				continue;
-			}
-
-			if ( !next.valid() ) {
-				return false;
-			}
-
-			if ( next.moves == maxMoves ) {
-				return false;
-			}
-
-			processMove( next, q );
+	private void dfs( Move move ) {
+		if ( move.whiteLost() ) {
+			whiteLost = true;
+			return;
 		}
 
-		return true;
-	}
+		seenBlackConfigs.add( move.getStateId() );
 
-	private void processMove( Move move, Queue<Move> q ) {
-		if ( whiteCanWin( move ) ) {
+		if ( move.moving == Color.White && whiteCanWin( move ) ) {
+			winningBlackConfigs.add( move.getStateId() );
 			return;
 		}
 
 		int nextMoveNum = move.moves + 1;
-		Color nextMoveColor = move.moving.other();
-		Piece[][] bo = move.bo;
-		Set<Coord> moves = new HashSet<Coord>();
-		offlimits.clear();
-		if ( move.moving == Color.White ) {
-			getAttacksForColor( bo, Color.Black, offlimits );
+		if ( nextMoveNum > maxMoves ) {
+			return;
 		}
 
-		for ( int r = 0; r < 4; ++r ) {
-			for ( int c = 0; c < 4; ++c ) {
-				if ( bo[r][c] != null && bo[r][c].getColor() == move.moving ) {
-					moves.clear();
-					bo[r][c].move( bo, Coord.coord( r, c ), moves );
-					Piece home = bo[r][c];
-					bo[r][c] = null;
+		attacked.clear();
+		if ( move.moving == Color.White ) {
+			getAttacksForColor( move.bo, Color.Black, attacked );
+		} else {
+			getAttacksForColor( move.bo, Color.White, attacked );
+		}
 
-					for ( Coord coord : moves ) {
-						if ( !offlimits.contains( coord ) ) {
-							Piece moved = bo[coord.r][coord.c];
-							bo[coord.r][coord.c] = home;
+		if ( isQueenAttacked( move, move.moving ) ) {
+			for ( Move nextMove : getMoves( move, move.getQueen( move.moving ) ) ) {
+				dfs( nextMove );
+			}
+		} else {
+			Set<Coord> material = move.getMaterialForColor( move.moving );
+			List<Coord> attacked = getAttackedPieces( material );
 
-							q.add( new Move( bo, nextMoveNum, nextMoveColor ) );
-							bo[coord.r][coord.c] = moved;
-						}
+			if ( attacked.isEmpty() ) {
+				for ( Coord piece : material ) {
+					for ( Move nextMove : getMoves( move, piece ) ) {
+						dfs( nextMove );
 					}
-
-					bo[r][c] = home;
+				}
+			} else {
+				for ( Coord piece : attacked ) {
+					for ( Move nextMove : getMoves( move, piece ) ) {
+						dfs( nextMove );
+					}
 				}
 			}
 		}
+		//		else {
+		//			for ( Coord piece : move.getMaterialForColor( move.moving ) ) {
+		//				for ( Move nextMove : getMoves( move, piece ) ) {
+		//					dfs( nextMove );
+		//				}
+		//			}
+		//		}
+	}
+
+	private List<Coord> getAttackedPieces( Set<Coord> cs ) {
+		List<Coord> attacked = new ArrayList<Coord>();
+
+		for ( Coord c : cs ) {
+			if ( attacked.contains( c ) ) {
+				attacked.add( c );
+			}
+		}
+
+		return attacked;
+	}
+
+	private List<Move> getMoves( Move move, Coord coord ) {
+		Piece[][] bo = move.bo;
+		Set<Coord> coords = new HashSet<Coord>();
+		List<Move> moves = new ArrayList<Move>();
+		int r = coord.r;
+		int c = coord.c;
+
+		bo[r][c].move( bo, coord, coords );
+		Piece home = bo[r][c];
+		bo[r][c] = null;
+
+		for ( Coord next : coords ) {
+			if ( !attacked.contains( next ) ) {
+				Piece moved = bo[next.r][next.c];
+				bo[next.r][coord.c] = home;
+
+				moves.add( new Move( bo, move.moves + 1, move.moving.other() ) );
+				bo[coord.r][coord.c] = moved;
+			}
+		}
+
+		bo[r][c] = home;
+		return moves;
+	}
+
+	private boolean isQueenAttacked( Move move, Color color ) {
+		Coord queen = move.getQueen( color );
+		return attacked.contains( queen );
 	}
 
 	private boolean whiteCanWin( Move move ) {
 		whiteAttack.clear();
 		getAttacksForColor( move.bo, Color.White, whiteAttack );
-		Coord queen = move.getBlackQueen();
+		Coord queen = move.getQueen( Color.Black );
 
 		return queen == null || whiteAttack.contains( queen );
 	}
@@ -133,6 +180,8 @@ public class Solution {
 	}
 
 	private static class Move {
+		private static final int[] ps = new int[] { 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97 };
+
 		private Piece[][] bo;
 		private int moves;
 		private Color moving;
@@ -143,24 +192,41 @@ public class Solution {
 			this.moving = moving;
 		}
 
-		public Set<Coord> getBlack() {
-			Set<Coord> black = new HashSet<Coord>();
-
+		public long getStateId() {
+			long id = 0;
+			long mult = 1;
 			for ( int r = 0; r < 4; ++r ) {
 				for ( int c = 0; c < 4; ++c ) {
-					if ( bo[r][c].getColor() == Color.Black ) {
-						black.add( Coord.coord( r, c ) );
+					if ( bo[r][c] != null && bo[r][c].getColor() == Color.Black ) {
+						id += ps[bo[r][c].ordinal() - 4] * ps[4 + r * 4 + c] * mult;
+						mult *= 1000;
 					}
 				}
 			}
 
-			return black;
+			return id;
 		}
 
-		public Coord getBlackQueen() {
+		public Set<Coord> getMaterialForColor( Color color ) {
+			Set<Coord> material = new HashSet<Coord>();
+
 			for ( int r = 0; r < 4; ++r ) {
 				for ( int c = 0; c < 4; ++c ) {
-					if ( bo[r][c] == Piece.BQ ) {
+					if ( bo[r][c] != null && bo[r][c].getColor() == color ) {
+						material.add( Coord.coord( r, c ) );
+					}
+				}
+			}
+
+			return material;
+		}
+
+		public Coord getQueen( Color color ) {
+			Piece queen = color == Color.Black ? Piece.BQ : Piece.WQ;
+
+			for ( int r = 0; r < 4; ++r ) {
+				for ( int c = 0; c < 4; ++c ) {
+					if ( bo[r][c] == queen ) {
 						return Coord.coord( r, c );
 					}
 				}
@@ -170,19 +236,19 @@ public class Solution {
 		}
 
 		public boolean over() {
-			return getBlackQueen() == null;
+			return getQueen( Color.Black ) == null;
 		}
 
-		public boolean valid() {
+		public boolean whiteLost() {
 			for ( int r = 0; r < 4; ++r ) {
 				for ( int c = 0; c < 4; ++c ) {
 					if ( bo[r][c] == Piece.WQ ) {
-						return true;
+						return false;
 					}
 				}
 			}
 
-			return false;
+			return true;
 		}
 
 		private Piece[][] copy( Piece[][] bo ) {
@@ -230,7 +296,7 @@ public class Solution {
 	}
 
 	protected static enum Piece {
-		WQ( 1 ) {
+		WQ {
 			@Override
 			public void move( Piece[][] bo, Coord toMove, Set<Coord> moves ) {
 				moveDiagonal( bo, toMove, moves, Color.White );
@@ -242,7 +308,7 @@ public class Solution {
 				return Color.White;
 			}
 		},
-		WN( 2 ) {
+		WN {
 			@Override
 			public void move( Piece[][] bo, Coord toMove, Set<Coord> moves ) {
 				moveKnight( bo, toMove, moves, Color.White );
@@ -253,7 +319,7 @@ public class Solution {
 				return Color.White;
 			}
 		},
-		WB( 4 ) {
+		WB {
 			@Override
 			public void move( Piece[][] bo, Coord toMove, Set<Coord> moves ) {
 				moveDiagonal( bo, toMove, moves, Color.White );
@@ -264,7 +330,7 @@ public class Solution {
 				return Color.White;
 			}
 		},
-		WR( 8 ) {
+		WR {
 			@Override
 			public void move( Piece[][] bo, Coord toMove, Set<Coord> moves ) {
 				moveHorizontal( bo, toMove, moves, Color.White );
@@ -275,7 +341,7 @@ public class Solution {
 				return Color.White;
 			}
 		},
-		BQ( 16 ) {
+		BQ {
 			@Override
 			public void move( Piece[][] bo, Coord toMove, Set<Coord> moves ) {
 				moveDiagonal( bo, toMove, moves, Color.Black );
@@ -287,7 +353,7 @@ public class Solution {
 				return Color.Black;
 			}
 		},
-		BN( 32 ) {
+		BN {
 			@Override
 			public void move( Piece[][] bo, Coord toMove, Set<Coord> moves ) {
 				moveKnight( bo, toMove, moves, Color.Black );
@@ -298,7 +364,7 @@ public class Solution {
 				return Color.Black;
 			}
 		},
-		BB( 64 ) {
+		BB {
 			@Override
 			public void move( Piece[][] bo, Coord toMove, Set<Coord> moves ) {
 				moveDiagonal( bo, toMove, moves, Color.Black );
@@ -309,7 +375,7 @@ public class Solution {
 				return Color.Black;
 			}
 		},
-		BR( 128 ) {
+		BR {
 			@Override
 			public void move( Piece[][] bo, Coord toMove, Set<Coord> moves ) {
 				moveHorizontal( bo, toMove, moves, Color.Black );
@@ -387,12 +453,6 @@ public class Solution {
 		public abstract void move( Piece[][] bo, Coord toMove, Set<Coord> moves );
 
 		public abstract Color getColor();
-
-		private int id;
-
-		private Piece( int id ) {
-			this.id = id;
-		}
 
 		private static final int[] diagdr = new int[] { -1, 1, 1, -1 };
 		private static final int[] diagdc = new int[] { -1, -1, 1, 1 };
