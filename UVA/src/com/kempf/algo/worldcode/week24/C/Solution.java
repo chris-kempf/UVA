@@ -16,7 +16,8 @@ public class Solution {
 	private InputReader reader;
 	private int maxMoves;
 	private Set<Coord> attacked = new HashSet<Coord>();
-	private Set<Coord> whiteAttack = new HashSet<Coord>();
+	private Set<Coord> attackMoves = new HashSet<Coord>();
+	private Set<Long> whiteLosingConfig = new HashSet<Long>();
 	private Set<Long> seenBlackConfigs = new HashSet<Long>();
 	private Set<Long> winningBlackConfigs = new HashSet<Long>();
 	private boolean whiteLost;
@@ -31,11 +32,20 @@ public class Solution {
 			maxMoves = Math.min( reader.nextInt(), 5 );
 
 			loadBoard( w, b );
-			whiteLost = false;
+
+			whiteLosingConfig.clear();
 			winningBlackConfigs.clear();
 			seenBlackConfigs.clear();
 
 			dfs( new Move( masterBoard, 0, Color.White ) );
+			whiteLost = false;
+			for ( Long state : whiteLosingConfig ) {
+				if ( !winningBlackConfigs.contains( state ) ) {
+					whiteLost = true;
+					break;
+				}
+			}
+
 			if ( whiteLost ) {
 				buffer.append( "NO\n" );
 			} else {
@@ -47,15 +57,15 @@ public class Solution {
 	}
 
 	private void dfs( Move move ) {
-		if ( move.whiteLost() ) {
-			whiteLost = true;
+		seenBlackConfigs.add( move.getStateId() );
+
+		if ( move.moving == Color.White && attackingColorCanWin( move, Color.White ) ) {
+			winningBlackConfigs.add( move.getStateId() );
 			return;
 		}
 
-		seenBlackConfigs.add( move.getStateId() );
-
-		if ( move.moving == Color.White && whiteCanWin( move ) ) {
-			winningBlackConfigs.add( move.getStateId() );
+		if ( move.moving == Color.Black && attackingColorCanWin( move, Color.Black ) ) {
+			whiteLosingConfig.add( move.getStateId() );
 			return;
 		}
 
@@ -71,35 +81,45 @@ public class Solution {
 			getAttacksForColor( move.bo, Color.White, attacked );
 		}
 
-		if ( isQueenAttacked( move, move.moving ) ) {
-			for ( Move nextMove : getMoves( move, move.getQueen( move.moving ) ) ) {
-				dfs( nextMove );
-			}
-		} else {
-			Set<Coord> material = move.getMaterialForColor( move.moving );
-			List<Coord> attacked = getAttackedPieces( material );
-
-			if ( attacked.isEmpty() ) {
-				for ( Coord piece : material ) {
-					for ( Move nextMove : getMoves( move, piece ) ) {
-						dfs( nextMove );
-					}
+		if ( move.moving == Color.White ) {
+			if ( isQueenAttacked( move, move.moving ) ) {
+				for ( Move nextMove : getMoves( move, move.getQueen( move.moving ) ) ) {
+					dfs( nextMove );
 				}
 			} else {
-				for ( Coord piece : attacked ) {
-					for ( Move nextMove : getMoves( move, piece ) ) {
-						dfs( nextMove );
+				Set<Coord> material = move.getMaterialForColor( move.moving );
+				List<Coord> attacked = getAttackedPieces( material );
+
+				if ( attacked.isEmpty() ) {
+					for ( Coord piece : material ) {
+						for ( Move nextMove : getMoves( move, piece ) ) {
+							dfs( nextMove );
+						}
 					}
+				} else {
+					for ( Coord piece : attacked ) {
+						for ( Move nextMove : getMoves( move, piece ) ) {
+							dfs( nextMove );
+						}
+					}
+				}
+			}
+		} else {
+			for ( Coord piece : move.getMaterialForColor( move.moving ) ) {
+				for ( Move nextMove : getMoves( move, piece ) ) {
+					if ( nextMove.whiteLost() ) {
+						whiteLosingConfig.add( move.getStateId() );
+					}
+
+					dfs( nextMove );
 				}
 			}
 		}
-		//		else {
-		//			for ( Coord piece : move.getMaterialForColor( move.moving ) ) {
-		//				for ( Move nextMove : getMoves( move, piece ) ) {
-		//					dfs( nextMove );
-		//				}
-		//			}
-		//		}
+	}
+
+	private boolean isQueenAttacked( Move move, Color color ) {
+		Coord queen = move.getQueen( color );
+		return attacked.contains( queen );
 	}
 
 	private List<Coord> getAttackedPieces( Set<Coord> cs ) {
@@ -139,17 +159,12 @@ public class Solution {
 		return moves;
 	}
 
-	private boolean isQueenAttacked( Move move, Color color ) {
-		Coord queen = move.getQueen( color );
-		return attacked.contains( queen );
-	}
+	private boolean attackingColorCanWin( Move move, Color attacker ) {
+		attackMoves.clear();
+		getAttacksForColor( move.bo, attacker, attackMoves );
+		Coord queen = move.getQueen( attacker.other() );
 
-	private boolean whiteCanWin( Move move ) {
-		whiteAttack.clear();
-		getAttacksForColor( move.bo, Color.White, whiteAttack );
-		Coord queen = move.getQueen( Color.Black );
-
-		return queen == null || whiteAttack.contains( queen );
+		return queen == null || attackMoves.contains( queen );
 	}
 
 	private void getAttacksForColor( Piece[][] bo, Color color, Set<Coord> coords ) {
@@ -233,10 +248,6 @@ public class Solution {
 			}
 
 			return null;
-		}
-
-		public boolean over() {
-			return getQueen( Color.Black ) == null;
 		}
 
 		public boolean whiteLost() {
