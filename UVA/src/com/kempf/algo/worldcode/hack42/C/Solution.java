@@ -29,7 +29,7 @@ public class Solution {
 					run = 0;
 				}
 
-				if ( run > bestRun ) {
+				if ( run >= bestRun ) {
 					bestRun = run;
 					if ( run == 1 ) {
 						seat = i;
