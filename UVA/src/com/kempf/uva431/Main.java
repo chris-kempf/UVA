@@ -117,13 +117,13 @@ class Main {
 
 		@Override
 		public int compareTo( Evidence o ) {
-			int dif = time - o.time;
-
+			int dif = o.score - score;
 			if ( dif != 0 ) {
 				return dif;
 			}
 
-			dif = o.score - score;
+			dif = time - o.time;
+
 			if ( dif != 0 ) {
 				return dif;
 			}

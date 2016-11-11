@@ -8,12 +8,34 @@ import java.util.StringTokenizer;
 
 public class Solution {
 	private StringBuilder buffer = new StringBuilder( 16384 );
+	private long[] S;
+	private boolean won;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-		int cases = reader.nextInt();
+		long pile = reader.nextLong();
+		int numDivs = reader.nextInt();
 
+		S = new long[ numDivs ];
+		for ( int i = 0; i < numDivs; ++i ) {
+			S[i] = reader.nextLong();
+		}
+
+		won = false;
+		play( pile );
+
+		buffer.append( won ? "First" : "Second" ).append( '\n' );
 		System.out.print( buffer );
+	}
+
+	private void play( long num ) {
+		long xor = S[0];
+
+		for ( int i = 1; i < S.length; ++i ) {
+			xor ^= S[i];
+		}
+
+		won = num % xor == 0 ? true : false;
 	}
 
 	static class InputReader {
