@@ -15,40 +15,11 @@ class Main {
 
 		for ( int i = 0; i < cases; ++i ) {
 			long num = reader.nextLong();
-			if ( num % 2 == 0 ) {
-				buffer.append( num / 2 ).append( '\n' );
-			} else {
-				long greatestDiv = num / 2;
 
-				for ( long p = greatestDiv; p >= 1; --p ) {
-					if ( prime( p ) ) {
-						buffer.append( p ).append( '\n' );
-						break;
-					}
-				}
-			}
+			buffer.append( num / 2 ).append( '\n' );
 		}
 
 		System.out.print( buffer );
-	}
-
-	private boolean prime( long n ) {
-		if ( n == 2 || n == 1 ) {
-			return true;
-		}
-
-		if ( n % 2 == 0 ) {
-			return false;
-		}
-
-		int lim = (int) Math.ceil( Math.sqrt( n ) );
-		for ( int i = 3; i < lim; i += 2 ) {
-			if ( n % i == 0 ) {
-				return false;
-			}
-		}
-
-		return true;
 	}
 
 	static class InputReader {
