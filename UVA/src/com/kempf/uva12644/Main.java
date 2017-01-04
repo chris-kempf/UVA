@@ -106,7 +106,7 @@ class Main {
 
 		public Word( String w ) {
 			len = w.length();
-			
+
 			for ( int i = 0, lim = w.length(); i < lim; ++i ) {
 				++ct[w.charAt( i ) - 'a'];
 			}
@@ -122,15 +122,6 @@ class Main {
 			return true;
 		}
 
-		public boolean matchesExact( Word w ) {
-			for ( int i = 0; i < 26; ++i ) {
-				if ( ct[i] != w.ct[i] ) {
-					return false;
-				}
-			}
-
-			return true;
-		}
 	}
 
 	protected static interface Edge {
@@ -284,6 +275,11 @@ class Main {
 					if ( !seen[w] && fe.residualCapacity( w ) > 0 ) {
 						edgeTo[w] = fe;
 						seen[w] = true;
+
+						if ( edgeTo[t] != null ) {
+							return true;
+						}
+
 						q.add( w );
 					}
 				}
