@@ -274,6 +274,10 @@ class Main {
 						seen[w] = true;
 						q.add( w );
 					}
+
+					if ( edgeTo[t] != null ) {
+						return true;
+					}
 				}
 			}
 
