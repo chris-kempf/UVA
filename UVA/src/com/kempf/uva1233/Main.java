@@ -61,7 +61,7 @@ class Main {
 				++unch;
 			}
 
-			if ( shortest < INF && unch > 10 ) {
+			if ( shortest < INF && unch == 0 ) {
 				break;
 			}
 		}
@@ -82,7 +82,8 @@ class Main {
 			}
 		}
 
-		return stolen;
+		return 0;
+//		return stolen;
 	}
 
 	private int[][][] G( int V ) {

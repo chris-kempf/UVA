@@ -7,7 +7,6 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
-	private StringBuilder aux = new StringBuilder( 128 );
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -20,22 +19,25 @@ class Main {
 			if ( income == 0 && taxRate == 0 ) {
 				break;
 			}
-			
-			
+
+			double tr = taxRate / 100.0;
+			long max = (long) Math.ceil( income * ( tr + 0.01 ) ) + income;
+			while ( true ) {
+				long effective = max - (long) Math.floor( max * tr );
+
+				if ( effective < income ) {
+					break;
+				}
+
+				--max;
+			}
+
+			buffer.append( max ).append( '\n' );
 		}
 
 		System.out.print( buffer );
 	}
 
-	/**
-	 * tr / 100 = x / income
-	 * 
-	 * income * tr / 100 = x;
-	 * 
-	 * 
-	 * @author ckemp_000
-	 *
-	 */
 	static class InputReader {
 		private BufferedReader reader;
 		private StringTokenizer tokenizer;
