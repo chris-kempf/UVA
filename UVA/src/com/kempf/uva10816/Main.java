@@ -4,336 +4,31 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
+import java.util.Iterator;
 import java.util.Map;
+import java.util.PriorityQueue;
 import java.util.Set;
-import java.util.Stack;
 import java.util.StringTokenizer;
 
 class Main {
-	private static final double INF = 100000000;
-	private static final double EPS = 1e-2;
-
+	private StringBuilder aux = new StringBuilder( 128 );
 	private StringBuilder buffer = new StringBuilder( 16384 );
-	private int V;
-	private int E;
-	private int S;
-	private int T;
-	private double minTemp;
-	private double maxTemp;
-	private double[][] dists;
-	private boolean[] seen;
-	private int[] from;
-	private IGraph G;
-	private EdgeManager[][] edges;
 
 	void solve() throws IOException {
 		InputReader reader = new InputReader( System.in );
-
-		while ( true ) {
-			V = reader.nextInt();
-
-			if ( V == -1 ) {
-				break;
-			}
-
-			E = reader.nextInt();
-			S = reader.nextInt() - 1;
-			T = reader.nextInt() - 1;
-
-			dists = new double[ V ][ V ];
-			edges = new EdgeManager[ V ][ V ];
-			for ( int v = 0; v < V; ++v ) {
-				Arrays.fill( edges[v], null );
-			}
-
-			minTemp = INF;
-			maxTemp = Double.MIN_VALUE;
-			for ( int e = 0; e < E; ++e ) {
-				int v = reader.nextInt() - 1;
-				int w = reader.nextInt() - 1;
-				double temp = reader.nextDouble();
-				double len = reader.nextDouble();
-
-				EdgeManager em = edges[v][w];
-				if ( em == null ) {
-					em = new EdgeManager();
-					edges[v][w] = em;
-					edges[w][v] = em;
-				}
-
-				em.addEdge( new Edge( len, temp ) );
-
-				if ( temp < minTemp ) {
-					minTemp = temp;
-				}
-				if ( temp > maxTemp ) {
-					maxTemp = temp;
-				}
-			}
-
-			findPath();
-		}
+		int cases = reader.nextInt();
 
 		System.out.print( buffer );
-	}
-
-	private void findPath() {
-		double left = minTemp - 10.0;
-		double right = maxTemp + 10.0;
-		from = new int[ V ];
-		seen = new boolean[ V ];
-
-		while ( Math.abs( right - left ) > EPS || !seen[T] ) {
-			double temp = ( right + left ) / 2.0;
-
-			Arrays.fill( seen, false );
-			Arrays.fill( from, -1 );
-
-			G = G( temp );
-			dfs( S );
-
-			if ( seen[T] ) {
-				right = temp;
-			} else {
-				left = temp;
-			}
-		}
-
-		outputResults( left );
-	}
-
-	private void outputResults( double temp ) {
-		double dist = printPathGetTotalDist();
-		buffer.append( String.format( "%.1f %.1f%n", dist, temp ) );
-	}
-
-	private double printPathGetTotalDist() {
-		double d = 0;
-		Stack<Integer> p = getPath();
-		boolean appended = false;
-
-		while ( !p.isEmpty() ) {
-			if ( appended ) {
-				buffer.append( ' ' );
-			}
-
-			int next = p.pop();
-			appended = true;
-			buffer.append( next );
-
-			if ( !p.isEmpty() ) {
-				d += dists[next - 1][p.peek() - 1];
-			}
-		}
-
-		buffer.append( '\n' );
-		return d;
-	}
-
-	private Stack<Integer> getPath() {
-		Stack<Integer> path = new Stack<Integer>();
-		int v = T;
-		path.push( T + 1 );
-
-		while ( v != -1 ) {
-			v = from[v];
-
-			if ( v == -1 ) {
-				break;
-			} else {
-				path.push( v + 1 );
-			}
-		}
-
-		return path;
-	}
-
-	private void dfs( int v ) {
-		seen[v] = true;
-
-		for ( int w : G.adj( v ) ) {
-			if ( !seen[w] ) {
-				dfs( w );
-				from[w] = v;
-			}
-		}
-	}
-
-	private IGraph G( double maxTemp ) {
-		IGraph G = new Graph( V );
-
-		for ( int v = 0; v < V; ++v ) {
-			Arrays.fill( dists[v], INF );
-		}
-
-		for ( int v = 0; v < V; ++v ) {
-			for ( int w = v + 1; w < V; ++w ) {
-				EdgeManager em = edges[v][w];
-
-				if ( em != null ) {
-					Edge e = em.getEdge( maxTemp );
-					if ( e != null ) {
-						G.addEdge( v, w );
-						dists[v][w] = e.len;
-						dists[w][v] = e.len;
-					}
-				}
-			}
-		}
-
-		return G;
-	}
-
-	private static class EdgeManager {
-		private List<Edge> es = new ArrayList<Edge>();
-		private boolean sorted = false;
-		private Edge key = new Edge( 0.0, 0.0 );
-
-		public void addEdge( Edge e ) {
-			es.add( e );
-		}
-
-		public Edge getEdge( double maxTemp ) {
-			if ( !sorted ) {
-				Collections.sort( es );
-			}
-
-			key.temp = maxTemp;
-			int idx = Collections.binarySearch( es, key );
-			if ( idx < 0 ) {
-				idx = -( idx + 1 );
-
-				if ( idx >= es.size() ) {
-					idx = es.size() - 1;
-				}
-			}
-
-			Edge best = es.get( idx );
-			if ( best.temp > maxTemp ) {
-				return null;
-			}
-			
-			while ( idx >= 0 ) {
-				Edge next = es.get( idx-- );
-
-				if ( next.len < best.len ) {
-					best = next;
-				}
-			}
-
-			return best;
-		}
-	}
-
-	private static class Edge implements Comparable<Edge> {
-		private double len;
-		private double temp;
-
-		public Edge( double len, double temp ) {
-			this.len = len;
-			this.temp = temp;
-		}
-
-		@Override
-		public int compareTo( Edge o ) {
-			return Double.compare( temp, o.temp );
-		}
-
-	}
-
-	protected static interface IGraph {
-
-		public int V();
-
-		public Set<Integer> adj( int v );
-
-		public Set<Integer> inVerts( int v );
-
-		public void addEdge( int v, int w );
-
 	}
 
 	protected static interface EdgeWeightProvider {
 
 		public int getWeight( int v, int w );
 
-	}
-
-	private static class MappedUndirectedWeightProvider implements EdgeWeightProvider {
-		private Map<EdgeWeightKey, Integer> keyToWeight = new HashMap<EdgeWeightKey, Integer>();
-		private EdgeWeightKey lookup = new EdgeWeightKey( -1, -1 );
-
-		public void addWeight( int v, int w, int weight ) {
-			EdgeWeightKey key = new EdgeWeightKey( v, w );
-			Integer curWeight = getWeight( v, w );
-
-			if ( curWeight == -1 || weight < curWeight ) {
-				keyToWeight.put( key, weight );
-			}
-		}
-
-		@Override
-		public int getWeight( int v, int w ) {
-			lookup.setEdge( v, w );
-			Integer weight = keyToWeight.get( lookup );
-
-			if ( weight == null ) {
-				return -1;
-			}
-
-			return weight;
-		}
-
-		private static class EdgeWeightKey {
-			private int v;
-			private int w;
-
-			public EdgeWeightKey( int v, int w ) {
-				setEdge( v, w );
-			}
-
-			public void setEdge( int v, int w ) {
-				this.v = v;
-				this.w = w;
-
-				if ( w < v ) {
-					this.v = w;
-					this.w = v;
-				}
-			}
-
-			@Override
-			public int hashCode() {
-				final int prime = 31;
-				int result = 1;
-				result = prime * result + v;
-				result = prime * result + w;
-				return result;
-			}
-
-			@Override
-			public boolean equals( Object obj ) {
-				if ( this == obj )
-					return true;
-				if ( obj == null )
-					return false;
-				if ( getClass() != obj.getClass() )
-					return false;
-				EdgeWeightKey other = (EdgeWeightKey) obj;
-				if ( v != other.v )
-					return false;
-				if ( w != other.w )
-					return false;
-				return true;
-			}
-
-		}
 	}
 
 	protected static class GridEdgeWeightProvider implements EdgeWeightProvider {
@@ -347,6 +42,106 @@ class Main {
 		public int getWeight( int v, int w ) {
 			return weights[v][w];
 		}
+
+	}
+
+	protected static class DijkstrasSP {
+		private IGraph G;
+		private int v;
+		private boolean[] seen;
+		private EdgeWeightProvider weights;
+		private PriorityQueue<EdgeKey> pq = new PriorityQueue<EdgeKey>();
+		private int[] cost;
+
+		public DijkstrasSP( IGraph G, int v, EdgeWeightProvider weights ) {
+			this.G = G;
+			this.v = v;
+			this.weights = weights;
+
+			cost = new int[ G.V() ];
+			Arrays.fill( cost, -1 );
+			seen = new boolean[ G.V() ];
+			sssp();
+		}
+
+		public int getCost( int w ) {
+			return cost[w];
+		}
+
+		private void sssp() {
+			seen = new boolean[ G.V() ];
+			cost[v] = 0;
+			seen[v] = true;
+			int ns = 1;
+			adjustHorizonVerts( v );
+			int cur = v;
+
+			while ( ns != G.V() ) {
+				EdgeKey next = next();
+
+				if ( next == null ) {
+					break;
+				}
+
+				seen[next.head] = true;
+				cost[next.head] = cost[next.tail] + weights.getWeight( next.tail, next.head );
+				cur = next.head;
+				adjustHorizonVerts( cur );
+				++ns;
+			}
+		}
+
+		private EdgeKey next() {
+			while ( !pq.isEmpty() ) {
+				EdgeKey next = pq.remove();
+
+				if ( !seen[next.head] ) {
+					return next;
+				}
+			}
+
+			return null;
+		}
+
+		private void adjustHorizonVerts( int v ) {
+			Iterator<Integer> vitty = G.adj( v ).iterator();
+
+			while ( vitty.hasNext() ) {
+				int w = vitty.next();
+
+				if ( !seen[w] ) {
+					pq.add( new EdgeKey( w, v, cost[v] + weights.getWeight( v, w ) ) );
+				}
+			}
+		}
+
+		private class EdgeKey implements Comparable<EdgeKey> {
+			private int head;
+			private int tail;
+			private int min;
+
+			public EdgeKey( int head, int tail, int min ) {
+				this.head = head;
+				this.tail = tail;
+				this.min = min;
+			}
+
+			@Override
+			public int compareTo( EdgeKey o ) {
+				return min - o.min;
+			}
+		}
+	}
+
+	protected static interface IGraph {
+
+		public int V();
+
+		public Set<Integer> adj( int v );
+
+		public Set<Integer> inVerts( int v );
+
+		public void addEdge( int v, int w );
 
 	}
 
