@@ -74,7 +74,7 @@ class Main {
 			}
 
 			++idx;
-		}
+		}  
 
 		return merged;
 	}

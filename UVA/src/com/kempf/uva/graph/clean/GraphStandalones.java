@@ -34,7 +34,7 @@ public class GraphStandalones {
 		}
 
 		@SuppressWarnings( "unchecked" )
-		private void addDirectedEdge( int v, int w ) {
+		private void addDirectedEdge( int v, int w ) {  
 			if ( outVerts[v] == null ) {
 				outVerts[v] = new HashSet<Integer>();
 			}
