@@ -3,7 +3,7 @@ package com.kempf.uva11926;
 import java.util.StringTokenizer;
 
 /**
- * @author a140368 
+ * @author anacharsis 
  * born on - Apr 7, 2015
  */
 

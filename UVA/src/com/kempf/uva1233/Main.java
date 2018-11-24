@@ -18,10 +18,10 @@ class Main {
 			int box = reader.nextInt();
 			int P = reader.nextInt();
 
-			int[][][] G = G( P + 1 );
+			int[][] G = G( P + 1 );
 			int Q = reader.nextInt();
 			for ( int q = 0; q < Q; ++q ) {
-				G[1][reader.nextInt() + 1][0] = 0;
+				G[1][reader.nextInt() + 1] = 0;
 			}
 
 			for ( int p = 2; p <= P + 1; ++p ) {
@@ -29,10 +29,11 @@ class Main {
 
 				for ( int r = 0; r < R; ++r ) {
 					int coins = reader.nextInt();
+					coins = -coins;
 					int next = reader.nextInt() + 1;
 
-					if ( coins < G[p][next][0] ) {
-						G[p][next][0] = coins;
+					if ( coins < G[p][next] ) {
+						G[p][next] = coins;
 					}
 				}
 			}
@@ -43,30 +44,21 @@ class Main {
 		System.out.print( buffer );
 	}
 
-	private void shortestCycle( int[][][] G, int V, int box ) {
-		int shortest = INF;
-		int unch = 0;
-
+	private void shortestCycle( int[][] G, int V, int box ) {
+		int usher = 0;
+		
 		for ( int k = 1; k <= V; ++k ) {
 			for ( int i = 1; i <= V; ++i ) {
 				for ( int j = 1; j <= V; ++j ) {
-					G[i][j][k] = Math.min( G[i][j][k - 1], G[i][k][k - 1] + G[k][j][k - 1] );
+					G[i][j] = Math.min( G[i][j], G[i][k] + G[k][j] );
 				}
-			}
-
-			if ( G[1][1][k] < shortest ) {
-				shortest = G[1][1][k];
-				unch = 0;
-			} else {
-				++unch;
-			}
-
-			if ( shortest < INF && unch == 0 ) {
-				break;
 			}
 		}
 
-		buffer.append( steal( shortest, box ) ).append( '\n' );
+		int shortest = -G[1][1];
+		System.out.println( box / ( shortest - 1 ) );
+		
+		buffer.append( steal( -shortest, box ) ).append( '\n' );
 	}
 
 	private int steal( int cycle, int cap ) {
@@ -82,16 +74,15 @@ class Main {
 			}
 		}
 
-		return 0;
-//		return stolen;
+		return stolen;
 	}
 
-	private int[][][] G( int V ) {
-		int[][][] G = new int[ V + 1 ][ V + 1 ][ V + 1 ];
+	private int[][] G( int V ) {
+		int[][] G = new int[ V + 1 ][ V + 1 ];
 
 		for ( int i = 1; i <= V; ++i ) {
 			for ( int j = 1; j <= V; ++j ) {
-				G[i][j][0] = INF;
+				G[i][j] = INF;
 			}
 		}
 

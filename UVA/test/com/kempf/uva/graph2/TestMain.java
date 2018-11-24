@@ -9,7 +9,7 @@ import com.kempf.uva.graph2.Main.DirectedGraph;
 import com.kempf.uva.graph2.Main.KempfBitSet;
 
 /**
- * @author a140368
+ * @author anacharsis
  * @since Nov 24, 2015
  */
 

@@ -8,7 +8,7 @@ import com.kempf.uva10585.Main.Point;
 import com.kempf.uva10585.Main.Point.Quadrant;
 
 /**
- * @author a140368
+ * @author anacharsis
  * @since Jun 23, 2016
  */
 

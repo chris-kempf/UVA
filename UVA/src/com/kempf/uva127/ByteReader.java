@@ -6,7 +6,7 @@ import java.nio.channels.Channels;
 import java.nio.channels.ReadableByteChannel;
 
 /**
- * @author a140368 
+ * @author anacharsis 
  * born on - Feb 11, 2015
  */
 

@@ -3,7 +3,7 @@ package com.kempf.algo.perm;
 import java.util.Arrays;
 
 /**
- * @author a140368 
+ * @author anacharsis 
  * born on - Feb 4, 2015
  */
 

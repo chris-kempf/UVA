@@ -1,7 +1,7 @@
 package com.kempf.uva101;
 
 /**
- * @author a140368 
+ * @author anacharsis 
  * born on - Jan 16, 2015
  */
 

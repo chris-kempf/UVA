@@ -3,7 +3,7 @@ package com.kempf.uva565;
 import java.util.Random;
 
 /**
- * @author a140368
+ * @author anacharsis
  * @since Nov 18, 2015
  */
 

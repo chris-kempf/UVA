@@ -7,7 +7,7 @@ import com.kempf.uva198.Main.Expression;
 import com.kempf.uva198.Main.SymbolTable;
 
 /**
- * @author a140368 
+ * @author anacharsis 
  * born on - Mar 25, 2015
  */
 

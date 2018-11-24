@@ -47,7 +47,7 @@ class Main {
 			present( dp[e.size()][totalTime], collectEvidence( dp ) );
 		}
 
-		System.out.print( buffer );
+		System.out.println( buffer );
 	}
 
 	private void present( int score, int totalHours ) {
@@ -117,15 +117,14 @@ class Main {
 
 		@Override
 		public int compareTo( Evidence o ) {
-			int dif = o.score - score;
-			if ( dif != 0 ) {
-				return dif;
+			int timeDif = time - o.time;
+			if ( timeDif != 0 ) {
+				return timeDif;
 			}
-
-			dif = time - o.time;
-
-			if ( dif != 0 ) {
-				return dif;
+			
+			int scoreDif = score - o.score;
+			if ( scoreDif != 0 ) {
+				return scoreDif;
 			}
 
 			return description.compareTo( o.description );

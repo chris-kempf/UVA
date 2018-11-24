@@ -3,7 +3,7 @@ package com.kempf.uva198;
 import java.util.Stack;
 
 /**
- * @author a140368 
+ * @author anacharsis 
  * born on - Mar 25, 2015
  */
 

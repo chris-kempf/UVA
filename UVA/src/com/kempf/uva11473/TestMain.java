@@ -6,7 +6,7 @@ import com.kempf.uva11473.Main.Point;
 import com.kempf.uva11473.Main.RoadSegment;
 
 /**
- * @author a140368
+ * @author anacharsis
  * @since Jun 28, 2016
  */
 

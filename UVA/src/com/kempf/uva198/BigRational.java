@@ -5,7 +5,7 @@ import java.math.BigInteger;
 import java.math.RoundingMode;
 
 /**
- * @author a140368 
+ * @author anacharsis 
  * born on - Mar 25, 2015
  */
 

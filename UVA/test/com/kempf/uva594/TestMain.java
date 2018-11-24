@@ -3,7 +3,7 @@ package com.kempf.uva594;
 import junit.framework.TestCase;
 
 /**
- * @author a140368 
+ * @author anacharsis 
  * born on - Jun 11, 2015
  */
 
