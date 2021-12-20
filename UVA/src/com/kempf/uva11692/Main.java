@@ -7,7 +7,7 @@ import java.io.InputStreamReader;
 import java.util.StringTokenizer;
 
 class Main {
-	private static final double EPS = 10e-8;
+	private static final double EPS = 1e-8;
 	private StringBuilder buffer = new StringBuilder( 16384 );
 
 	void solve() throws IOException {
@@ -21,14 +21,47 @@ class Main {
 		System.out.print( buffer );
 	}
 
-	private void calc( double leakHeight, double leakRate, double rainDuration, double lapse, double height ) {
-		if ( height < leakHeight ) {
-			buffer.append( height ).append( ' ' ).append( height );
+	private void calc( double leakHeight, double leakRate, double rainDuration, double measuringLapse, double waterHeight ) {
+		if ( waterHeight < leakHeight ) {
+			formatDouble( waterHeight, waterHeight );
+		} else if ( Math.abs( leakHeight - waterHeight ) < EPS ) {
+			formatDouble( waterHeight, maxRainForHeight( leakHeight, leakRate, rainDuration, measuringLapse, waterHeight ) );
 		} else {
-			double afterRainLeak = lapse * leakRate;
-			double maxHeight = height + afterRainLeak;
-			
+			double rain = maxRainForHeight( leakHeight, leakRate, rainDuration, measuringLapse, waterHeight );
+			formatDouble( rain, rain );
 		}
+
+		buffer.append( '\n' );
+	}
+
+	private double maxRainForHeight( double leakHeight, double leakRate, double rainDuration, double measuringLapse, double waterHeight ) {
+		double left = 0.0;
+		double right = 100_000_000.0;
+
+		while ( Math.abs( left - right ) > EPS ) {
+			double mid = ( left + right ) / 2.0;
+
+			double height = this.heightAtEndOfRain( mid, rainDuration, leakHeight, leakRate );
+			height = Math.max( leakHeight, height - measuringLapse * leakRate );
+			if ( height > waterHeight ) {
+				right = mid;
+			} else {
+				left = mid;
+			}
+		}
+
+		return left;
+	}
+
+	private double heightAtEndOfRain( double totalRain, double rainDuration, double leakHeight, double leakRate ) {
+		double rate = totalRain / rainDuration;
+		double timeToFull = leakHeight / rate;
+
+		return leakHeight + ( rainDuration - timeToFull ) * ( rate - leakRate );
+	}
+
+	private void formatDouble( double min, double max ) {
+		buffer.append( String.format( "%.10f %.10f", min, max ) );
 	}
 
 	static class InputReader {
