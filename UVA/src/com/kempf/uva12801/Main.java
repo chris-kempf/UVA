@@ -63,7 +63,7 @@ class Main {
 		double minArc = O[gapIdx + 1] - O[gapIdx];
 		double step = minArc / MAX_STEP;
 
-		for ( int i = 1; i <= MAX_STEP; ++i ) {
+		for ( int i = 1; i < MAX_STEP; ++i ) {
 			if ( valid( adj, gapIdx + 1, circ, left + step * i, sliceArcLen, 0 ) ) {
 				return true;
 			}
@@ -73,35 +73,44 @@ class Main {
 	}
 
 	private void shift( int[] O, int idx, int circ ) {
-		for ( int i = 0; i <= idx; ++i ) {
+		for ( int i = 0; i < idx; ++i ) {
 			O[i] += circ;
 		}
 	}
 
 	private boolean valid( int[] O, int circIdx, double circ, double loc, double sliceArcLen, int checks ) {
-		int startIdx = circIdx;
+		int originalCircIdx = circIdx;
 
 		while ( checks < O.length ) {
-			if ( O[circIdx] < loc ) {
-				return false;
-			}
+			int sIdx = circIdx;
 
 			++circIdx;
-			++checks;
 			circIdx %= O.length;
 
-			// TODO - there must be one cut in each slice, or on edge
-			//lookahead - make sure there aren't 2 in this slice
-			//			if ( circIdx != startIdx && ( O[circIdx] < loc || eq( O[circIdx], loc, EPS ) ) ) {
-		
-			if ( O[circIdx] < loc || eq( O[circIdx], loc, EPS ) ) {
+			double start = loc;
+			loc += sliceArcLen;
+			double end = loc;
+
+			double cut = checks > 0 && originalCircIdx == circIdx ? O[sIdx] + circ : O[sIdx];
+			if ( !isValidArc( start, end, cut ) ) {
 				return false;
 			}
 
-			loc += sliceArcLen;
+			++checks;
 		}
 
 		return true;
+	}
+
+	private boolean isValidArc( double arcStart, double arcEnd, double cut ) {
+		boolean onEndPoint = eq( cut, arcStart, EPS ) || eq( cut, arcEnd, EPS );
+		boolean inMiddle = cut > arcStart && cut < arcEnd;
+
+		if ( onEndPoint ) {
+			return !inMiddle;
+		}
+
+		return inMiddle;
 	}
 
 	private boolean eq( double a, double b, double eps ) {
