@@ -9,23 +9,23 @@ public class GraphStandalones {
 	protected static class Graph {
 
 		@SuppressWarnings( "rawtypes" )
-		private Set[] outVerts;
+		private Set[] neighbors;
 
 		public Graph( int V ) {
-			outVerts = new Set[ V ];
+			neighbors = new Set[ V ];
 		}
 
 		public int V() {
-			return outVerts.length;
+			return neighbors.length;
 		}
 
 		@SuppressWarnings( "unchecked" )
 		public Set<Integer> adj( int v ) {
-			if ( outVerts[v] == null ) {
+			if ( neighbors[v] == null ) {
 				return Collections.emptySet();
 			}
 
-			return outVerts[v];
+			return neighbors[v];
 		}
 
 		public void addEdge( int v, int w ) {
@@ -35,11 +35,11 @@ public class GraphStandalones {
 
 		@SuppressWarnings( "unchecked" )
 		private void addDirectedEdge( int v, int w ) {  
-			if ( outVerts[v] == null ) {
-				outVerts[v] = new HashSet<Integer>();
+			if ( neighbors[v] == null ) {
+				neighbors[v] = new HashSet<Integer>();
 			}
 
-			outVerts[v].add( w );
+			neighbors[v].add( w );
 		}
 
 	}
